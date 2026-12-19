@@ -1,13 +1,13 @@
 # Hangar: wytyczne dla agentów
 
-Hangar to aplikacja desktopowa do ogarniania własnych projektów (serwisy, aplikacje, narzędzia): karta każdego projektu, dziennik prac (Shiplog) i widok „Co dalej”. Opis funkcjonalny: `docs/opis.md`. Przeczytaj go przed większą zmianą.
+Hangar to aplikacja desktopowa do ogarniania własnych projektów (serwisy, aplikacje, narzędzia): karta każdego projektu, dziennik prac (Shiplog) i widok „Co dalej”. Opis funkcjonalny: `docs/spec.md`. Przeczytaj go przed większą zmianą.
 
 Projekt jest open source, ale powstaje głównie pod potrzeby autora. Przy decyzjach liczy się to, co pomaga mu ogarnąć wszystkie projekty, a nie ogólność dla hipotetycznych użytkowników.
 
 ## Język
 
 - Interfejs, komunikaty, nazwy w kodzie, komentarze i commity po angielsku.
-- Dokumentacja dla autora (`docs/`, ten plik) po polsku. `README.md` po angielsku (repo jest publiczne).
+- Dokumentacja (`docs/`, `README.md`) po angielsku, bo repo jest dla międzynarodowej publiczności. Wyjątek: ten plik.
 
 ## Skille
 
@@ -27,7 +27,7 @@ Projekt jest open source, ale powstaje głównie pod potrzeby autora. Przy decyz
 - Najpierw macOS. Linux i Windows mają dać się zbudować później bez przepisywania.
 - Logika domenowa (model, walidacja, tygodnie ISO, „Co dalej”) w rdzeniu bez zależności od systemu, wspólnym dla aplikacji i CLI.
 - Kod zależny od systemu (ścieżki, obserwowanie plików, menu, skróty, pasek menu) za małym interfejsem, w osobnym module. Ścieżki zawsze przez API do ścieżek, nigdy sklejane z `/`.
-- Wybór stosu (wstępnie Rust + Tauri 2) zapisz w `docs/decyzje.md` przy pierwszym kodzie. Kolejne ważne decyzje architektoniczne też tam, krótko: kontekst, decyzja, konsekwencje.
+- Wybór stosu (wstępnie Rust + Tauri 2) zapisz w `docs/decisions.md` przy pierwszym kodzie. Kolejne ważne decyzje architektoniczne też tam, krótko: kontekst, decyzja, konsekwencje.
 
 ## Dobre praktyki
 
