@@ -1,0 +1,340 @@
+---
+name: Hangar
+description: A step-sequencer panel for keeping a few dozen personal projects on rhythm.
+colors:
+  enclosure: "#131518"
+  panel: "#1a1d21"
+  panel-2: "#1f2327"
+  raised: "#262a30"
+  rule: "rgb(236 233 226 / 0.1)"
+  rule-strong: "rgb(236 233 226 / 0.18)"
+  ink: "#ece9e2"
+  ink-2: "#aeaba3"
+  ink-3: "#8c8a83"
+  pad-off: "#2a2e34"
+  pad-off-fut: "#23272c"
+  pad-hi: "rgb(255 255 255 / 0.05)"
+  pad-lo: "rgb(0 0 0 / 0.4)"
+  new: "#f2b632"
+  fix: "#4fbf86"
+  tech: "#5aa2e6"
+  sponsored: "#c486e8"
+  signal: "#ff6a1a"
+  clip: "#ff5552"
+  lcd-bg: "#aebb8d"
+  lcd-bg-2: "#9fae7c"
+  lcd-ink: "#1c2614"
+  key: "#ece9e2"
+  key-ink: "#16181b"
+  enclosure-light: "#d6d9dd"
+  panel-light: "#e5e7ea"
+  panel-2-light: "#eceef0"
+  raised-light: "#f5f6f7"
+  rule-light: "rgb(23 25 28 / 0.12)"
+  rule-strong-light: "rgb(23 25 28 / 0.22)"
+  ink-light: "#16181b"
+  ink-2-light: "#464a50"
+  ink-3-light: "#5c6168"
+  pad-off-light: "#d9dce0"
+  pad-off-fut-light: "#e0e2e5"
+  pad-hi-light: "rgb(255 255 255 / 0.55)"
+  pad-lo-light: "rgb(0 0 0 / 0.12)"
+  new-light: "#a86d00"
+  fix-light: "#17824c"
+  tech-light: "#2a6cb5"
+  sponsored-light: "#8a45b8"
+  signal-light: "#e4560a"
+  clip-light: "#d92d2a"
+  new-text-light: "#7f5300"
+  tech-text-light: "#1d5799"
+  clip-text-light: "#b01e1b"
+  key-light: "#16181b"
+  key-ink-light: "#eceef0"
+typography:
+  display:
+    fontFamily: "Archivo Variable, Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "34px"
+    fontWeight: 800
+    letterSpacing: "0.14em"
+    fontVariation: "'wdth' 125"
+  wordmark:
+    fontFamily: "Archivo Variable, Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 800
+    letterSpacing: "0.16em"
+    fontVariation: "'wdth' 125"
+  headline:
+    fontFamily: "Archivo Variable, Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "21px"
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: "-0.01em"
+    fontVariation: "'wdth' 104"
+  body:
+    fontFamily: "Archivo Variable, Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: 1.4
+    fontFeature: "'tnum'"
+  body-small:
+    fontFamily: "Archivo Variable, Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: 1.4
+    fontFeature: "'tnum'"
+  label:
+    fontFamily: "Archivo Variable, Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "10px"
+    fontWeight: 600
+    letterSpacing: "0.09em"
+    fontVariation: "'wdth' 118"
+  lcd:
+    fontFamily: "Archivo Variable, Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "12px"
+    fontWeight: 650
+    lineHeight: 1.3
+    fontVariation: "'wdth' 92"
+rounded:
+  seg: "1px"
+  pad: "3px"
+  control: "4px"
+  field: "5px"
+  item: "6px"
+  well: "7px"
+  dialog: "10px"
+spacing:
+  step: "19px"
+  row: "26px"
+  names: "256px"
+  meter: "96px"
+  rail: "372px"
+  rail-narrow: "320px"
+  transport: "62px"
+  gutter: "20px"
+components:
+  button-primary:
+    backgroundColor: "{colors.key}"
+    textColor: "{colors.key-ink}"
+    rounded: "{rounded.field}"
+    padding: "0 14px"
+    height: "32px"
+  button-ghost:
+    textColor: "{colors.ink-2}"
+    rounded: "{rounded.field}"
+    padding: "0 12px"
+    height: "32px"
+  segment-button:
+    backgroundColor: "{colors.pad-off}"
+    textColor: "{colors.ink-2}"
+    rounded: "{rounded.control}"
+    padding: "0 6px"
+    height: "26px"
+  segment-button-active:
+    backgroundColor: "{colors.key}"
+    textColor: "{colors.key-ink}"
+  step-pad:
+    backgroundColor: "{colors.pad-off}"
+    rounded: "{rounded.pad}"
+    size: "15px"
+  step-pad-future:
+    backgroundColor: "{colors.pad-off-fut}"
+  step-pad-new:
+    backgroundColor: "{colors.new}"
+  lcd-readout:
+    backgroundColor: "{colors.lcd-bg}"
+    textColor: "{colors.lcd-ink}"
+    typography: "{typography.lcd}"
+    rounded: "{rounded.control}"
+    padding: "4px 10px"
+    height: "40px"
+  search-field:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.field}"
+    padding: "0 8px"
+    height: "28px"
+  text-field:
+    backgroundColor: "{colors.enclosure}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.field}"
+    padding: "6px 8px"
+  palette-item-selected:
+    backgroundColor: "{colors.key}"
+    textColor: "{colors.key-ink}"
+    rounded: "{rounded.item}"
+    padding: "7px 10px"
+  toast:
+    backgroundColor: "{colors.key}"
+    textColor: "{colors.key-ink}"
+    rounded: "{rounded.item}"
+    padding: "9px 14px"
+---
+
+# Design System: Hangar
+
+## Overview
+
+**Creative North Star: "The Step Sequencer"**
+
+Hangar is a drum-machine front panel. Every project is a track, every ISO week a step, today is the playhead, and planned work is programmed steps waiting ahead of it. The enclosure is charcoal in dark mode and pale anodised aluminium in light mode. Labels are silkscreened in wide caps, step pads are small square recessed keys in fixed cells, and one reflective green LCD reads out whatever the cursor is on. All of it is built to be scanned in a glance, several times a day, between terminal sessions.
+
+The panel is dense and quiet. Most of it is unlit hardware in two or three greys, and colour shows up only where something happened (a lit pad), is scheduled (a lit ring), or needs attention now (the one signal orange). Depth is physical but shallow: pads and segment keys carry a one-pixel bevel and sit in the panel rather than floating above it. Only things that are summoned, the command palette and the toast, cast a shadow.
+
+Motion is a step hit. When data changes on disk, the new pads flash and settle the way a sequencer step fires. Nothing else animates on its own.
+
+**Key Characteristics:**
+- Fixed 19px step cells on a week grid, with sticky track names at left and a level meter at right.
+- Category colour lives in pad fills; planned work is the same hue drawn as a ring.
+- One signal orange, used only for "now" and for the one project to go back to next.
+- Silkscreen labels in Archivo at 118% width, uppercase, 10px.
+- Rules are one pixel, drawn in translucent ink.
+- Dark and light are two finishes of the same device, switched by `prefers-color-scheme`.
+
+## Colors
+
+A two-finish hardware palette: neutral enclosure greys, four category lamps, one orange for "now", a red for overload and a fixed green LCD.
+
+### Primary
+- **Signal Orange** (`signal`, light finish `signal-light`): the playhead line and its triangle, the current week number in the ruler, the dot before the single "next" track's name, and the 9% tint behind the first "Up next" row. Nothing else.
+
+### Secondary
+- **Lamp Amber** (`new`): new content. Pad fill, programmed ring, the "due soon" marker, meter segments in the normal band, caret and selection tint.
+- **Lamp Green** (`fix`): fixes to existing content, plus the small "watching" dot in the folder indicator.
+- **Lamp Blue** (`tech`): technical work and SEO reasons.
+- **Lamp Violet** (`sponsored`): sponsored work.
+
+### Tertiary
+- **Clip Red** (`clip`): the meter's clip segments, the "Taking more than its share" reason, error states in the problems strip.
+- **Reflective LCD** (`lcd-bg` to `lcd-bg-2` gradient, `lcd-ink`): the transport readout only. It is the same in both finishes, because it is a separate part of the device.
+
+### Neutral
+- **Enclosure** (`enclosure`): the outer body, the transport bar, the welcome screen and the inside of text fields.
+- **Panel** (`panel`): the sequencer area. **Panel 2** (`panel-2`): the right rail and the command palette. **Raised** (`raised`): the lightest layer.
+- **Ink** (`ink`, `ink-2`, `ink-3`): primary text, secondary text, and printed labels/metadata.
+- **Rule** (`rule`, `rule-strong`): one-pixel dividers and control borders, as translucent ink rather than solid grey.
+- **Unlit Pad** (`pad-off`, `pad-off-fut`, with `pad-hi`/`pad-lo` bevel): pads, segment keys, steppers and meter segments when unlit. The future side of the playhead is one step darker in dark mode and lighter in light mode.
+- **Key** (`key`, `key-ink`): an inverted ink-on-enclosure pair for the primary button, the selected range segment, the selected palette item and the toast.
+
+### Named Rules
+**The One Orange Rule.** Signal orange marks "now" and "next", and nothing else: the playhead, the current week number, and the single project to return to. It never marks a category, a warning, a legend entry or a hover.
+
+**The Text-Safe Rule.** Accent hues used as text go through `new-text`, `tech-text` and `clip-text`. In dark mode these equal the base lamps. In light mode they are deeper (`new-text-light`, `tech-text-light`, `clip-text-light`) because the base lamp colours are tuned for fills and are too light for small text on aluminium.
+
+**The Key Rule.** Selection and the primary action use the inverted key pair, never a lamp colour. Lamps mean kinds of work.
+
+## Typography
+
+**Display Font:** Archivo Variable (with Archivo, ui-sans-serif, system-ui), loaded with its `wdth` axis.
+**Body Font:** Archivo Variable at normal width.
+**Label/Mono Font:** Archivo for labels; `ui-monospace, "SF Mono", Menlo` only for file paths and codes in the problems list.
+
+**Character:** One family carries the whole panel by changing width. It is wide and heavy for the printed name plate, wide caps for silkscreen, normal for reading, and slightly condensed for the LCD so more fits on two lines.
+
+### Hierarchy
+- **Display** (800, 34px, 0.14em, uppercase, width 125%): the welcome screen title only.
+- **Wordmark** (800, 15px, 0.16em, uppercase, width 125%): "Hangar" in the transport. The "Shiplog" plate next to it is plain printed text (600, 9px, 0.14em, uppercase, width 118%, `ink-3`).
+- **Headline** (700, 21px, 1.2, -0.01em, width 104%): the project name in the detail view.
+- **Body** (400, 13px, 1.4, tabular figures): track names (500; 650 when selected), rail rows and form text. Welcome prose is 14px/1.55 with a 62ch limit.
+- **Body small** (12px): secondary lines, links and form messages. Metadata such as cadence and status is 11px.
+- **Label** (600, 10px, 0.09em, uppercase, width 118%): silkscreen. Panel and section headings ("Up next", "Scheduled", "Shiplog"), tier bank names, ruler months, column heads, reason tags and fact terms. Kind tags on tracks use the same treatment at 9px, width 112%, inside a 1px box.
+- **LCD** (650, 12px over 10.5px, width 92%): the two readout lines.
+
+### Named Rules
+**The Width Axis Rule.** Hierarchy comes from width and case before size. Use the `wdth` axis (92, 104, 112, 118, 125) instead of adding families or large sizes.
+
+**The Silkscreen Rule.** A silkscreen label is the heading or the control name itself, printed on the panel. It never sits above another heading as a kicker.
+
+**The Tabular Rule.** All figures are tabular (`font-variant-numeric: tabular-nums` on body) so counts, weeks and dates line up across tracks.
+
+## Layout
+
+The window is a three-row grid: a 62px transport bar, an optional problems strip, then the body. The body is two columns: the sequencer (`1fr`) and the right rail (372px, narrowing to 320px below 1180px wide, where the range label and git text also hide).
+
+The sequencer is a fixed-cell grid. Each row is a 256px name column, one 19px column per week, and a 96px meter column. Tracks are 26px tall. Pads are 15px squares with 2px side margins. The week ruler (a 22px month row over a 20px week-number row) and the name column are sticky, so the grid scrolls in both directions under fixed labels. Tracks are grouped into tier banks, each with a 30px silkscreen header followed by a one-pixel rule that runs to the end of the grid. The playhead is an absolutely positioned 2px line placed at the fractional position of today inside the current week. Everything to its right sits on a faint 135-degree hatch, marking the programmed field.
+
+The rail is a vertical list with 16px/18px padding and 26px between panels. Rows use a 68px reason column and a text column, and their hover backgrounds bleed 8px past the content edge.
+
+Spacing is small and even (2, 4, 6, 7, 8, 10, 12, 14, 16, 18, 20px). The horizontal gutter for the transport and sequencer is 20px.
+
+## Elevation & Depth
+
+Depth is mostly tonal: enclosure, panel and rail are three adjacent greys separated by one-pixel rules. Controls are recessed hardware, with a one-pixel top highlight (`pad-hi`) and bottom shade (`pad-lo`) drawn as inset shadows. A lit pad adds a soft top sheen (a white 22% to transparent gradient over the top 55%). The LCD is sunk into the transport with an inner shadow. Only summoned surfaces float.
+
+### Shadow Vocabulary
+- **Key bevel** (`box-shadow: inset 0 1px 0 var(--pad-hi), inset 0 -1px 0 var(--pad-lo)`): unlit pads, segment keys, steppers, welcome pads.
+- **Lit bevel** (`box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 -1px 0 rgb(0 0 0 / 0.25)`): pads with a level.
+- **LCD well** (`box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 0 var(--pad-hi)`): the readout.
+- **Key press** (`box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.18)`, active `inset 0 1px 0 rgb(0 0 0 / 0.2)` plus 1px drop): the primary button.
+- **Float** (`--shadow`: dark `0 18px 50px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.35)`; light uses `rgb(20 24 30)` at 0.22/0.12): the command palette and the toast only.
+
+### Named Rules
+**The One Pixel Rule.** Every divider, border and rule is one pixel of translucent ink. Weight comes from `rule-strong`, never from thickness. The exceptions are deliberate marks, not dividers: the 2px playhead, 2px focus outlines and 2px programmed rings.
+
+**The Recessed Rule.** Panel controls sit in the surface with an inset bevel. They never get a drop shadow.
+
+## Shapes
+
+Corners are small and mechanical: 1px meter segments, 3px pads and kind tags, 4px segment keys, tracks and the LCD, 5px buttons, fields and rail rows, 6px palette items and toast, 7px log well, 10px for the palette dialog. Nothing is pill-shaped except the 6px status dots. Programmed steps are rings: an inset 2px ring in the pad's own outline, or, when the pad is also lit, a 1.5px ring 3px outside it with a 5px radius. Markers are drawn in CSS: a downward triangle on the playhead, a small upward triangle under the pad where new content is due, a 2px band under late pads, and 1px by 3px ticks above pads on the cadence loop.
+
+## Components
+
+### Buttons
+Tactile keys rather than flat links.
+- **Shape:** gently squared (5px), 32px tall; small variant 26px.
+- **Primary:** key pair (`key` / `key-ink`), 650 weight, 0 14px padding, bottom key shade.
+- **Hover / Focus:** brightness 1.08 on hover; pressed moves down 1px with an inset top shade; focus is the global 2px `ink` outline at 2px offset.
+- **Ghost:** transparent with a 1px `rule-strong` border and `ink-2` text, going to `ink` on hover.
+- **Segment keys** (range selector): 26px unlit pads with the key bevel and `ink-2` text. The pressed segment switches to the key pair.
+
+### Chips
+- **Style:** legend and count chips are 11.5px/600 `ink-2` text after a 9px square swatch (2px radius) in the lamp colour. A planned chip is the same square drawn as a 2px inset ring.
+
+### Cards / Containers
+- **Corner Style:** 5px rows, 7px wells.
+- **Background:** rows are transparent with a 5% ink hover; the log well is `panel` with a 1px `rule` border and 14px padding.
+- **Shadow Strategy:** none (see The Recessed Rule).
+- **Status line:** a 5px block with a 6% ink tint. When late it is `ink` text on a 9% tint with a 1px `rule-strong` inset. When due soon it is `new-text` on an 11% `new` tint.
+
+### Inputs / Fields
+- **Style:** text fields are `enclosure` wells with a 1px `rule-strong` border, 5px radius and 6px 8px padding. The search field is a 28px `panel` box with a 1px `rule` border and a drawn search icon.
+- **Focus:** fields take a 2px outline of 60% ink at 0 offset. The search box strengthens its border to `rule-strong` and lifts its icon to `ink-2`.
+- **Error:** form messages in clip red.
+
+### Navigation
+- **Transport bar:** wordmark and "Shiplog" plate, the LCD (flexible, 260 to 660px), the "Weeks" range keys (13 / 26 / 52), search, a ⌘K key cap, the folder indicator (green live dot, folder icon, folder name) and git state. On macOS the bar leaves 88px for the window controls and doubles as the drag region.
+- **Command palette:** a 600px max dialog at 14vh from the top, `panel-2` with a 10px radius, `rule-strong` border and float shadow over a 38% black backdrop. It has a 15px input, silkscreen group labels at 9.5px, and the selected item in the key pair.
+- **Toast:** the key pair at 12.5px/600, rising 8px into place over 220ms.
+
+### Step Pad (signature)
+The unit of the whole interface.
+- **Unlit:** `pad-off` (or `pad-off-fut` past the playhead) with the key bevel, 15px, 3px radius.
+- **Lit:** a mix of the category lamp into `pad-off` at 70%, 86% or 100% for activity levels 1 to 3, with the top sheen and lit bevel. Notes are 22% ink.
+- **Programmed:** the lamp colour as a ring (see Shapes).
+- **Hover:** brightness 1.18. **Cursor / focus:** 2px `ink` outline at 3px offset; the cursor's week number in the ruler turns `ink`, 700, with a 2px ink underline (never signal). **Picked:** 1.5px dashed `ink-2` outline.
+- **Hit:** when data arrives from disk, new pads scale from 1.45 and brightness 1.9 back to rest over 700ms on `cubic-bezier(0.16, 1, 0.3, 1)`. With reduced motion the hit is a static brightness 1.6 / saturate 1.2, without scale or outline.
+
+### LCD Readout (signature)
+A two-line, 40px reflective green display in the transport, the same in both finishes. Line 1 is 12px; line 2 is 10.5px at 82% opacity with 0.03em tracking. It is one stable `aria-hidden` node. A separate polite live region announces the keyboard cursor, so pointer hovering never speaks.
+
+### Level Meter (signature)
+Ten 5px by 10px segments with 2px gaps: `ink-2` in the low band, `new` in the expected band and `clip` past it, plus a 1px `ink` target mark at 70% opacity. A track with no expected share dims the meter to 35%.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** keep step cells fixed at 19px and pads at 15px; scroll the grid rather than stretching cells.
+- **Do** encode the kind of work only through the four lamps (`new`, `fix`, `tech`, `sponsored`), as fills for done work and rings for planned work.
+- **Do** reserve signal orange for the playhead, the current week number and the single "next" project.
+- **Do** use the `-text` variants whenever a lamp or clip colour is set as text.
+- **Do** draw icons in the house set: 16px grid, single 1.5px round-capped stroke, `currentColor`, shown at 14px.
+- **Do** separate surfaces with one-pixel `rule` lines and adjacent greys.
+- **Do** give every motion a reduced-motion equivalent that keeps the information (brightness instead of scale).
+
+### Don't:
+- **Don't** use signal orange for legends, warnings, late markers or hover states.
+- **Don't** set small text in the base `new`, `tech` or `clip` colours in the light finish.
+- **Don't** put drop shadows on panel controls, pads or rows; only the palette and toast float.
+- **Don't** use a silkscreen label as a kicker above a heading; the label is the heading.
+- **Don't** use emoji or text glyphs as icons, or add a second icon style.
+- **Don't** add a second typeface for display; change Archivo's width instead.
+- **Don't** theme the LCD per finish or make it a live region.

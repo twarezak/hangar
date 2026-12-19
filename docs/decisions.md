@@ -1,0 +1,54 @@
+# Decisions
+
+Short records of architectural decisions: context, decision, consequences.
+
+## 2026-12-19: Rust core and CLI, Tauri 2 app
+
+**Context.** Hangar is macOS first, but Linux and Windows builds should be possible later without a rewrite. The same logic (reading files, validation, ISO weeks, "What's next") has to run in the app and in a CLI that agents use.
+
+**Decision.** A Cargo workspace with three crates:
+
+- `crates/hangar-core`: data model, loading, JSON Schema validation, ISO weeks, the attention map, "What's next", canonical writing. No OS-specific code.
+- `crates/hangar-cli`: the `hangar` binary (`check`, `next`, `log`, `snapshot`, `fmt`).
+- `app/src-tauri`: the Tauri 2 shell. OS-dependent code (settings location, file watching) sits in `src/platform/`.
+
+The UI is plain TypeScript and CSS built with Vite (`app/ui`), with no framework. It renders one snapshot from the core and re-renders the parts that change.
+
+**Consequences.** One UI codebase for all three systems and small bundles. Building needs Rust and Node. The CLI is a single binary with no runtime.
+
+## 2026-12-19: Validation with bundled JSON Schemas
+
+**Context.** The app, the CLI and agents must agree on what a valid file is.
+
+**Decision.** The schemas in `schemas/` are the single definition. The core compiles them into the binary (`jsonschema` crate, without network or file resolution). Cross-file rules (an entry's project must have a card, one entry per project per day, `site` matches the file name) are checked in code and reported as warnings.
+
+**Consequences.** Agents can validate with any JSON Schema tool or with `hangar check`. A schema change ships with the next build of the app and the CLI.
+
+## 2026-12-19: Writing format
+
+**Context.** The existing work log has files in mixed formats (single line, keys in random order). Small diffs matter because several agents edit the same repository.
+
+**Decision.** Hangar writes keys sorted alphabetically at every level, a 2-space indent and a trailing newline, through a temporary file and a rename. Unknown fields are kept. Counts that are zero are left out. Hangar only rewrites a file it changes; `hangar fmt` reformats the whole folder on request.
+
+**Consequences.** The first time Hangar edits an old single-line file, the diff shows the whole file once. Running `hangar fmt` once in the data repository and committing the result avoids that.
+
+## 2026-12-19: How "too much" and "too little" are judged
+
+**Context.** The home screen has to show which projects get too much or too little attention.
+
+**Decision.** Two separate signals:
+
+- Cadence: the last new content (from entries and imported history) plus the project's cadence gives a due date. Late means past due with nothing new scheduled within a week. New content scheduled in time counts as on track.
+- Share of work: all counts (new, fix, tech, sponsored) from the last 8 weeks, per project, as a share of the total, compared with the tier's weight (core 4, growth 3, new 2, maint 1, hold 0). Heavy: at least twice the expected share and at least 3 units. Light: a core or growth project at a quarter of its expected share or less.
+
+The thresholds are constants in `crates/hangar-core/src/attention.rs` and can be tuned.
+
+**Consequences.** Counts are a rough measure of effort: one big article and one typo fix both count as one. That is good enough to spot a project that gets far more or far less than the others.
+
+## 2026-12-19: Visual direction "Step Sequencer"
+
+**Context.** The home screen is a map of projects by week.
+
+**Decision.** The interface borrows from a drum machine's step sequencer: each project is a track, each ISO week a step, today is the playhead, scheduled work shows as lit rings ahead of it, and a level meter shows each project's share of work against its tier. One signal orange is reserved for "now": the playhead, late projects and the project to return to next.
+
+**Consequences.** The surface brief in `.impeccable/surfaces/` keeps the direction for later UI work.
