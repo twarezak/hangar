@@ -1,0 +1,7 @@
+{
+  "cadence": 2,
+  "name": "bakery.example",
+  "note": "Recipes and baking guides.",
+  "tier": "core",
+  "url": "https://bakery.example"
+}

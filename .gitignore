@@ -1,2 +1,11 @@
 .DS_Store
 .idea/
+
+# Generated preview data (may be built from real data locally)
+app/ui/public/mock-snapshot.json
+/target/
+app/node_modules/
+app/dist/
+app/src-tauri/gen/
+.impeccable/review/
+.impeccable/questions/

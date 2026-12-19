@@ -33,7 +33,12 @@ Projekt jest open source, ale powstaje głównie pod potrzeby autora. Przy decyz
 
 - Małe, czytelne moduły z jedną odpowiedzialnością. Proste rozwiązania zamiast abstrakcji na zapas.
 - Testy dla logiki domenowej (szczególnie „Co dalej”, tygodnie ISO, walidacja, zapis z zachowaniem pól). Testy na fixture'ach w repo, nie na prawdziwych danych autora.
-- Przed commitem: formatowanie, linter i testy muszą przechodzić (polecenia wpisz tutaj, gdy powstaną).
+- Przed commitem: formatowanie, linter i testy muszą przechodzić:
+  - `cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace`
+  - `cd app && npm run typecheck`
+  - po zmianie UI: detektor skilla `impeccable` (`impeccable detect --json <pliki>`).
+- Uruchomienie: `cd app && npm run tauri dev` (aplikacja), `cargo run -p hangar -- --data fixtures check` (CLI). Podgląd UI w przeglądarce na danych z `fixtures/`: `cd app && npm run mock && npm run dev`.
+- `app/ui/public/mock-snapshot.json` jest w `.gitignore`; jeśli generujesz go z prawdziwych danych do podglądu, nigdy go nie commituj.
 - Błędy obsługuj jawnie i pokazuj użytkownikowi z kontekstem (który plik, co jest nie tak). Bez cichego pomijania.
 - Zależności tylko gdy realnie oszczędzają pracę; wolimy dojrzałe i utrzymywane biblioteki.
 - Małe commity z opisem co i dlaczego. Praca na gałęziach, `main` zawsze działa.

@@ -1,0 +1,7 @@
+{
+  "cadence": 6,
+  "kind": "app",
+  "name": "notes-app.example",
+  "stack": "Swift",
+  "tier": "growth"
+}

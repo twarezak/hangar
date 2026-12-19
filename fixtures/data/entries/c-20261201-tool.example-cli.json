@@ -1,0 +1,8 @@
+{
+  "createdAt": 1796122800000,
+  "date": "2026-12-01",
+  "note": "CLI rewrite",
+  "site": "tool.example",
+  "source": "claude",
+  "tech": 3
+}

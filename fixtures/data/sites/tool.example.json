@@ -1,0 +1,7 @@
+{
+  "cadence": 0,
+  "kind": "tool",
+  "name": "tool.example",
+  "repo": "~/code/tool",
+  "tier": "maint"
+}
