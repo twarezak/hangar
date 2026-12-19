@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/twarezak/hangar/schemas/entry.schema.json",
+  "title": "Shiplog entry (entries/<id>.json)",
+  "description": "One entry per project per day. A date in the future marks planned work.",
+  "type": "object",
+  "required": ["site", "date"],
+  "properties": {
+    "site": { "type": "string", "pattern": "^[^A-Z]+$", "description": "Project id: the file name of its card in sites/, lower case." },
+    "date": { "$ref": "#/$defs/date" },
+    "new": { "$ref": "#/$defs/count" },
+    "fix": { "$ref": "#/$defs/count" },
+    "tech": { "$ref": "#/$defs/count" },
+    "sponsored": { "$ref": "#/$defs/count" },
+    "note": { "type": "string" },
+    "source": { "type": "string" },
+    "createdAt": { "type": "integer", "description": "Unix time in milliseconds." },
+    "kind": { "enum": ["work", "release"] },
+    "version": { "type": "string" },
+    "links": { "type": "array", "items": { "type": "string" } }
+  },
+  "$defs": {
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "count": { "type": "integer", "minimum": 0 }
+  }
+}

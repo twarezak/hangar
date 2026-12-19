@@ -1,0 +1,11 @@
+{
+  "checks": [
+    {
+      "date": "2027-01-15",
+      "what": "Impressions for the seed calendar"
+    }
+  ],
+  "lastAudit": null,
+  "nextAudit": null,
+  "site": "garden.example"
+}

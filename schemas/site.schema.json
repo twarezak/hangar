@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/twarezak/hangar/schemas/site.schema.json",
+  "title": "Project card (sites/<id>.json)",
+  "type": "object",
+  "required": ["name", "cadence"],
+  "properties": {
+    "name": { "type": "string", "minLength": 1 },
+    "cadence": { "type": "number", "minimum": 0, "description": "Weeks between new content; 0 means no cadence." },
+    "tier": { "enum": ["core", "growth", "new", "maint", "hold"] },
+    "note": { "type": "string" },
+    "kind": { "enum": ["site", "app", "tool"] },
+    "url": { "type": "string" },
+    "repo": { "type": "string" },
+    "github": { "type": "string" },
+    "stack": { "type": "string" },
+    "hosting": { "type": "string" },
+    "analytics": {
+      "type": "object",
+      "properties": {
+        "gsc": { "type": "string" },
+        "ga4": { "type": "string" },
+        "gtm": { "type": "string" }
+      }
+    },
+    "schedule": { "type": "string" },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "startedAt": { "$ref": "#/$defs/date" },
+    "stores": { "type": "object" }
+  },
+  "$defs": {
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+  }
+}

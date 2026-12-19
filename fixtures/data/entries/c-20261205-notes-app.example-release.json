@@ -1,0 +1,13 @@
+{
+  "createdAt": 1796468400000,
+  "date": "2026-12-05",
+  "kind": "release",
+  "links": [
+    "https://github.com/example/notes-app/releases/tag/v1.2.0"
+  ],
+  "new": 1,
+  "note": "Release 1.2.0 with tags",
+  "site": "notes-app.example",
+  "source": "claude",
+  "version": "1.2.0"
+}

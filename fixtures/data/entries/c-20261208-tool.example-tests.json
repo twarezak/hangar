@@ -1,0 +1,9 @@
+{
+  "createdAt": 1796727600000,
+  "date": "2026-12-08",
+  "fix": 1,
+  "note": "Tests and docs",
+  "site": "tool.example",
+  "source": "claude",
+  "tech": 2
+}

@@ -1,0 +1,20 @@
+{
+  "auditDoc": "docs/seo-audit.md",
+  "checks": [
+    {
+      "date": "2026-11-01",
+      "done": true,
+      "doneAt": "2026-11-02",
+      "source": "claude",
+      "what": "Positions of the bread category"
+    },
+    {
+      "date": "2026-12-10",
+      "source": "docs/seo-audit.md",
+      "what": "Positions and CTR of the five refreshed recipes"
+    }
+  ],
+  "lastAudit": "2026-06-01",
+  "nextAudit": "2026-12-01",
+  "site": "bakery.example"
+}
