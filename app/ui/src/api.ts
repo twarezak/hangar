@@ -1,0 +1,65 @@
+// Thin wrapper over the Tauri commands. In a plain browser (vite dev without
+// Tauri) it serves the fixture snapshot so the UI can be developed alone.
+import type { GitStatus, LogInput, Session, Snapshot } from "./types";
+
+const inTauri = "__TAURI_INTERNALS__" in window;
+
+async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<T>(cmd, args);
+}
+
+export const api = {
+  inTauri,
+
+  async session(): Promise<Session> {
+    if (!inTauri) return { dataDir: "fixtures/data (browser preview)", error: null };
+    return invoke("session");
+  },
+
+  async snapshot(back: number, ahead: number): Promise<Snapshot> {
+    if (!inTauri) {
+      const res = await fetch("/mock-snapshot.json");
+      if (!res.ok) throw new Error("Run `npm run mock` to create the browser preview data.");
+      return res.json();
+    }
+    return invoke("snapshot", { back, ahead });
+  },
+
+  async chooseFolder(): Promise<string | null> {
+    if (!inTauri) return null;
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const picked = await open({ directory: true, multiple: false, title: "Choose the Hangar data folder" });
+    if (typeof picked !== "string") return null;
+    return invoke("set_data_dir", { path: picked });
+  },
+
+  async log(input: LogInput): Promise<{ created: boolean; file: string }> {
+    if (!inTauri) return { created: true, file: "entries/(browser preview, nothing written).json" };
+    return invoke("log_entry", { input });
+  },
+
+  async git(): Promise<GitStatus | null> {
+    if (!inTauri) return { repo: true, branch: "main", changed: 0, ahead: 0, behind: 0 };
+    try {
+      return await invoke("git_status");
+    } catch {
+      return null;
+    }
+  },
+
+  async openUrl(url: string): Promise<void> {
+    if (!inTauri) {
+      window.open(url, "_blank", "noopener");
+      return;
+    }
+    const { openUrl } = await import("@tauri-apps/plugin-opener");
+    await openUrl(url);
+  },
+
+  async onDataChanged(handler: (files: string[]) => void): Promise<void> {
+    if (!inTauri) return;
+    const { listen } = await import("@tauri-apps/api/event");
+    await listen<string[]>("data-changed", (e) => handler(e.payload));
+  },
+};

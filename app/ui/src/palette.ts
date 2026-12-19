@@ -1,0 +1,146 @@
+// ⌘K: jump to a project, log work, search notes, change the range.
+import { h, icon } from "./dom";
+import { short } from "./format";
+import { set, state } from "./store";
+import { chooseFolder } from "./main";
+
+interface Item {
+  label: string;
+  hint: string;
+  group: "Projects" | "Actions" | "Notes";
+  run: () => void;
+}
+
+function items(q: string): Item[] {
+  const snap = state.snap;
+  const out: Item[] = [];
+  const query = q.trim().toLowerCase();
+  const match = (s: string) => !query || s.toLowerCase().includes(query);
+  if (snap) {
+    for (const t of snap.map.tracks) {
+      if (match(t.name)) {
+        out.push({ label: t.name, hint: t.tier, group: "Projects", run: () => set({ selected: t.id, selectedCol: null, logFor: null }) });
+      }
+    }
+    for (const t of snap.map.tracks) {
+      const label = `Log work for ${t.name}`;
+      if (query && match(label)) out.push({ label, hint: "", group: "Actions", run: () => set({ selected: t.id, logFor: t.id }) });
+    }
+  }
+  const actions: Item[] = [
+    { label: "Show 13 weeks", hint: "range", group: "Actions", run: () => set({ back: 13 }) },
+    { label: "Show 26 weeks", hint: "range", group: "Actions", run: () => set({ back: 26 }) },
+    { label: "Show 52 weeks", hint: "range", group: "Actions", run: () => set({ back: 52 }) },
+    { label: state.showHold ? "Hide projects on hold" : "Show projects on hold", hint: "", group: "Actions", run: () => set({ showHold: !state.showHold }) },
+    { label: "Choose data folder…", hint: "", group: "Actions", run: () => void chooseFolder() },
+  ];
+  out.push(...actions.filter((a) => match(a.label)));
+  if (snap && query.length >= 2) {
+    const notes = Object.entries(snap.entries)
+      .filter(([, e]) => e.note?.toLowerCase().includes(query))
+      .sort((a, b) => (a[1].date < b[1].date ? 1 : -1))
+      .slice(0, 12);
+    for (const [, e] of notes) {
+      out.push({
+        label: e.note ?? "",
+        hint: `${e.site} · ${short(e.date)}`,
+        group: "Notes",
+        run: () => {
+          const col = snap.map.weeks.findIndex((w) => w.monday <= e.date && e.date <= addSix(w.monday));
+          set({ selected: e.site, selectedCol: col >= 0 ? col : null, logFor: null });
+        },
+      });
+    }
+  }
+  return out.slice(0, 40);
+}
+
+function addSix(monday: string): string {
+  const d = new Date(`${monday}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 6);
+  return d.toISOString().slice(0, 10);
+}
+
+let openEl: HTMLDialogElement | null = null;
+
+export function openPalette() {
+  if (openEl) return;
+  let active = 0;
+  let list: Item[] = items("");
+  const input = h("input.pal-input", {
+    type: "text",
+    placeholder: "Jump to a project, log work, search notes",
+    "aria-label": "Command",
+    role: "combobox",
+    "aria-expanded": "true",
+    "aria-controls": "pal-list",
+    autocomplete: "off",
+    spellcheck: "false",
+  }) as HTMLInputElement;
+  const ul = h("ul#pal-list.pal-list", { role: "listbox" });
+
+  const draw = () => {
+    ul.replaceChildren();
+    let group = "";
+    list.forEach((it, i) => {
+      if (it.group !== group) {
+        group = it.group;
+        ul.append(h("li.pal-group", { role: "presentation" }, group));
+      }
+      const li = h(
+        "li.pal-item",
+        { role: "option", id: `pal-${i}`, "aria-selected": i === active ? "true" : "false", onmousedown: (e: Event) => (e.preventDefault(), choose(i)) },
+        h("span.pal-label", null, it.label),
+        it.hint ? h("span.pal-hint", null, it.hint) : null,
+      );
+      ul.append(li);
+    });
+    if (!list.length) ul.append(h("li.pal-none", null, "Nothing matches."));
+    input.setAttribute("aria-activedescendant", list.length ? `pal-${active}` : "");
+    ul.querySelector(`#pal-${active}`)?.scrollIntoView({ block: "nearest" });
+  };
+  const choose = (i: number) => {
+    const it = list[i];
+    close();
+    it?.run();
+  };
+  input.addEventListener("input", () => {
+    list = items(input.value);
+    active = 0;
+    draw();
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") {
+      active = Math.min(list.length - 1, active + 1);
+      draw();
+      e.preventDefault();
+    } else if (e.key === "ArrowUp") {
+      active = Math.max(0, active - 1);
+      draw();
+      e.preventDefault();
+    } else if (e.key === "Enter") {
+      choose(active);
+      e.preventDefault();
+    }
+  });
+
+  const dialog = h(
+    "dialog.palette",
+    { "aria-label": "Command palette" },
+    h("div.pal-field", null, icon("search"), input, h("kbd", null, "esc")),
+    ul,
+  ) as HTMLDialogElement;
+  dialog.addEventListener("close", () => {
+    dialog.remove();
+    openEl = null;
+  });
+  dialog.addEventListener("click", (e) => {
+    if (e.target === dialog) close();
+  });
+  const close = () => dialog.open && dialog.close();
+  document.body.append(dialog);
+  openEl = dialog;
+  dialog.showModal();
+  draw();
+  input.focus();
+}

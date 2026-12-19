@@ -1,0 +1,174 @@
+//! Tauri shell: thin commands over `hangar-core`, plus the file watcher.
+
+mod git;
+mod platform;
+
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use chrono::Local;
+use hangar_core::model::{parse_date, Counts};
+use hangar_core::snapshot::Snapshot;
+use hangar_core::store::{relative_file, resolve_data_dir, Collection};
+use hangar_core::write::{LogOutcome, LogRequest};
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Emitter, Manager, State};
+
+use platform::settings::{self, Settings};
+use platform::watch::{self, DataWatcher};
+
+struct AppState {
+    config_dir: PathBuf,
+    data_dir: Mutex<Option<PathBuf>>,
+    watcher: Mutex<Option<DataWatcher>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Session {
+    data_dir: Option<String>,
+    /// A folder was saved but cannot be opened any more.
+    error: Option<String>,
+}
+
+fn start_watching(app: &AppHandle, state: &AppState, root: &Path) -> Result<(), String> {
+    let handle = app.clone();
+    let w = watch::watch(root, move |files| {
+        let _ = handle.emit("data-changed", files);
+    })?;
+    *state.watcher.lock().expect("watcher lock") = Some(w);
+    Ok(())
+}
+
+fn current_dir(state: &AppState) -> Result<PathBuf, String> {
+    state
+        .data_dir
+        .lock()
+        .expect("data dir lock")
+        .clone()
+        .ok_or_else(|| "No data folder chosen yet".to_string())
+}
+
+#[tauri::command]
+fn session(app: AppHandle, state: State<'_, AppState>) -> Session {
+    let saved = settings::load(&state.config_dir).data_dir;
+    let Some(dir) = saved else {
+        return Session {
+            data_dir: None,
+            error: None,
+        };
+    };
+    match resolve_data_dir(&dir) {
+        Ok(root) => {
+            *state.data_dir.lock().expect("data dir lock") = Some(root.clone());
+            let error = start_watching(&app, &state, &root).err();
+            Session {
+                data_dir: Some(root.to_string_lossy().into_owned()),
+                error,
+            }
+        }
+        Err(e) => Session {
+            data_dir: None,
+            error: Some(e.to_string()),
+        },
+    }
+}
+
+#[tauri::command]
+fn set_data_dir(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<String, String> {
+    let root = resolve_data_dir(&PathBuf::from(&path)).map_err(|e| e.to_string())?;
+    settings::save(
+        &state.config_dir,
+        &Settings {
+            data_dir: Some(PathBuf::from(&path)),
+        },
+    )?;
+    *state.data_dir.lock().expect("data dir lock") = Some(root.clone());
+    start_watching(&app, &state, &root)?;
+    Ok(root.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+fn snapshot(state: State<'_, AppState>, back: u32, ahead: u32) -> Result<Snapshot, String> {
+    let dir = current_dir(&state)?;
+    let ws = hangar_core::load(&dir).map_err(|e| e.to_string())?;
+    let today = Local::now().date_naive();
+    Ok(hangar_core::snapshot::snapshot(
+        &ws,
+        today,
+        back.min(156),
+        ahead.min(52),
+    ))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LogInput {
+    site: String,
+    date: String,
+    #[serde(flatten)]
+    counts: Counts,
+    note: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LogResult {
+    created: bool,
+    file: String,
+}
+
+#[tauri::command]
+fn log_entry(state: State<'_, AppState>, input: LogInput) -> Result<LogResult, String> {
+    let dir = current_dir(&state)?;
+    let ws = hangar_core::load(&dir).map_err(|e| e.to_string())?;
+    let date = parse_date(&input.date)
+        .ok_or_else(|| format!("\"{}\" is not a date (YYYY-MM-DD)", input.date))?;
+    let req = LogRequest {
+        site: input.site,
+        date,
+        counts: input.counts,
+        note: input.note,
+        source: "manual".into(),
+        now_ms: Local::now().timestamp_millis(),
+    };
+    let out = hangar_core::write::log_entry(&ws, &req).map_err(|e| e.to_string())?;
+    Ok(LogResult {
+        created: matches!(out, LogOutcome::Created(_)),
+        file: relative_file(Collection::Entries, out.id()),
+    })
+}
+
+#[tauri::command]
+fn git_status(state: State<'_, AppState>) -> Result<git::GitStatus, String> {
+    Ok(git::status(&current_dir(&state)?))
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            let config_dir = app.path().app_config_dir()?;
+            app.manage(AppState {
+                config_dir,
+                data_dir: Mutex::new(None),
+                watcher: Mutex::new(None),
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            session,
+            set_data_dir,
+            snapshot,
+            log_entry,
+            git_status
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running Hangar");
+}
