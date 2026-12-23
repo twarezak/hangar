@@ -1,14 +1,13 @@
 // The right rail: "Up next" and "Scheduled" across projects, or one
 // project's card and Shiplog when a track is selected.
 import { api } from "./api";
-import { fact, h, icon } from "./dom";
-import { addDays, cadence, pct, relative, short, total, weekSpan, withDay } from "./format";
+import { fact, focusIn, h, icon } from "./dom";
+import { addDays, cadence, pct, relative, short, weekSpan, withDay } from "./format";
+import { chips, logForm, shiplogSection } from "./entries";
+import { seoSection } from "./seo";
 import { colOf } from "./sequencer";
-import { focusIn, seoSection } from "./seo";
 import { set, state, track } from "./store";
-import type { Counts, EntryDoc, Kind, NextItem, Reason, Snapshot, Track } from "./types";
-import { KIND_LABEL, KINDS } from "./types";
-import { refresh } from "./main";
+import type { NextItem, Reason, Snapshot, Track } from "./types";
 
 const REASON: Record<Reason, string> = {
   overdue: "Late",
@@ -17,17 +16,6 @@ const REASON: Record<Reason, string> = {
   dueSoon: "Due soon",
   light: "Light",
 };
-
-/** Count chips: a drawn square in the kind's colour plus the number. */
-export function chips(c: Counts, planned = false): HTMLElement {
-  return h(
-    "span.chips",
-    null,
-    ...KINDS.filter((k) => (c[k] ?? 0) > 0).map((k) =>
-      h(`span.chip.${k}`, { class: planned ? "plan" : "", title: KIND_LABEL[k] }, h("i", { "aria-hidden": "true" }), String(c[k]), h("span.sr", null, ` ${KIND_LABEL[k]}`)),
-    ),
-  );
-}
 
 function select(site: string) {
   set({ selected: site, selectedCol: null, logFor: null });
@@ -132,118 +120,10 @@ function mondayOf(d: string): string {
   return addDays(d, -wd);
 }
 
-interface LogLine {
-  id: string;
-  date: string;
-  counts: Counts;
-  note: string;
-  source: string;
-  planned: boolean;
-  history: boolean;
-  extra: string | null;
-}
-
-function shiplog(snap: Snapshot, t: Track): LogLine[] {
-  const today = snap.map.today;
-  const lines: LogLine[] = Object.entries(snap.entries)
-    .filter(([, e]) => e.site === t.id)
-    .map(([id, e]: [string, EntryDoc]) => ({
-      id,
-      date: e.date,
-      counts: { new: e.new, fix: e.fix, tech: e.tech, sponsored: e.sponsored },
-      note: e.note ?? "",
-      source: e.source ?? "",
-      planned: e.date > today,
-      history: false,
-      extra: e.kind === "release" && e.version ? `Release ${e.version}` : null,
-    }));
-  const hist = snap.history[t.id];
-  if (hist) {
-    for (const [monday, w] of Object.entries(hist.weeks)) {
-      lines.push({
-        id: `history-${monday}`,
-        date: monday,
-        counts: { new: w.new, fix: w.fix, tech: w.tech, sponsored: w.sponsored },
-        note: `Week of ${weekSpan(monday)}`,
-        source: "imported history",
-        planned: false,
-        history: true,
-        extra: null,
-      });
-    }
-  }
-  return lines.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-}
-
-function logForm(t: Track, today: string): HTMLElement {
-  const counts: Record<Kind, number> = { new: 0, fix: 0, tech: 0, sponsored: 0 };
-  const out = h("output.form-msg", { "aria-live": "polite" });
-  const stepper = (k: Kind) => {
-    const val = h("span.val", { "aria-live": "polite" }, "0");
-    const change = (d: number) => {
-      counts[k] = Math.max(0, Math.min(20, counts[k] + d));
-      val.textContent = String(counts[k]);
-      wrap.dataset.on = counts[k] > 0 ? "1" : "";
-    };
-    const wrap = h(
-      `div.stepper.${k}`,
-      { role: "group", "aria-label": KIND_LABEL[k] },
-      h("span.k", null, h("i", { "aria-hidden": "true" }), KIND_LABEL[k]),
-      h("button.step-btn", { type: "button", "aria-label": `One less ${KIND_LABEL[k].toLowerCase()}`, onclick: () => change(-1) }, icon("minus")),
-      val,
-      h("button.step-btn", { type: "button", "aria-label": `One more ${KIND_LABEL[k].toLowerCase()}`, onclick: () => change(1) }, icon("plus")),
-    );
-    return wrap;
-  };
-  const date = h("input#log-date", { type: "date", value: today, required: true }) as HTMLInputElement;
-  const note = h("textarea#log-note", { rows: 3, placeholder: "What was done, and where" }) as HTMLTextAreaElement;
-  const save = h("button.primary", { type: "submit" }, "Save entry");
-  const form = h(
-    "form.log",
-    {
-      onsubmit: async (e: Event) => {
-        e.preventDefault();
-        if (total(counts) === 0 && !note.value.trim()) {
-          out.textContent = "Add at least one count or a note.";
-          out.className = "form-msg err";
-          return;
-        }
-        save.setAttribute("disabled", "");
-        save.textContent = "Saving…";
-        try {
-          const res = await api.log({ site: t.id, date: date.value, note: note.value.trim() || null, ...counts });
-          set({ logFor: null, toast: `${res.created ? "Created" : "Updated"} ${res.file}` });
-          await refresh([res.file]);
-        } catch (err) {
-          out.textContent = String(err);
-          out.className = "form-msg err";
-          save.removeAttribute("disabled");
-          save.textContent = "Save entry";
-        }
-      },
-    },
-    h("div.steppers", null, KINDS.map(stepper)),
-    h("label.field", { for: "log-date" }, h("span", null, "Date"), date, h("small", null, "A future date makes it a scheduled publication.")),
-    h("label.field", { for: "log-note" }, h("span", null, "Note"), note),
-    h(
-      "div.form-actions",
-      null,
-      save,
-      h("button.ghost", { type: "button", onclick: () => set({ logFor: null }) }, "Cancel"),
-      out,
-    ),
-    h("p.quiet.small", null, "One entry per project per day: if one exists for this date, the counts are added to it."),
-  );
-  queueMicrotask(() => note.focus());
-  return form;
-}
-
 function detail(snap: Snapshot, t: Track): HTMLElement {
   const site = snap.sites[t.id];
   const seo = snap.seo[t.id];
   const today = snap.map.today;
-  const lines = shiplog(snap, t);
-  const pickedMonday = state.selectedCol !== null ? snap.map.weeks[state.selectedCol]?.monday : null;
 
   const status: Record<Track["status"], [string, string]> = {
     overdue: [`${t.daysOver} days past due`, "late"],
@@ -268,7 +148,7 @@ function detail(snap: Snapshot, t: Track): HTMLElement {
       "div.detail-top",
       null,
       h("button.back", { type: "button", onclick: () => set({ selected: null, selectedCol: null, logFor: null }) }, icon("back"), "All projects"),
-      h("button.primary.small", { type: "button", onclick: () => set({ logFor: t.id, seoForm: null }) }, "Log work"),
+      h("button.primary.small", { type: "button", onclick: () => set({ logFor: t.id }) }, "Log work"),
     ),
     h("h2#detail-h.detail-h", null, t.name),
     h("p.detail-sub", null, [t.tier === "maint" ? "Maintenance" : t.tier[0].toUpperCase() + t.tier.slice(1), t.kind, t.cadence > 0 ? `new content every ${t.cadence} weeks` : "no cadence"].join(" · ")),
@@ -293,28 +173,7 @@ function detail(snap: Snapshot, t: Track): HTMLElement {
     ),
     site?.note ? h("p.card-note", null, site.note) : null,
     seo || t.kind === "site" ? seoSection(t.id, seo, today) : null,
-    h(
-      "div.log-list",
-      null,
-      h("h3.sub-h", null, "Shiplog", h("span.count", null, String(lines.length))),
-      lines.length
-        ? h(
-            "ol.entries",
-            null,
-            lines.map((l) => {
-              const inPicked = pickedMonday ? l.date >= pickedMonday && l.date <= addDays(pickedMonday, 6) : false;
-              return h(
-                "li.entry",
-                { class: [l.planned ? "planned" : "", l.history ? "hist" : "", inPicked ? "picked" : ""].join(" ") },
-                h("span.day", null, l.history ? `W ${short(l.date)}` : short(l.date)),
-                chips(l.counts, l.planned),
-                h("span.what", null, l.extra ? h("strong", null, `${l.extra}. `) : null, l.note || h("span.quiet", null, "No note")),
-                h("span.src", null, l.planned ? "scheduled" : l.source),
-              );
-            }),
-          )
-        : h("p.quiet", null, "No entries yet. Log the first piece of work with “Log work”, or run hangar log in a terminal."),
-    ),
+    shiplogSection(snap, t),
   );
 }
 

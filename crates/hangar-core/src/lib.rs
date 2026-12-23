@@ -2,6 +2,7 @@
 //! "What's next". No OS-specific code lives here; the CLI and the app share it.
 
 pub mod attention;
+pub mod entry;
 pub mod model;
 pub mod next;
 pub mod schema;

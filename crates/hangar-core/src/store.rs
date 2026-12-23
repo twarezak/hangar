@@ -220,7 +220,7 @@ fn cross_check(ws: &mut Workspace) {
             ws.problems.push(Problem {
                 file,
                 message: format!(
-                    "second entry for {} on {} (the first is {}); keep one entry per project per day",
+                    "second entry for {} on {} (the first is {}); keep one entry per project per day, for example with `hangar entry merge`",
                     e.site,
                     e.date,
                     relative_file(Collection::Entries, first)

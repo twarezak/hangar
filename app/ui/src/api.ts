@@ -1,6 +1,6 @@
 // Thin wrapper over the Tauri commands. In a plain browser (vite dev without
 // Tauri) it serves the fixture snapshot so the UI can be developed alone.
-import type { CheckChange, CheckRef, GitStatus, LogInput, Session, Snapshot } from "./types";
+import type { ChangeResult, CheckChange, CheckRef, EntryValues, GitStatus, LogInput, Session, Snapshot } from "./types";
 
 const inTauri = "__TAURI_INTERNALS__" in window;
 
@@ -37,6 +37,22 @@ export const api = {
   async log(input: LogInput): Promise<{ created: boolean; file: string }> {
     if (!inTauri) return { created: true, file: "entries/(browser preview, nothing written).json" };
     return invoke("log_entry", { input });
+  },
+
+  /** Refused when the file no longer matches `seen`. */
+  async editEntry(id: string, seen: EntryValues, next: EntryValues, merge: boolean): Promise<ChangeResult> {
+    if (!inTauri) return { file: "entries/(browser preview, nothing written).json", removed: [] };
+    return invoke("entry_edit", { id, seen, next, merge });
+  },
+
+  async mergeDay(site: string, date: string): Promise<ChangeResult> {
+    if (!inTauri) return { file: "entries/(browser preview, nothing written).json", removed: [] };
+    return invoke("entry_merge", { site, date });
+  },
+
+  async deleteEntry(id: string, seen: EntryValues): Promise<string> {
+    if (!inTauri) return "entries/(browser preview, nothing written).json";
+    return invoke("entry_delete", { id, seen });
   },
 
   /** Both return the changed file. */

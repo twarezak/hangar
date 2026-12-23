@@ -46,6 +46,8 @@ The `<id>` of a project is its card's file name without `.json`, for example `ex
 - A date after today means scheduled work, for example a planned publication.
 - One entry per project per day. If one exists, add to it instead of creating a second.
 - Id: `c-YYYYMMDD-<site>-<short-description>` for logged work. Schedules imported from a project's plan may use their own prefix, such as `plan-<project>-NN`.
+- An entry that moves to another day keeps its file name. The date in the id is only the day it was created for.
+- `hangar entry` does this from the command line: `list` (with ids), `edit`, `merge` and `delete`.
 - Optional: `kind: "release"` with `version`, and `links` (commits, published URLs).
 
 ## History

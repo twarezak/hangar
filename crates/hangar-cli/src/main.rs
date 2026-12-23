@@ -1,5 +1,6 @@
 //! `hangar`: the command line for people and agents.
 
+mod entry;
 mod seo;
 
 use std::path::PathBuf;
@@ -61,6 +62,9 @@ enum Command {
         #[arg(long, default_value = "claude")]
         source: String,
     },
+    /// List, change, merge and delete Shiplog entries.
+    #[command(subcommand)]
+    Entry(entry::EntryCommand),
     /// List and update SEO checks and audits.
     #[command(subcommand)]
     Seo(seo::SeoCommand),
@@ -79,6 +83,11 @@ enum Command {
         #[arg(long)]
         check: bool,
     },
+}
+
+pub(crate) fn fail(message: &str) -> ExitCode {
+    eprintln!("hangar: {message}");
+    ExitCode::FAILURE
 }
 
 pub(crate) fn parse_day(s: &str) -> Result<NaiveDate, String> {
@@ -226,6 +235,7 @@ fn main() -> ExitCode {
                 }
             }
         }
+        Command::Entry(command) => entry::run(&ws, command),
         Command::Seo(command) => seo::run(&ws, today, command),
         Command::Snapshot { back, ahead } => {
             let snap = hangar_core::snapshot::snapshot(&ws, today, back, ahead);
@@ -287,7 +297,7 @@ fn main() -> ExitCode {
     }
 }
 
-fn symbols(c: &Counts) -> String {
+pub(crate) fn symbols(c: &Counts) -> String {
     let mut s = String::new();
     for (n, sym) in [
         (c.new, "⭐"),

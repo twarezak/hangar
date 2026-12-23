@@ -108,6 +108,22 @@ pub enum WriteError {
         date: NaiveDate,
         last: NaiveDate,
     },
+    NoSuchEntry(String),
+    ChangedOnDisk(String),
+    /// Another entry already covers that day.
+    DayTaken {
+        site: String,
+        date: String,
+        file: String,
+    },
+    NothingToMerge {
+        site: String,
+        date: String,
+    },
+    CannotMerge {
+        files: [String; 2],
+        field: String,
+    },
     Io(PathBuf, io::Error),
     Corrupt(String, String),
 }
@@ -135,6 +151,25 @@ impl fmt::Display for WriteError {
             WriteError::OlderAudit { date, last } => write!(
                 f,
                 "a newer audit is already recorded ({last}); {date} would replace it"
+            ),
+            WriteError::NoSuchEntry(file) => write!(f, "no entry {file}"),
+            WriteError::ChangedOnDisk(file) => write!(
+                f,
+                "{file} changed on disk since you opened it; close the form and open it again"
+            ),
+            WriteError::DayTaken { site, date, file } => write!(
+                f,
+                "{site} already has an entry on {date} ({file}); pick another day or merge them"
+            ),
+            WriteError::NothingToMerge { site, date } => {
+                write!(f, "{site} has fewer than two entries on {date}")
+            }
+            WriteError::CannotMerge {
+                files: [a, b],
+                field,
+            } => write!(
+                f,
+                "{a} and {b} have a different \"{field}\"; edit one of them before merging"
             ),
             WriteError::Io(path, e) => write!(f, "cannot read or write {}: {e}", path.display()),
             WriteError::Corrupt(file, why) => {
@@ -223,8 +258,7 @@ pub fn log_entry(ws: &Workspace, req: &LogRequest) -> Result<LogOutcome, WriteEr
     }
     if let Some(note) = note {
         let merged = match doc.get("note").and_then(Value::as_str).map(str::trim) {
-            Some(old) if !old.is_empty() && old.contains(note) => old.to_string(),
-            Some(old) if !old.is_empty() => format!("{old}; {note}"),
+            Some(old) if !old.is_empty() => join_notes(old, note),
             _ => note.to_string(),
         };
         doc.insert("note".into(), Value::from(merged));
@@ -233,6 +267,20 @@ pub fn log_entry(ws: &Workspace, req: &LogRequest) -> Result<LogOutcome, WriteEr
     write_doc(&ws.root, Collection::Entries, &id, &Value::Object(doc))
         .map_err(|e| WriteError::Io(ws.root.join(relative_file(Collection::Entries, &id)), e))?;
     Ok(outcome)
+}
+
+/// Appends `more` to a note, unless the note already says it.
+pub(crate) fn join_notes(note: &str, more: &str) -> String {
+    let (note, more) = (note.trim(), more.trim());
+    if note.contains(more) {
+        note.to_string()
+    } else if more.contains(note) {
+        more.to_string()
+    } else if note.ends_with(['.', '!', '?']) {
+        format!("{note} {more}")
+    } else {
+        format!("{note}; {more}")
+    }
 }
 
 /// `c-YYYYMMDD-<site>-<short-description>`, as the work log README defines it.

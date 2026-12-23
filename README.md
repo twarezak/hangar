@@ -25,6 +25,10 @@ cargo run -p hangar -- --data fixtures check        # validate every file
 cargo run -p hangar -- --data fixtures next         # what to come back to
 cargo run -p hangar -- --data fixtures next --scheduled
 cargo run -p hangar -- --data fixtures log example.com --new 1 --note "New page"
+cargo run -p hangar -- --data fixtures entry list bakery.example   # entries with their ids
+cargo run -p hangar -- --data fixtures entry edit <id> --date 2027-01-09
+cargo run -p hangar -- --data fixtures entry merge example.com 2026-12-12
+cargo run -p hangar -- --data fixtures entry delete <id>
 cargo run -p hangar -- --data fixtures seo list     # SEO checks and audits that are due
 cargo run -p hangar -- --data fixtures seo done bakery.example "refreshed recipes"
 cargo run -p hangar -- --data fixtures seo move bakery.example 2026-12-10 --to 2027-01-20

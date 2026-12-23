@@ -26,6 +26,8 @@ export interface State {
   logFor: string | null;
   /** Open SEO form on the project card. */
   seoForm: SeoForm | null;
+  /** Id of the entry open for editing. */
+  editing: string | null;
   toast: string | null;
 }
 
@@ -46,6 +48,7 @@ export const state: State = {
   hits: new Set(),
   logFor: null,
   seoForm: null,
+  editing: null,
   toast: null,
 };
 
@@ -56,9 +59,15 @@ export function subscribe(fn: Listener) {
   listeners.push(fn);
 }
 
+const FORMS = ["logFor", "seoForm", "editing"] as const;
+
 export function set(patch: Partial<State>) {
-  // Leaving a project closes its SEO form.
-  if ("selected" in patch && patch.selected !== state.selected && !patch.seoForm) patch = { ...patch, seoForm: null };
+  // One form at a time: opening one, or leaving the project, closes the others.
+  const opened = FORMS.find((k) => patch[k]);
+  if (opened || ("selected" in patch && patch.selected !== state.selected)) {
+    patch = { ...patch };
+    for (const k of FORMS) if (k !== opened) patch[k] = null;
+  }
   Object.assign(state, patch);
   const keys = Object.keys(patch) as (keyof State)[];
   for (const fn of listeners) fn(keys);

@@ -300,6 +300,11 @@ Tactile keys rather than flat links.
 - **Focus:** fields take a 2px outline of 60% ink at 0 offset. The search box strengthens its border to `rule-strong` and lifts its icon to `ink-2`.
 - **Error:** form messages in clip red.
 
+### Entry editing
+- **Edit:** an underlined text button after the source. The form (the log well) replaces the row, so the entry stays where it was.
+- **Same day:** two entries on one day get a row above them with the count and a small ghost "Merge into one".
+- **Delete:** a ghost button at the right end that asks once, in place of the other buttons, with the focus on "Keep it".
+
 ### SEO checks
 - **Row:** a native 14px checkbox in a 24px hit area (accent `key`), the date, then the full text at 12px. Due dates are `ink` at 650 weight.
 - **Date:** a button with a `rule-strong` underline that opens the move form in place of the row.

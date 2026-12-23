@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use chrono::{Local, NaiveDate};
+use hangar_core::entry::{delete_entry, edit_entry, merge_day, EntryEdit, Merged, Seen};
 use hangar_core::model::{parse_date, Counts};
 use hangar_core::seo::{change_check, record_audit, CheckChange, CheckRef};
 use hangar_core::snapshot::Snapshot;
@@ -147,6 +148,67 @@ fn log_entry(state: State<'_, AppState>, input: LogInput) -> Result<LogResult, S
     })
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ChangeResult {
+    file: String,
+    /// Files that were merged into `file`.
+    removed: Vec<String>,
+}
+
+impl From<Merged> for ChangeResult {
+    fn from(m: Merged) -> Self {
+        let file = |id: &String| relative_file(Collection::Entries, id);
+        ChangeResult {
+            file: file(&m.kept),
+            removed: m.removed.iter().map(file).collect(),
+        }
+    }
+}
+
+/// `seen` is the entry as the form showed it, `next` as it should be.
+#[tauri::command]
+fn entry_edit(
+    state: State<'_, AppState>,
+    id: String,
+    seen: Seen,
+    next: Seen,
+    merge: bool,
+) -> Result<ChangeResult, String> {
+    let ws = hangar_core::load(&current_dir(&state)?).map_err(|e| e.to_string())?;
+    let edit = EntryEdit {
+        date: Some(parse_day(&next.date)?),
+        new: Some(next.counts.new),
+        fix: Some(next.counts.fix),
+        tech: Some(next.counts.tech),
+        sponsored: Some(next.counts.sponsored),
+        note: Some(next.note.unwrap_or_default()),
+    };
+    edit_entry(&ws, &id, &edit, Some(&seen), merge)
+        .map(ChangeResult::from)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn entry_merge(
+    state: State<'_, AppState>,
+    site: String,
+    date: String,
+) -> Result<ChangeResult, String> {
+    let ws = hangar_core::load(&current_dir(&state)?).map_err(|e| e.to_string())?;
+    merge_day(&ws, &site, parse_day(&date)?)
+        .map(ChangeResult::from)
+        .map_err(|e| e.to_string())
+}
+
+/// Deletes an entry and returns the removed file.
+#[tauri::command]
+fn entry_delete(state: State<'_, AppState>, id: String, seen: Seen) -> Result<String, String> {
+    let ws = hangar_core::load(&current_dir(&state)?).map_err(|e| e.to_string())?;
+    delete_entry(&ws, &id, Some(&seen)).map_err(|e| e.to_string())?;
+    Ok(relative_file(Collection::Entries, &id))
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", tag = "action")]
 enum CheckAction {
@@ -219,6 +281,9 @@ pub fn run() {
             set_data_dir,
             snapshot,
             log_entry,
+            entry_edit,
+            entry_merge,
+            entry_delete,
             seo_check,
             seo_audit,
             git_status

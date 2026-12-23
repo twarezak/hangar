@@ -1,9 +1,9 @@
 // The SEO part of the project card: due checks to tick off or move, and the
 // form that records an audit.
 import { api } from "./api";
-import { fact, h } from "./dom";
+import { fact, focusIn, h } from "./dom";
 import { addDays, addMonths, short } from "./format";
-import { refresh } from "./main";
+import { saved } from "./main";
 import { set, state } from "./store";
 import type { CheckRef, SeoDoc } from "./types";
 
@@ -14,23 +14,12 @@ const sameCheck = (a: CheckRef, b: CheckRef) => a.date === b.date && a.what === 
 /** Lets renderRail put the focus back on the same control after a redraw. */
 const focusKey = (part: "tick" | "move", c: CheckRef) => `${part}|${c.date}|${c.what}`;
 
-export function focusIn(root: ParentNode, key: string) {
-  for (const el of root.querySelectorAll<HTMLElement>("[data-focus]")) {
-    if (el.dataset.focus === key) return el.focus({ preventScroll: true });
-  }
-}
-
 /** Closes the open form and returns the focus to the control that opened it. */
 export function closeSeoForm() {
   const form = state.seoForm;
   if (!form) return;
   set({ seoForm: null });
   focusIn(document, form.kind === "audit" ? "audit" : focusKey("move", form.check));
-}
-
-async function saved(file: string) {
-  set({ toast: `Updated ${file}` });
-  await refresh([file]);
 }
 
 function actions(label: string): { row: HTMLElement; start: () => void; fail: (e: unknown) => void } {
@@ -61,7 +50,7 @@ function moveForm(site: string, c: CheckRef, today: string): HTMLElement {
         try {
           const file = await api.seoCheck(site, c, { action: "move", to: date.value });
           set({ seoForm: null });
-          await saved(file);
+          await saved(`Updated ${file}`, [file]);
           focusIn(document, focusKey("move", { ...c, date: date.value }));
         } catch (err) {
           fail(err);
@@ -96,7 +85,7 @@ function auditForm(site: string, seo: SeoDoc | undefined, today: string): HTMLEl
         try {
           const file = await api.seoAudit(site, date.value, next.value, doc.value.trim() || null);
           set({ seoForm: null });
-          await saved(file);
+          await saved(`Updated ${file}`, [file]);
           focusIn(document, "audit");
         } catch (err) {
           fail(err);
@@ -132,7 +121,8 @@ function checkRow(site: string, c: CheckRef & { done?: boolean }, today: string,
       busy = true;
       msg.textContent = "";
       try {
-        await saved(await api.seoCheck(site, c, { action: c.done ? "reopen" : "done" }));
+        const file = await api.seoCheck(site, c, { action: c.done ? "reopen" : "done" });
+        await saved(`Updated ${file}`, [file]);
       } catch (err) {
         tick.checked = c.done === true;
         msg.textContent = String(err);
@@ -153,7 +143,7 @@ function checkRow(site: string, c: CheckRef & { done?: boolean }, today: string,
             title: "Move to another date",
             "aria-label": `${short(c.date)}, move to another date: ${c.what}`,
             "data-focus": focusKey("move", c),
-            onclick: () => set({ seoForm: { kind: "move", site, check: { date: c.date, what: c.what } }, logFor: null }),
+            onclick: () => set({ seoForm: { kind: "move", site, check: { date: c.date, what: c.what } } }),
           },
           short(c.date),
         ),
@@ -175,7 +165,7 @@ export function seoSection(site: string, seo: SeoDoc | undefined, today: string)
       h("h3#seo-h.sub-h", null, "SEO"),
       auditing
         ? null
-        : h("button.ghost.small", { type: "button", "data-focus": "audit", onclick: () => set({ seoForm: { kind: "audit", site }, logFor: null }) }, "Record audit"),
+        : h("button.ghost.small", { type: "button", "data-focus": "audit", onclick: () => set({ seoForm: { kind: "audit", site } }) }, "Record audit"),
     ),
     auditing ? auditForm(site, seo, today) : null,
     seo

@@ -40,6 +40,13 @@ export function fact(label: string, value: string | HTMLElement, tone = ""): HTM
   return h("div.fact", { class: tone }, h("dt", null, label), h("dd", null, value));
 }
 
+/** Focuses the control with this `data-focus` key, if it is there. */
+export function focusIn(root: ParentNode, key: string) {
+  for (const el of root.querySelectorAll<HTMLElement>("[data-focus]")) {
+    if (el.dataset.focus === key) return el.focus({ preventScroll: true });
+  }
+}
+
 const SVG = "http://www.w3.org/2000/svg";
 
 /** Icons are drawn here, one 1.5px stroke on a 16px grid. */
