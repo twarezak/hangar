@@ -76,7 +76,7 @@ function folderBadge(): HTMLElement | null {
 
 function newButton(): HTMLElement | null {
   if (!state.session?.dataDir) return null;
-  return h("button.theme", { type: "button", title: "New project (⌘N)", "aria-label": "New project", "data-focus": "new-project", onclick: newProject }, icon("plus"));
+  return h("button.ghost.small.add", { type: "button", title: "New project (⌘N)", "data-focus": "new-project", onclick: newProject }, icon("plus"), "New project");
 }
 
 function themeButton(): HTMLElement {
@@ -100,7 +100,7 @@ function bar(): HTMLElement {
     { "data-tauri-drag-region": true },
     h("span.wordmark", { "data-tauri-drag-region": true }, "Hangar"),
     state.session?.dataDir ? viewKeys() : null,
-    h("div.controls", null, h("label.search", null, icon("search"), search), h("button.k", { type: "button", onclick: openPalette, "aria-label": "Command palette" }, h("kbd", null, "⌘K")), newButton(), themeButton(), folderBadge(), gitBadge()),
+    h("div.controls", null, newButton(), h("label.search", null, icon("search"), search), h("button.k", { type: "button", onclick: openPalette, "aria-label": "Command palette" }, h("kbd", null, "⌘K")), themeButton(), folderBadge(), gitBadge()),
   );
 }
 

@@ -1513,6 +1513,15 @@ h2 {
   padding: 0 11px;
   font-size: 13px;
 }
+.ghost.add {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-left: 7px;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
 .ghost:hover {
   color: var(--ink);
 }
