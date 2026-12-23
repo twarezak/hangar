@@ -47,7 +47,7 @@ function statuses(snap: Snapshot, t: Track): [string, string][] {
   return t.status === "ok" ? [line] : [content, line];
 }
 
-const FROM = { projects: "Projects", next: "Up next", schedule: "Schedule", map: "Map" };
+const FROM = { welcome: "Welcome", projects: "Projects", next: "Up next", schedule: "Schedule", map: "Map" };
 
 const backButton = (onclick = closeProject) => h("div.back-row", null, h("button.back", { type: "button", title: "Back (Esc)", "data-focus": "back", onclick: () => onclick() }, icon("back"), FROM[state.view]));
 

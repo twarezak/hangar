@@ -5,7 +5,7 @@ export interface Cursor {
   col: number;
 }
 
-export type View = "projects" | "next" | "schedule" | "map";
+export type View = "welcome" | "projects" | "next" | "schedule" | "map";
 
 export interface State {
   /** The project open over the current view. */
@@ -64,7 +64,7 @@ const START = "hangar.start";
 /** The view the app opens on. */
 export function startView(): View {
   const saved = localStorage.getItem(START);
-  return saved === "next" || saved === "schedule" || saved === "map" ? saved : "projects";
+  return saved === "welcome" || saved === "next" || saved === "schedule" || saved === "map" ? saved : "projects";
 }
 
 export const setStartView = (view: View) => localStorage.setItem(START, view);

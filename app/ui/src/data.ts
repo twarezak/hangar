@@ -91,7 +91,8 @@ export async function chooseFolder() {
   try {
     const session = await api.chooseFolder();
     if (!session) return;
-    set({ session, folderError: null, cursor: null });
+    // The first folder is greeted with its own year.
+    set({ session, folderError: null, cursor: null, ...(state.session?.dataDir ? {} : { view: "welcome" as const }) });
     await refresh();
   } catch (err) {
     set({ folderError: String(err) });

@@ -23,8 +23,10 @@ let stepping = false;
 function record() {
   const now = here();
   if (stepping || same(places[at], now)) return;
-  // Leaving a project with Esc is a step back, so forward opens it again.
-  if (same(places[at - 1], now)) at -= 1;
+  // Closing a project with Esc is a step back, so forward opens it again.
+  // Going from view to view is not, even to the one before.
+  const closed = places[at].project !== null || places[at].cover !== null;
+  if (closed && same(places[at - 1], now)) at -= 1;
   else {
     places = [...places.slice(0, at + 1), now];
     at += 1;

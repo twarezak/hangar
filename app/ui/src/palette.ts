@@ -78,6 +78,7 @@ const projectActions = (): Item[] =>
 const actions = (): Item[] => [
   { label: "New project", hint: "⌘N", group: "Actions", run: newProject },
   { label: "Settings", hint: "⌘,", group: "Actions", run: openSettings },
+  { label: "Go to Welcome", hint: "", group: "Actions", run: () => set({ view: "welcome" }) },
   { label: "Go to Projects", hint: "⌘1", group: "Actions", run: () => set({ view: "projects" }) },
   { label: "Go to Up next", hint: "⌘2", group: "Actions", run: () => set({ view: "next" }) },
   { label: "Go to Schedule", hint: "⌘3", group: "Actions", run: () => set({ view: "schedule" }) },

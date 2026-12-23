@@ -132,3 +132,11 @@ The thresholds started as constants and are now `limits` in `settings.json`, see
 **Decision.** They are in `settings.json` in the data folder, so the app, the CLI and agents follow the same ones. A type of one's own is one more count field in an entry, next to `new` and `fix`, so existing files stay as they are and need no migration. Each type says whether it counts as new content. The built-in types cannot be removed, and neither can a type that entries use; both can be hidden. Colours come from a fixed palette that works in both themes. The theme, the start view and the choice of folder belong to a computer and stay out of the data.
 
 **Consequences.** Other tools that read the entries have to learn new types themselves. An older Hangar ignores them and keeps them in the files.
+
+## 2026-12-23: The welcome screen is a year of work
+
+**Context.** The first start showed a small card with a button, and the name in the bar did nothing.
+
+**Decision.** The welcome screen is a view of its own, drawn from the entries and imported history of the last 52 weeks. The wordmark opens it, and it can be the start view. The first start shows it with a sample year until a folder is chosen, then with the folder's own. The height of a week is logarithmic, because imported history counts less per week than the entries logged by agents.
+
+**Consequences.** The dial compares weeks only roughly. The exact number is read by pointing at a week, and the map stays the place for precise work.
