@@ -69,10 +69,10 @@ The thresholds are constants in `crates/hangar-core/src/attention.rs` and can be
 
 **Consequences.** Ids in publishing schedules stay valid. The date in an id can differ from the entry's date, so read the `date` field. An interrupted merge leaves work counted twice, which `hangar check` reports, but loses nothing.
 
-## 2026-12-23: "Up next" is the home screen, projects open in their own windows
+## 2026-12-23: "Up next" is the home screen, a project is a full-width view
 
 **Context.** The week map filled the window, and "Up next" and project details shared a narrow rail beside it. The answer to "what should I do now" was the hardest thing to read.
 
-**Decision.** The app opens on "Up next" at full width. Schedule and Map are separate views. The rail is gone: each project opens in its own system window, one per project, and opening it again brings that window forward. All windows load the same page. The shell tells a project window which project it shows through an initialization script, and every window hears the same `data-changed` event. Visual identity stays, but capitals and small type are limited to the map.
+**Decision.** The app opens on "Up next" at full width. Schedule and Map are separate views. The rail is gone: a project opens at full width over the current view, and going back returns to the same place in it. Separate system windows for projects were tried first and dropped, because one window is simpler to work in. Visual identity stays, but capitals and small type are limited to the map.
 
-**Consequences.** Several projects can be open side by side. Comparing projects takes a switch to the Map. The window title bar differs by system and is set in `platform/window.rs`.
+**Consequences.** There is one window and one state. Comparing projects takes a switch to the Map.

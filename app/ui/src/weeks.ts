@@ -1,4 +1,4 @@
-// The week ruler shared by the map and the project window.
+// The week ruler shared by the map and the project view.
 import { h } from "./dom";
 import { addDays, month } from "./format";
 import type { Week } from "./types";
