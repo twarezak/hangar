@@ -257,7 +257,7 @@ A two-finish hardware palette: neutral enclosure greys, four category lamps, one
 
 The main window is a three-row grid: a 62px transport bar, an optional problems strip, then one view at full width. The views are Up next (the start view), Schedule and Map, on ⌘1 to ⌘3.
 
-Up next and Schedule are one 1080px column with 36px/32px padding. Up next opens with the lead project, then lists every other project once under its most urgent reason. A row is a 250px name column, the reasons, and "Log work" as a text button. Sections are 36px apart and rows are split by one-pixel rules.
+Up next and Schedule are one 1080px column with 36px/32px padding. Up next opens with the lead project, then lists every other project once under its most urgent reason. A row is a 250px name column, the reasons, and "Log work" as a text button. A section with more than four projects shows the first three in full and the rest on one 33px line each: the name, the first reason and what else applies, cut with an ellipsis. "Keep in mind" folds away with its heading, and this computer remembers it. Sections are 36px apart and rows are split by one-pixel rules.
 
 A project opens over the current view at full width. The view keys stay, and a back button names the view it returns to, at the same scroll position. The header stays in place with the name, the status and "Log work". Below it come the facts, the project's week strip, then two columns: SEO and Scheduled at 5 parts, the Shiplog at 6. Below 860px they stack.
 
@@ -330,9 +330,11 @@ Tactile keys rather than flat links.
 ### Navigation
 - **Transport bar:** wordmark, view keys, search, a ⌘K key cap, the folder indicator (green live dot, folder icon, folder name) and git state. The dot is a hollow `ink-2` ring while the folder is not watched. On macOS the bar leaves 88px for the window controls and doubles as the drag region.
 - **View keys:** 32px unlit pads with a count. The current view uses the key pair.
-- **Map tools:** the LCD (up to 720px) and the "Weeks" range keys (13 / 26 / 52), above the map only.
+- **Map tools:** the LCD (up to 720px), the week keys and the "Weeks" range keys (13 / 26 / 52), above the map only.
+- **Week keys:** Earlier, Today and Later as segment keys, also under a project's week strip. A step is 13 weeks. Later carries the count of entries scheduled after the last week shown, and a key that leads nowhere is at half opacity. In windows up to 1040px wide the map shows only the arrows.
 - **Folder notice:** a strip under the bar in the error tint, with what is wrong in 600 weight, the cause below it in `ink-2`, and small ghost buttons at the right end that fix it.
-- **Command palette:** a 600px max dialog at 14vh from the top, `panel-2` with a 10px radius, `rule-strong` border and float shadow over a 38% black backdrop. It has a 15px input, silkscreen group labels at 9.5px, and the selected item in the key pair.
+- **Changes strip:** `panel-2`, under the bar, naming up to three projects changed on disk. "Show changes" lists them all with what changed. It is news, so it takes no lamp or error colour, and it stays until the projects are opened or marked as seen.
+- **Command palette:** a 600px max dialog at 14vh from the top, `panel-2` with a 10px radius, `rule-strong` border and float shadow over a 38% black backdrop. It has a 15px input, silkscreen group labels at 9.5px with a plain 12px "12 of 47, type to narrow" when a group is cut at 12 rows, and the selected item in the key pair.
 - **Toast:** the key pair at 12.5px/600, rising 8px into place over 220ms.
 
 ### Step Pad (signature)
@@ -344,7 +346,7 @@ The unit of the whole interface.
 - **Hit:** when data arrives from disk, new pads scale from 1.45 and brightness 1.9 back to rest over 700ms on `cubic-bezier(0.16, 1, 0.3, 1)`. With reduced motion the hit is a static brightness 1.6 / saturate 1.2, without scale or outline.
 
 ### LCD Readout (signature)
-A two-line, 40px reflective green display above the map, the same in both finishes. Both lines are 13px; line 1 is 650 weight and line 2 is 550. It is one stable `aria-hidden` node. A separate polite live region announces the keyboard cursor, so pointer hovering never speaks.
+A two-line, 40px reflective green display above the map, the same in both finishes. Both lines are 13px; line 1 is 650 weight and line 2 is 550. It reads whatever was pointed at last, by the pointer or the keys. It is one stable `aria-hidden` node. A separate polite live region announces the keyboard cursor, so pointer hovering never speaks.
 
 ### Level Meter (signature)
 Ten 5px by 10px segments with 2px gaps: `ink-2` in the low band, `new` in the expected band and `clip` past it, plus a 1px `ink` target mark at 70% opacity. A track with no expected share dims the meter to 35%.

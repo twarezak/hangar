@@ -6,6 +6,7 @@ import { drawBar } from "./home";
 import { setTheme, theme } from "./theme";
 import type { Theme } from "./theme";
 import { chooseFolder, newProject, openProject } from "./data";
+import { TIER_LABEL } from "./types";
 
 interface Item {
   label: string;
@@ -14,54 +15,86 @@ interface Item {
   run: () => void;
 }
 
-function items(q: string): Item[] {
-  const snap = state.snap;
-  const out: Item[] = [];
-  const query = q.trim().toLowerCase();
-  const match = (s: string) => !query || s.toLowerCase().includes(query);
-  if (snap) {
-    for (const t of snap.map.tracks) {
-      if (match(t.name)) {
-        out.push({ label: t.name, hint: t.tier, group: "Projects", run: () => openProject(t.id) });
-      }
-    }
-    for (const t of snap.map.tracks) {
-      const label = `Log work for ${t.name}`;
-      if (query && match(label)) out.push({ label, hint: "", group: "Actions", run: () => openProject(t.id, { log: true }) });
-      const details = `Edit details of ${t.name}`;
-      if (query && match(details)) out.push({ label: details, hint: "", group: "Actions", run: () => (openProject(t.id), set({ cardForm: "edit" })) });
-    }
+/** How many rows a group shows for a query; its heading says how many there are. */
+const CAP = 12;
+/** With nothing typed: the most urgent projects, then every action. */
+const URGENT = 5;
+
+/** Lower is better: how well `label` fits, with the words in any order. Null when a word is missing. */
+function fit(label: string, words: string[]): number | null {
+  const text = label.toLowerCase();
+  let score = 0;
+  for (const w of words) {
+    const at = text.indexOf(w);
+    if (at < 0) return null;
+    // The start of the label, the start of a word in it, or the middle of one.
+    const starts = at === 0 ? 0 : new RegExp(`[^\\p{L}\\p{N}]${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "u").test(text) ? 1 : 2;
+    score = Math.max(score, starts);
   }
-  const actions: Item[] = [
-    { label: "New project", hint: "⌘N", group: "Actions", run: newProject },
-    { label: "Go to Up next", hint: "⌘1", group: "Actions", run: () => set({ view: "next" }) },
-    { label: "Go to Schedule", hint: "⌘2", group: "Actions", run: () => set({ view: "schedule" }) },
-    { label: "Go to Map", hint: "⌘3", group: "Actions", run: () => set({ view: "map" }) },
-    { label: "Show 13 weeks", hint: "map", group: "Actions", run: () => set({ back: 13, view: "map" }) },
-    { label: "Show 26 weeks", hint: "map", group: "Actions", run: () => set({ back: 26, view: "map" }) },
-    { label: "Show 52 weeks", hint: "map", group: "Actions", run: () => set({ back: 52, view: "map" }) },
-    { label: state.showHold ? "Hide projects on hold" : "Show projects on hold", hint: "", group: "Actions", run: () => set({ showHold: !state.showHold, view: "map" }) },
-    ...(["system", "light", "dark"] as Theme[]).map(
-      (t): Item => ({ label: t === "system" ? "Theme: same as system" : `Theme: ${t}`, hint: theme() === t ? "current" : "", group: "Actions", run: () => (setTheme(t), drawBar()) }),
-    ),
-    { label: "Choose data folder…", hint: "", group: "Actions", run: () => void chooseFolder() },
-  ];
-  out.push(...actions.filter((a) => match(a.label)));
-  if (snap && query.length >= 2) {
-    const notes = Object.entries(snap.entries)
-      .filter(([, e]) => e.note?.toLowerCase().includes(query))
-      .sort((a, b) => (a[1].date < b[1].date ? 1 : -1))
-      .slice(0, 12);
-    for (const [, e] of notes) {
-      out.push({
-        label: e.note ?? "",
-        hint: `${e.site} · ${short(e.date)}`,
-        group: "Notes",
-        run: () => openProject(e.site, { week: monday(e.date) }),
-      });
-    }
+  return score;
+}
+
+interface Group {
+  name: Item["group"];
+  items: Item[];
+  /** How many matched before the cap. */
+  of: number;
+}
+
+function find(q: string): Group[] {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const best = (name: Item["group"], list: Item[]): Group & { score: number } => {
+    const found = list.flatMap((item) => {
+      const score = fit(item.label, words);
+      return score === null ? [] : [{ item, score }];
+    });
+    found.sort((a, b) => a.score - b.score);
+    return { name, items: found.slice(0, CAP).map((f) => f.item), of: found.length, score: found[0]?.score ?? 9 };
+  };
+  if (!words.length) {
+    const all = projects();
+    const rank = new Map([...new Set(state.snap?.next.map((i) => i.site))].map((site, i) => [site, i]));
+    const urgent = [...all].sort((a, b) => (rank.get(a.id) ?? 999) - (rank.get(b.id) ?? 999)).slice(0, URGENT);
+    const every = actions();
+    return [
+      { name: "Projects" as const, items: urgent, of: all.length },
+      { name: "Actions" as const, items: every, of: every.length },
+    ].filter((g) => g.items.length);
   }
-  return out.slice(0, 40);
+  const ranked = [best("Projects", projects()), best("Actions", [...actions(), ...projectActions()])];
+  // The group with the better match first, so "log" finds logging work before "old-blog".
+  ranked.sort((a, b) => a.score - b.score);
+  return [...ranked, notes(q, words)].filter((g) => g.items.length);
+}
+
+const projects = (): (Item & { id: string })[] => (state.snap?.map.tracks ?? []).map((t) => ({ id: t.id, label: t.name, hint: TIER_LABEL[t.tier], group: "Projects", run: () => openProject(t.id) }));
+
+const projectActions = (): Item[] =>
+  (state.snap?.map.tracks ?? []).flatMap((t): Item[] => [
+    { label: `Log work for ${t.name}`, hint: "", group: "Actions", run: () => openProject(t.id, { log: true }) },
+    { label: `Edit details of ${t.name}`, hint: "", group: "Actions", run: () => (openProject(t.id), set({ cardForm: "edit" })) },
+  ]);
+
+const actions = (): Item[] => [
+  { label: "New project", hint: "⌘N", group: "Actions", run: newProject },
+  { label: "Go to Up next", hint: "⌘1", group: "Actions", run: () => set({ view: "next" }) },
+  { label: "Go to Schedule", hint: "⌘2", group: "Actions", run: () => set({ view: "schedule" }) },
+  { label: "Go to Map", hint: "⌘3", group: "Actions", run: () => set({ view: "map" }) },
+  { label: "Show 13 weeks", hint: "map", group: "Actions", run: () => set({ back: 13, view: "map" }) },
+  { label: "Show 26 weeks", hint: "map", group: "Actions", run: () => set({ back: 26, view: "map" }) },
+  { label: "Show 52 weeks", hint: "map", group: "Actions", run: () => set({ back: 52, view: "map" }) },
+  { label: state.showHold ? "Hide projects on hold" : "Show projects on hold", hint: "", group: "Actions", run: () => set({ showHold: !state.showHold, view: "map" }) },
+  ...(["system", "light", "dark"] as Theme[]).map(
+    (t): Item => ({ label: t === "system" ? "Theme: same as system" : `Theme: ${t}`, hint: theme() === t ? "current" : "", group: "Actions", run: () => (setTheme(t), drawBar()) }),
+  ),
+  { label: "Choose data folder…", hint: "", group: "Actions", run: () => void chooseFolder() },
+];
+
+function notes(q: string, words: string[]): Group {
+  const found = q.trim().length < 2 ? [] : Object.values(state.snap?.entries ?? {}).filter((e) => e.note && fit(e.note, words) !== null);
+  found.sort((a, b) => (a.date < b.date ? 1 : -1));
+  const items = found.slice(0, CAP).map((e): Item => ({ label: e.note ?? "", hint: `${e.site} · ${short(e.date)}`, group: "Notes", run: () => openProject(e.site, { week: monday(e.date) }) }));
+  return { name: "Notes", items, of: found.length };
 }
 
 let openEl: HTMLDialogElement | null = null;
@@ -69,7 +102,8 @@ let openEl: HTMLDialogElement | null = null;
 export function openPalette() {
   if (openEl) return;
   let active = 0;
-  let list: Item[] = items("");
+  let groups = find("");
+  let list = groups.flatMap((g) => g.items);
   const input = h("input.pal-input", {
     type: "text",
     placeholder: "Jump to a project, log work, search notes",
@@ -84,12 +118,10 @@ export function openPalette() {
 
   const draw = () => {
     ul.replaceChildren();
-    let group = "";
+    const heads = new Map(groups.map((g) => [g.items[0], g]));
     list.forEach((it, i) => {
-      if (it.group !== group) {
-        group = it.group;
-        ul.append(h("li.pal-group", { role: "presentation" }, group));
-      }
+      const g = heads.get(it);
+      if (g) ul.append(h("li.pal-group", { role: "presentation" }, g.name, g.of > g.items.length ? h("span.pal-of", null, `${g.items.length} of ${g.of}, type to narrow`) : null));
       const li = h(
         "li.pal-item",
         { role: "option", id: `pal-${i}`, "aria-selected": i === active ? "true" : "false", onmousedown: (e: Event) => (e.preventDefault(), choose(i)) },
@@ -110,7 +142,8 @@ export function openPalette() {
     queueMicrotask(() => focusLost() && focusView());
   };
   input.addEventListener("input", () => {
-    list = items(input.value);
+    groups = find(input.value);
+    list = groups.flatMap((g) => g.items);
     active = 0;
     draw();
   });

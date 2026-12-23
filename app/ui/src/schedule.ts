@@ -15,7 +15,7 @@ function row(s: Scheduled, snap: Snapshot): HTMLElement {
     "li.pub",
     null,
     h("span.day", null, withDay(s.date)),
-    h("button.proj", { type: "button", title: "Open project", "data-focus": `proj|${s.site}`, onclick: () => openProject(s.site, { week: monday(s.date) }) }, name),
+    h("button.proj", { type: "button", title: "Open project", "data-focus": `pub|${s.id}`, onclick: () => openProject(s.site, { week: monday(s.date), from: `pub|${s.id}` }) }, name),
     h("span.what", null, s.note ? prose(`sched|${s.id}`, s.note) : h("span.quiet", null, "No note")),
     chips(s.counts, true),
     h("button.link", { type: "button", "aria-label": `Edit the entry of ${withDay(s.date)} for ${name}`, "data-focus": `entry|${s.id}`, onclick: () => set({ editing: s.id }) }, "Edit"),

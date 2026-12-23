@@ -1,17 +1,23 @@
 // The week map: every project by ISO week, with the LCD readout above it.
-import { openProject } from "./data";
-import { focusIn, h } from "./dom";
-import { cadence, pct, relative, short, weekSpan } from "./format";
+import { openProject, showWeeks } from "./data";
+import { h, keepFocus } from "./dom";
+import { addDays, cadence, monday, pct, relative, short, weekSpan } from "./format";
 import { describeCell, fitSteps, markFocus, renderSequencer, scrollToNow } from "./sequencer";
 import { currentCol, isLate, set, state, track, visibleTracks } from "./store";
-import type { State } from "./store";
+import type { Cursor, State } from "./store";
 import { KIND_LABEL, KINDS } from "./types";
-import { colOf } from "./weeks";
+import { weekKeys } from "./window";
+
+/** What was pointed at last, by the pointer or the keys, if the filter still shows it. */
+function pointed(): Cursor | State["hover"] {
+  const at = state.hover ?? state.cursor;
+  return at && visibleTracks().some((t) => t.id === at.track) ? at : null;
+}
 
 function lcdLines(): [string, string] {
   const snap = state.snap;
   const lines: [string, string] = ["", ""];
-  const focus = state.cursor ?? state.hover;
+  const focus = pointed();
   const t = track(focus?.track);
   if (snap && t && focus && focus.col !== null) {
     const w = snap.map.weeks[focus.col];
@@ -35,12 +41,13 @@ function lcdLines(): [string, string] {
       .filter(Boolean)
       .join("  ·  ");
   } else if (snap) {
-    const cur = snap.map.weeks[currentCol()];
+    const { weeks, today } = snap.map;
+    const cur = weeks[currentCol()];
     const late = snap.map.tracks.filter(isLate).length;
     const never = snap.map.tracks.filter((x) => x.status === "never").length;
-    const thisWeek = snap.scheduled.filter((s) => cur && colOf(snap.map.weeks, s.date) <= currentCol() + 1).length;
-    lines[0] = `W${cur?.isoWeek ?? "?"}  ${cur ? weekSpan(cur.monday) : ""}  ·  ${snap.map.tracks.length} PROJECTS`;
-    lines[1] = `${late} LATE  ·  ${never ? `${never} WITH NO NEW CONTENT  ·  ` : ""}${snap.scheduled.length} SCHEDULED (${thisWeek} BY NEXT WEEK)  ·  ${snap.map.totalUnits} UNITS OF WORK IN 8 WEEKS`;
+    const thisWeek = snap.scheduled.filter((s) => s.date <= addDays(monday(today), 13)).length;
+    lines[0] = `${cur ? `W${cur.isoWeek}  ${weekSpan(cur.monday)}` : `${short(weeks[0].monday)} – ${short(addDays(weeks[weeks.length - 1].monday, 6))}`}  ·  ${snap.map.tracks.length} PROJECTS`;
+    lines[1] = `${late} LATE  ·  ${never ? `${never} WITH NO NEW CONTENT  ·  ` : ""}${snap.scheduled.length} SCHEDULED (${thisWeek} BY NEXT WEEK)  ·  ${snap.map.totalUnits} UNITS IN 8 WEEKS`;
   } else {
     lines[0] = "HANGAR";
     lines[1] = "NO DATA FOLDER";
@@ -63,7 +70,7 @@ function rangeSwitch(): HTMLElement {
   const opt = (n: number) =>
     h(
       "button.seg-btn",
-      { type: "button", "aria-pressed": state.back === n ? "true" : "false", onclick: () => set({ back: n }) },
+      { type: "button", "aria-pressed": state.back === n ? "true" : "false", "data-focus": `weeks|${n}`, onclick: () => set({ back: n }) },
       `${n}`,
     );
   return h("div.range", { role: "group", "aria-label": "Weeks of history" }, h("span.lbl", null, "Weeks"), opt(13), opt(26), opt(52));
@@ -80,27 +87,26 @@ function openCell(site: string, col: number) {
 let lastAnnounced = "";
 export function renderLcd() {
   updateLcd();
-  const focus = state.cursor ?? state.hover;
-  markFocus(seqRoot, focus?.track ?? null, state.cursor?.col ?? (state.hover?.col ?? null));
+  const focus = pointed();
+  markFocus(seqRoot, focus?.track ?? null, focus?.col ?? null);
   // Announce only what the keyboard cursor points at, not pointer movement.
-  if (state.cursor && document.activeElement?.classList.contains("pad")) {
+  if (state.cursor && !state.hover && document.activeElement?.classList.contains("pad")) {
     const text = `${lcdL1.textContent}. ${lcdL2.textContent}`;
     if (text !== lastAnnounced) liveRegion.textContent = lastAnnounced = text;
   }
 }
 
 export function renderMap(fresh: boolean) {
-  const active = document.activeElement;
-  const hadPad = active?.classList.contains("pad");
-  const onName = active instanceof HTMLElement && seqRoot.contains(active) ? active.dataset.focus : undefined;
+  const hadPad = document.activeElement?.classList.contains("pad");
   const first = fresh || !seqRoot.firstChild;
-  tools.replaceChildren(lcdNode, rangeSwitch());
-  renderSequencer(seqRoot);
+  keepFocus(mapRoot, () => {
+    tools.replaceChildren(lcdNode, h("div.map-keys", null, weekKeys((state.snap?.scheduled ?? []).map((s) => s.date)), rangeSwitch()));
+    renderSequencer(seqRoot);
+  });
   fitSteps(seqRoot);
   if (first) scrollToNow(seqRoot);
   enterAtToday();
   if (hadPad) focusCursor();
-  else if (onName) focusIn(seqRoot, onName);
   renderLcd();
 }
 
@@ -111,7 +117,7 @@ new ResizeObserver(() => fitSteps(seqRoot)).observe(seqRoot);
 /** Tab always finds one pad: the cursor, or today in the first project. */
 function enterAtToday() {
   if (seqRoot.querySelector('.pad[tabindex="0"]')) return;
-  const pad = seqRoot.querySelector<HTMLElement>(`.pad[data-col="${currentCol()}"]`);
+  const pad = seqRoot.querySelector<HTMLElement>(`.pad[data-col="${Math.max(0, currentCol())}"]`);
   if (pad) pad.tabIndex = 0;
 }
 
@@ -142,16 +148,22 @@ function moveCursor(dRow: number, dCol: number, absolute?: "home" | "end") {
     names[names.indexOf(name) + dRow]?.focus();
     return;
   }
-  const first = { track: tracks[0].id, col: currentCol() };
+  const today = Math.max(0, currentCol());
+  const first = { track: tracks[0].id, col: today };
   const known = state.cursor && tracks.some((t) => t.id === state.cursor?.track) ? state.cursor : first;
-  const cur = name ? { track: name.dataset.track!, col: currentCol() } : known;
+  const cur = name ? { track: name.dataset.track!, col: today } : known;
   // From outside the pads, the first arrow only enters them.
   if (!onPad()) dRow = dCol = 0;
+  // Past the edge the weeks move on under the cursor.
+  if (dCol && (cur.col + dCol < 0 || cur.col + dCol >= cols)) {
+    void showWeeks(state.shift + dCol).then((moved) => moved && onPad() && moveCursor(0, dCol));
+    return;
+  }
   let row = Math.max(0, tracks.findIndex((t) => t.id === cur.track));
   let col = cur.col;
   row = Math.max(0, Math.min(tracks.length - 1, row + dRow));
   col = absolute === "home" ? 0 : absolute === "end" ? cols - 1 : Math.max(0, Math.min(cols - 1, col + dCol));
-  set({ cursor: { track: tracks[row].id, col } });
+  set({ cursor: { track: tracks[row].id, col }, hover: null });
   focusCursor();
 }
 
@@ -178,11 +190,18 @@ seqRoot.addEventListener("focusin", (e) => {
   const el = e.target as HTMLElement;
   if (el.classList.contains("pad") && el.dataset.track) {
     const c = { track: el.dataset.track, col: Number(el.dataset.col) };
-    if (state.cursor?.track !== c.track || state.cursor.col !== c.col) set({ cursor: c });
+    if (state.cursor?.track !== c.track || state.cursor.col !== c.col) set({ cursor: c, hover: null });
   }
 });
 
+// Scrolling with the keys slides pads under a resting pointer, which fires
+// pointerover too. Only a pointer that moved takes the readout over.
+let restsAt = "";
+const spot = (e: PointerEvent) => `${e.screenX},${e.screenY}`;
+seqRoot.addEventListener("pointermove", (e) => (restsAt = spot(e)));
 seqRoot.addEventListener("pointerover", (e) => {
+  if (spot(e) === restsAt) return;
+  restsAt = spot(e);
   const el = (e.target as HTMLElement).closest<HTMLElement>(".pad, .track-name");
   if (!el?.dataset.track) return;
   const col = el.classList.contains("pad") ? Number(el.dataset.col) : null;

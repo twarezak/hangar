@@ -3,7 +3,7 @@ import "./styles.css";
 
 import { api } from "./api";
 import { closeCardForm, closeProject, newProject, refresh } from "./data";
-import { focusIn, focusView, h } from "./dom";
+import { focusView, h, keepFocus } from "./dom";
 import { closeEntryForm, closeLogForm } from "./entries";
 import { drawBar, focusFilter, renderHome, viewByNumber } from "./home";
 import { openPalette } from "./palette";
@@ -36,13 +36,12 @@ function redraw(root: HTMLElement, draw: () => void, around = false) {
   const was = drawn.get(root);
   const form = was?.key === key ? (root.querySelector("form") ?? was.held) : null;
   if (form?.isConnected && !around) return;
-  const active = document.activeElement;
-  const focused = active instanceof HTMLElement && root.contains(active) ? active.dataset.focus : undefined;
-  draw();
-  const fresh = form && root.querySelector("form");
-  if (form) fresh?.replaceWith(form);
-  drawn.set(root, { key, held: fresh ? null : form });
-  if (focused) focusIn(root, focused);
+  keepFocus(root, () => {
+    draw();
+    const fresh = form && root.querySelector("form");
+    if (form) fresh?.replaceWith(form);
+    drawn.set(root, { key, held: fresh ? null : form });
+  });
 }
 
 subscribe((keys: (keyof State)[]) => {

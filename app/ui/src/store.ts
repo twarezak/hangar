@@ -18,6 +18,8 @@ export interface State {
   folderError: string | null;
   back: number;
   ahead: number;
+  /** Weeks the range on screen is moved by: later when positive. */
+  shift: number;
   filter: string;
   /** Week picked in the open project. */
   selectedCol: number | null;
@@ -29,6 +31,15 @@ export interface State {
   git: GitStatus | null;
   /** Pads that just changed on disk: "trackId|col". */
   hits: Set<string>;
+  /** Projects changed on disk and not looked at yet, newest first, with what changed. */
+  changes: Map<string, string[]>;
+  showChanges: boolean;
+  /** New data is held back until the open form closes. */
+  waiting: boolean;
+  /** "Keep in mind" on the home screen is folded away. */
+  keepFolded: boolean;
+  /** Short rows on the home screen opened to their full size. */
+  openRows: Set<string>;
   logFor: string | null;
   /** Open SEO form on the project card. */
   seoForm: SeoForm | null;
@@ -37,6 +48,15 @@ export interface State {
   /** The project card form: details of the open project, or a new project over the current view. */
   cardForm: "edit" | "new" | null;
   toast: string | null;
+}
+
+/** A choice about this computer's screen, so it is not kept in the data folder. */
+const FOLDED = "hangar.keepFolded";
+
+export function foldKeep(folded: boolean) {
+  if (folded) localStorage.setItem(FOLDED, "1");
+  else localStorage.removeItem(FOLDED);
+  set({ keepFolded: folded });
 }
 
 export const state: State = {
@@ -48,6 +68,7 @@ export const state: State = {
   folderError: null,
   back: 26,
   ahead: 12,
+  shift: 0,
   filter: "",
   selectedCol: null,
   cursor: null,
@@ -56,6 +77,11 @@ export const state: State = {
   showProblems: false,
   git: null,
   hits: new Set(),
+  changes: new Map(),
+  showChanges: false,
+  waiting: false,
+  keepFolded: localStorage.getItem(FOLDED) === "1",
+  openRows: new Set(),
   logFor: null,
   seoForm: null,
   editing: null,
@@ -72,6 +98,8 @@ export function subscribe(fn: Listener) {
 
 const FORMS = ["logFor", "seoForm", "editing", "cardForm"] as const;
 
+export const formOpen = () => FORMS.some((k) => state[k]);
+
 export function set(patch: Partial<State>) {
   // Choosing a view leaves the open project.
   if (patch.view && !("project" in patch)) patch = { ...patch, project: null, selectedCol: null };
@@ -81,6 +109,7 @@ export function set(patch: Partial<State>) {
     patch = { ...patch };
     for (const k of FORMS) if (k !== opened) patch[k] = null;
   }
+  if (state.waiting && !FORMS.some((k) => (k in patch ? patch[k] : state[k]))) patch = { ...patch, waiting: false };
   Object.assign(state, patch);
   const keys = Object.keys(patch) as (keyof State)[];
   for (const fn of listeners) fn(keys);

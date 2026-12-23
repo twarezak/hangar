@@ -1,13 +1,13 @@
 // The main window: the bar with the views, data problems, and one view at a time.
 import { api } from "./api";
-import { chooseFolder, newProject, retryWatching } from "./data";
-import { focusView, h, icon } from "./dom";
+import { chooseFolder, newProject, openProject, retryWatching } from "./data";
+import { focusLost, focusView, h, icon, keepFocus } from "./dom";
 import { focusCursor, mapRoot, renderLcd, renderMap, seqRoot } from "./map";
 import { nextKeys, renderNext } from "./next";
 import { renderNewProject, renderProject } from "./project";
 import { openPalette } from "./palette";
 import { renderSchedule } from "./schedule";
-import { set, state } from "./store";
+import { set, state, track } from "./store";
 import type { State, View } from "./store";
 import { setTheme, shown } from "./theme";
 
@@ -18,7 +18,9 @@ const views: Record<View, HTMLElement> = { next: nextRoot, schedule: scheduleRoo
 const barSlot = h("div");
 const noticeSlot = h("div");
 const dataSlot = h("div");
-const problemsSlot = h("div.problems-slot", null, noticeSlot, dataSlot);
+// Always in the page, so that a screen reader hears what is put into it.
+const changesSlot = h("div", { role: "status" });
+const problemsSlot = h("div.problems-slot", null, noticeSlot, dataSlot, changesSlot);
 const viewSlot = h("div.views", null, Object.values(views), projectRoot);
 nextKeys(nextRoot);
 
@@ -70,10 +72,11 @@ function folderBadge(): HTMLElement | null {
   if (!dir) return null;
   const parts = dir.split(/[\\/]/).filter(Boolean);
   const name = parts.slice(-2).join("/");
-  const watching = !state.session?.error;
+  const watching = !state.session?.error && !state.loadError;
+  const doing = state.loadError ? "Could not read this folder" : watching ? "Watching for changes" : "Not watching for changes";
   return h(
     "button.folder",
-    { type: "button", title: `${dir}\n${watching ? "Watching for changes" : "Not watching for changes"}. Click to choose another folder.`, onclick: () => void chooseFolder() },
+    { type: "button", title: `${dir}\n${doing}. Click to choose another folder.`, "data-focus": "folder", onclick: () => void chooseFolder() },
     h("i.live", { "aria-hidden": "true", class: watching ? "" : "off" }),
     icon("folder"),
     h("span", null, name),
@@ -81,7 +84,7 @@ function folderBadge(): HTMLElement | null {
 }
 
 function newButton(): HTMLElement | null {
-  if (!state.session?.dataDir) return null;
+  if (!state.snap) return null;
   return h("button.ghost.small.add", { type: "button", title: "New project (⌘N)", "data-focus": "new-project", onclick: newProject }, icon("plus"), "New project");
 }
 
@@ -105,8 +108,8 @@ function bar(): HTMLElement {
     "header.transport",
     { "data-tauri-drag-region": true },
     h("span.wordmark", { "data-tauri-drag-region": true }, "Hangar"),
-    state.session?.dataDir ? viewKeys() : null,
-    h("div.controls", null, newButton(), h("label.search", null, icon("search"), search), h("button.k", { type: "button", onclick: openPalette, "aria-label": "Command palette" }, h("kbd", null, "⌘K")), themeButton(), folderBadge(), gitBadge()),
+    state.snap ? viewKeys() : null,
+    h("div.controls", null, newButton(), state.snap ? h("label.search", null, icon("search"), search) : null, h("button.k", { type: "button", "data-focus": "palette", onclick: openPalette, "aria-label": "Command palette" }, h("kbd", null, "⌘K")), themeButton(), folderBadge(), gitBadge()),
   );
 }
 
@@ -114,12 +117,13 @@ export function focusFilter() {
   barSlot.querySelector<HTMLInputElement>(".filter")?.focus();
 }
 
+const notice = (text: string, detail: string, ...actions: HTMLElement[]) =>
+  h("div.problems.has-errors", { role: "alert" }, h("div.problems-toggle", null, icon("warning"), h("p.notice-text", null, h("strong", null, text), h("span", null, detail)), h("div.notice-actions", null, actions)));
+const button = (label: string, onclick: () => void, key?: string) => h("button.ghost.small", { type: "button", onclick, "data-focus": key }, label);
+
 /** Trouble with the folder itself, with a way out of it. */
 function folderNotices(): HTMLElement[] {
   const { session, folderError } = state;
-  const notice = (text: string, detail: string, ...actions: HTMLElement[]) =>
-    h("div.problems.has-errors", { role: "alert" }, h("div.problems-toggle", null, icon("warning"), h("p.notice-text", null, h("strong", null, text), h("span", null, detail)), h("div.notice-actions", null, actions)));
-  const button = (label: string, onclick: () => void, key?: string) => h("button.ghost.small", { type: "button", onclick, "data-focus": key }, label);
   const out: HTMLElement[] = [];
   if (session?.error) {
     out.push(
@@ -127,7 +131,7 @@ function folderNotices(): HTMLElement[] {
         "Not watching the data folder. Changes made outside Hangar show up only when you come back to this window.",
         session.error,
         button("Try again", () => void retryWatching(), "retry-watching"),
-        button("Choose another folder…", () => void chooseFolder()),
+        button("Choose another folder…", () => void chooseFolder(), "choose-folder"),
       ),
     );
   }
@@ -136,7 +140,7 @@ function folderNotices(): HTMLElement[] {
       notice(
         "Could not open the folder you picked. The one before stays open.",
         folderError,
-        button("Choose another folder…", () => void chooseFolder()),
+        button("Choose another folder…", () => void chooseFolder(), "choose-folder"),
         button("Dismiss", () => (set({ folderError: null }), focusView())),
       ),
     );
@@ -146,7 +150,7 @@ function folderNotices(): HTMLElement[] {
 
 function problemsStrip(): HTMLElement | null {
   if (state.loadError) {
-    return h("div.problems.has-errors", { role: "alert" }, h("p.problems-toggle", null, icon("warning"), h("span", null, `Could not read the data folder, so this may be out of date. ${state.loadError}`)));
+    return notice("Could not read the data folder. What you see is from the last time it worked.", state.loadError, button("Try again", () => void retryWatching(), "retry-watching"));
   }
   const probs = state.snap?.problems ?? [];
   if (!probs.length) return null;
@@ -160,7 +164,7 @@ function problemsStrip(): HTMLElement | null {
     { class: errors ? "has-errors" : "" },
     h(
       "button.problems-toggle",
-      { type: "button", "aria-expanded": state.showProblems ? "true" : "false", onclick: () => set({ showProblems: !state.showProblems }) },
+      { type: "button", "aria-expanded": state.showProblems ? "true" : "false", "data-focus": "problems", onclick: () => set({ showProblems: !state.showProblems }) },
       icon("warning"),
       h("span", null, `Data: ${summary}`),
       h("span.hint", null, state.showProblems ? "Hide" : "Show files"),
@@ -172,6 +176,66 @@ function problemsStrip(): HTMLElement | null {
           probs.map((p) => h("li", { class: p.severity }, h("code", null, p.file), h("span", null, p.message))),
         )
       : null,
+  );
+}
+
+/** Projects changed on disk since the user last looked, until they look. */
+function changesStrip(): HTMLElement | null {
+  const { changes, showChanges, waiting } = state;
+  if (!changes.size) return null;
+  const name = (site: string) => track(site)?.name ?? site;
+  const names = [...changes.keys()].map(name);
+  const text = `Changed on disk: ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""}.${waiting ? " This page updates when you close the form." : ""}`;
+  const seen = () => {
+    set({ changes: new Map(), showChanges: false });
+    if (focusLost()) focusView();
+  };
+  return h(
+    "div.problems.changes",
+    null,
+    h(
+      "div.problems-toggle",
+      null,
+      icon("folder"),
+      h("p.notice-text", null, h("span", null, text)),
+      h(
+        "div.notice-actions",
+        null,
+        h("button.link", { type: "button", "aria-expanded": String(showChanges), "data-focus": "changes", onclick: () => set({ showChanges: !showChanges }) }, showChanges ? "Hide changes" : "Show changes"),
+        h("button.link", { type: "button", "data-focus": "changes-seen", onclick: seen }, "Mark as seen"),
+      ),
+    ),
+    showChanges
+      ? h(
+          "ul.problem-list",
+          null,
+          [...changes].map(([site, what]) =>
+            h("li", null, track(site) ? h("button.proj", { type: "button", title: "Open project", "data-focus": `changed|${site}`, onclick: () => openProject(site) }, name(site)) : h("span", null, site), h("span", null, what.join(", "))),
+          ),
+        )
+      : null,
+  );
+}
+
+/** Nothing could be read yet, so there is no older data to show either. */
+function unreadable(): HTMLElement {
+  return h(
+    "main.welcome",
+    { role: "alert" },
+    h(
+      "div.welcome-card.unreadable",
+      null,
+      h("h1", null, "Could not read the data folder"),
+      h("p", null, h("code", null, state.session?.dataDir ?? "")),
+      h("p.form-msg.err", null, state.loadError),
+      h("p", null, "Hangar has not changed anything in it."),
+      h(
+        "div.form-actions",
+        null,
+        h("button.primary", { type: "button", "data-focus": "retry-watching", onclick: () => void retryWatching() }, "Try again"),
+        h("button.ghost", { type: "button", "data-focus": "choose-folder", onclick: () => void chooseFolder() }, "Choose another folder…"),
+      ),
+    ),
   );
 }
 
@@ -221,6 +285,9 @@ export function drawBar() {
   if (el instanceof HTMLInputElement) el.setSelectionRange(el.value.length, el.value.length);
 }
 
+/** The shift the project was last drawn with. */
+let shownShift = 0;
+
 /** Where each list was scrolled when a project opened over it. */
 const places = new Map<HTMLElement, [number, number]>();
 
@@ -231,15 +298,21 @@ type Redraw = (root: HTMLElement, draw: () => void, around?: boolean) => void;
 export function renderHome(app: HTMLElement, keys: (keyof State)[], redraw: Redraw) {
   const has = (...k: (keyof State)[]) => keys.some((x) => k.includes(x));
   const all = has("snap", "session");
-  if (all || has("git", "filter", "view", "project", "cardForm")) drawBar();
+  if (all || has("git", "filter", "view", "project", "cardForm", "loadError")) drawBar();
   if (!state.session?.dataDir) {
     app.replaceChildren(barSlot, welcome());
     return;
   }
+  if (has("session", "folderError")) keepFocus(noticeSlot, () => noticeSlot.replaceChildren(...folderNotices()));
+  if (!state.snap) {
+    dataSlot.replaceChildren();
+    if (all || has("loadError")) app.replaceChildren(barSlot, problemsSlot, state.loadError ? unreadable() : h("main.view"));
+    return;
+  }
   if (!app.contains(viewSlot)) app.replaceChildren(barSlot, problemsSlot, viewSlot);
-  if (all || has("showProblems", "loadError")) dataSlot.replaceChildren(problemsStrip() ?? "");
-  // Apart from the rest, so new data does not announce it again.
-  if (has("session", "folderError")) noticeSlot.replaceChildren(...folderNotices());
+  if (all || has("showProblems", "loadError")) keepFocus(dataSlot, () => dataSlot.replaceChildren(problemsStrip() ?? ""));
+  // The strips are apart, so new data does not announce all of them again.
+  if (has("changes", "showChanges", "waiting")) keepFocus(changesSlot, () => changesSlot.replaceChildren(changesStrip() ?? ""));
   const scrollers = [nextRoot, scheduleRoot, seqRoot];
   // A project, or the form for a new one, covers the view.
   const adding = state.cardForm === "new";
@@ -255,7 +328,10 @@ export function renderHome(app: HTMLElement, keys: (keyof State)[], redraw: Redr
   }
   if (state.project) {
     const site = state.project;
-    if (all || has("project", "selectedCol", "logFor", "seoForm", "editing", "cardForm")) redraw(projectRoot, () => renderProject(projectRoot, site));
+    // The week strip moves even with a form open above it.
+    const moved = state.shift !== shownShift;
+    shownShift = state.shift;
+    if (all || has("project", "selectedCol", "logFor", "seoForm", "editing", "cardForm")) redraw(projectRoot, () => renderProject(projectRoot, site), moved);
     return;
   }
   // A form left here would come back as it was, even after a save. Unsaved
@@ -272,7 +348,7 @@ function drawView(has: (...k: (keyof State)[]) => boolean, all: boolean, redraw:
   if (state.view === "map") {
     if (all || has("view", "project", "cardForm", "filter", "back", "showHold", "hits")) renderMap(has("session", "view"));
     else if (has("cursor", "hover")) renderLcd();
-  } else if (all || has("view", "project", "filter", "logFor", "seoForm", "editing", "cardForm")) {
+  } else if (all || has("view", "project", "filter", "logFor", "seoForm", "editing", "cardForm", "changes", "keepFolded", "openRows")) {
     if (state.view === "next") redraw(nextRoot, () => renderNext(nextRoot), has("filter"));
     else redraw(scheduleRoot, () => renderSchedule(scheduleRoot), has("filter"));
   }

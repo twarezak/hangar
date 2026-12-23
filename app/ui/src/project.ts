@@ -1,16 +1,17 @@
 // The project view: one project, everything about it.
 import { api } from "./api";
 import { editCardForm, newCardForm } from "./card";
-import { closeCardForm, closeProject } from "./data";
+import { closeCardForm, closeProject, showWeeks } from "./data";
 import { fact, h, icon } from "./dom";
 import { logForm, scheduledSection, shiplogSection } from "./entries";
-import { lateness, pct, plural, relative, short, weekSpan, weeksText } from "./format";
+import { addDays, lateness, pct, plural, relative, short, weekSpan, weeksText } from "./format";
 import { seoSection } from "./seo";
 import { describeCell, projectPads } from "./sequencer";
 import { isLate, set, state, track } from "./store";
 import type { Snapshot, Track } from "./types";
 import { TIER_LABEL } from "./types";
-import { weekHeads } from "./weeks";
+import { colOf, weekHeads } from "./weeks";
+import { weekKeys } from "./window";
 
 function status(t: Track, today: string): [string, string] {
   switch (t.status) {
@@ -20,8 +21,11 @@ function status(t: Track, today: string): [string, string] {
       return ["No new content yet", "ok"];
     case "dueSoon":
       return [t.due ? `New content is due ${relative(t.due, today)}` : "New content is due soon", "soon"];
-    case "planned":
-      return ["New content is scheduled in time", "ok"];
+    case "planned": {
+      const next = t.nextPlannedNew ? short(t.nextPlannedNew) : "soon";
+      if (!t.due) return [`First new content scheduled ${next}`, "ok"];
+      return [t.due < today ? `Late since ${short(t.due)}, next one scheduled ${next}` : `New content is scheduled in time, ${next}`, "ok"];
+    }
     case "ok":
       return [t.due ? `On rhythm, next new content due ${relative(t.due, today)}` : "On rhythm", "ok"];
     case "paused":
@@ -76,14 +80,26 @@ function strip(snap: Snapshot, t: Track): HTMLElement {
     if (focus) document.querySelector<HTMLElement>(`.strip .pad[data-col="${el.dataset.col}"]`)?.focus();
     else document.querySelector(".entry.picked")?.scrollIntoView({ block: "nearest" });
   };
+  /** Past the edge the weeks move on, and the next one is picked. */
+  const beyond = async (from: string, step: number) => {
+    await showWeeks(state.shift + step);
+    const shown = state.snap?.map.weeks ?? [];
+    const to = colOf(shown, addDays(from, step * 7));
+    set({ selectedCol: to >= 0 ? to : colOf(shown, from) });
+    document.querySelector<HTMLElement>(`.strip .pad[data-col="${state.selectedCol}"]`)?.focus();
+  };
   root.addEventListener("click", (e) => pick((e.target as HTMLElement).closest(".pad")));
   root.addEventListener("keydown", (e) => {
     const at = (e.target as HTMLElement).closest(".pad");
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    pick(e.key === "ArrowLeft" ? at?.previousElementSibling : at?.nextElementSibling, true);
+    const step = e.key === "ArrowLeft" ? -1 : 1;
+    const next = step < 0 ? at?.previousElementSibling : at?.nextElementSibling;
+    if (next) pick(next, true);
+    else if (at instanceof HTMLElement) void beyond(weeks[Number(at.dataset.col)].monday, step);
     e.preventDefault();
   });
-  return h("section.strip-box", null, root, h("p.meta", { "aria-live": "polite" }, w && col !== null ? `${weekSpan(w.monday)}: ${describeCell(t, w, t.cells[col]).split(": ").slice(1).join(": ")}` : "Pick a week to find its entries below."));
+  const planned = snap.scheduled.filter((s) => s.site === t.id).map((s) => s.date);
+  return h("section.strip-box", null, root, h("div.strip-foot", null, h("p.meta", { "aria-live": "polite" }, w && col !== null ? `${weekSpan(w.monday)}: ${describeCell(t, w, t.cells[col]).split(": ").slice(1).join(": ")}` : "Pick a week to find its entries below."), weekKeys(planned)));
 }
 
 function facts(snap: Snapshot, t: Track): HTMLElement {
