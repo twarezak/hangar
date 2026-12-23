@@ -6,6 +6,7 @@ import { addDays, cadence, pct, relative, short, weekSpan, withDay } from "./for
 import { chips, logForm, shiplogSection } from "./entries";
 import { seoSection } from "./seo";
 import { colOf } from "./sequencer";
+import { focusIn, seoSection } from "./seo";
 import { set, state, track } from "./store";
 import type { NextItem, Reason, Snapshot, Track } from "./types";
 
@@ -148,7 +149,7 @@ function detail(snap: Snapshot, t: Track): HTMLElement {
       "div.detail-top",
       null,
       h("button.back", { type: "button", onclick: () => set({ selected: null, selectedCol: null, logFor: null }) }, icon("back"), "All projects"),
-      h("button.primary.small", { type: "button", onclick: () => set({ logFor: t.id }) }, "Log work"),
+      h("button.primary.small", { type: "button", onclick: () => set({ logFor: t.id, seoForm: null }) }, "Log work"),
     ),
     h("h2#detail-h.detail-h", null, t.name),
     h("p.detail-sub", null, [t.tier === "maint" ? "Maintenance" : t.tier[0].toUpperCase() + t.tier.slice(1), t.kind, t.cadence > 0 ? `new content every ${t.cadence} weeks` : "no cadence"].join(" · ")),
