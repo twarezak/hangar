@@ -1,6 +1,6 @@
 # Hangar: functional spec
 
-Status: proposal from 2026-12-19, not implemented yet.
+Status: written on 2026-12-19, partly implemented. The core, the CLI and the first version of the app exist, and the app can log work. The remaining editing features and milestone 5 are still planned.
 
 ## What Hangar is
 

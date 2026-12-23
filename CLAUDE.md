@@ -1,49 +1,49 @@
-# Hangar: wytyczne dla agentów
+# Hangar: guidelines for contributors and agents
 
-Hangar to aplikacja desktopowa do ogarniania własnych projektów (serwisy, aplikacje, narzędzia): karta każdego projektu, dziennik prac (Shiplog) i widok „Co dalej”. Opis funkcjonalny: `docs/spec.md`. Przeczytaj go przed większą zmianą.
+Hangar is a desktop app for keeping track of your own projects (websites, apps, tools). It has a card for each project, a work log (Shiplog) and a "What's next" view. Read the functional spec in `docs/spec.md` before a larger change.
 
-Projekt jest open source, ale powstaje głównie pod potrzeby autora. Przy decyzjach liczy się to, co pomaga mu ogarnąć wszystkie projekty, a nie ogólność dla hipotetycznych użytkowników.
+The project is open source but built mainly for its author's needs. When you have to choose, pick what helps the author keep track of all their projects over generality for hypothetical users.
 
-## Język
+## Language
 
-- Interfejs, komunikaty, nazwy w kodzie, komentarze i commity po angielsku.
-- Dokumentacja (`docs/`, `README.md`) po angielsku, bo repo jest dla międzynarodowej publiczności. Wyjątek: ten plik.
+Everything in the repo is in English: interface, messages, code, comments, commits and documentation. Translation files, if we add them, are the exception.
 
-## Skille
+## Interface and copy
 
-- **UI i UX**: każdą pracę nad interfejsem (ekrany, komponenty, układ, kolory, typografia, ruch, stany puste i błędów) rób skillem `impeccable`.
-- **Teksty**: każdy tekst dla ludzi (napisy w UI, komunikaty, README, dokumentacja, opisy PR, notatki wydań) przepuść przez skill `humanizer`.
+- Follow `DESIGN.md` for layout, color, typography and motion, and `PRODUCT.md` for product decisions.
+- Design empty and error states along with the main one.
+- Support the keyboard, sufficient contrast, and light and dark mode.
+- Write interface copy and documentation in plain, specific language.
 
-## Dane i agenci (zasada nadrzędna)
+## Data and agents (the overriding rule)
 
-- Źródłem prawdy są pliki JSON w katalogu danych użytkownika (jeden dokument = jeden plik). Aplikacja nie ma własnej bazy; cache musi dać się odtworzyć z plików.
-- Wszystko, co robi aplikacja, agent musi móc zrobić edycją plików. Nie dodawaj funkcji, które działają tylko przez UI.
-- Zapis zachowuje nieznane pola, ma stałe formatowanie (2 spacje, stała kolejność kluczy) i jest atomowy (zapis do pliku tymczasowego i rename).
-- Zmiana formatu danych wymaga: aktualizacji schematów JSON, opisu w `docs/`, zgodności wstecznej albo jawnej migracji z testem.
-- Git robi tylko użytkownik albo agent, aplikacja nic nie commituje w tle.
+- The source of truth is the JSON files in the user's data folder, one document per file. The app has no database of its own, and any cache must be rebuildable from the files.
+- An agent must be able to do everything the app does by editing files. Don't add features that only work through the UI.
+- Writes keep unknown fields, use fixed formatting (2 spaces, stable key order) and are atomic (write a temporary file, then rename).
+- A change to the data format needs updated JSON Schemas, a description in `docs/`, and either backward compatibility or an explicit migration with a test.
+- Only the user or an agent runs git operations that change the repository. The app never commits in the background.
 
-## Platformy
+## Platforms
 
-- Najpierw macOS. Linux i Windows mają dać się zbudować później bez przepisywania.
-- Logika domenowa (model, walidacja, tygodnie ISO, „Co dalej”) w rdzeniu bez zależności od systemu, wspólnym dla aplikacji i CLI.
-- Kod zależny od systemu (ścieżki, obserwowanie plików, menu, skróty, pasek menu) za małym interfejsem, w osobnym module. Ścieżki zawsze przez API do ścieżek, nigdy sklejane z `/`.
-- Wybór stosu (wstępnie Rust + Tauri 2) zapisz w `docs/decisions.md` przy pierwszym kodzie. Kolejne ważne decyzje architektoniczne też tam, krótko: kontekst, decyzja, konsekwencje.
+- macOS comes first. Linux and Windows must be possible to build later without a rewrite.
+- Domain logic (model, validation, ISO weeks, "What's next") lives in a system-independent core shared by the app and the CLI.
+- System-dependent code (paths, file watching, menus, shortcuts, menu bar) sits behind a small interface in its own module. Build paths with the path API, never by joining strings with `/`.
+- Record important architecture decisions in `docs/decisions.md`: context, decision, consequences. Keep them short.
 
-## Dobre praktyki
+## Working on the code
 
-- Małe, czytelne moduły z jedną odpowiedzialnością. Proste rozwiązania zamiast abstrakcji na zapas.
-- Testy dla logiki domenowej (szczególnie „Co dalej”, tygodnie ISO, walidacja, zapis z zachowaniem pól). Testy na fixture'ach w repo, nie na prawdziwych danych autora.
-- Przed commitem: formatowanie, linter i testy muszą przechodzić:
+- Keep modules small and readable, with one responsibility each. Prefer simple solutions to abstractions added in advance.
+- Test domain logic, especially "What's next", ISO weeks, validation and writes that preserve fields. Tests use the fixtures in the repo, never anyone's real data.
+- Formatting, linting and tests must pass before a commit:
   - `cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace`
   - `cd app && npm run typecheck`
-  - po zmianie UI: detektor skilla `impeccable` (`impeccable detect --json <pliki>`).
-- Uruchomienie: `cd app && npm run tauri dev` (aplikacja), `cargo run -p hangar -- --data fixtures check` (CLI). Podgląd UI w przeglądarce na danych z `fixtures/`: `cd app && npm run mock && npm run dev`.
-- `app/ui/public/mock-snapshot.json` jest w `.gitignore`; jeśli generujesz go z prawdziwych danych do podglądu, nigdy go nie commituj.
-- Błędy obsługuj jawnie i pokazuj użytkownikowi z kontekstem (który plik, co jest nie tak). Bez cichego pomijania.
-- Zależności tylko gdy realnie oszczędzają pracę; wolimy dojrzałe i utrzymywane biblioteki.
-- Małe commity z opisem co i dlaczego. Praca na gałęziach, `main` zawsze działa.
-- Dostępność: obsługa klawiaturą, kontrast, tryb jasny i ciemny.
+- Run the app with `cd app && npm run tauri dev` and the CLI with `cargo run -p hangar -- --data fixtures check`. To preview the UI in a browser with data from `fixtures/`, use `cd app && npm run mock && npm run dev`.
+- Handle errors explicitly and show the user which file is affected and what is wrong with it. Never skip them silently.
+- Add a dependency only when it saves real work, and choose mature, maintained libraries.
+- Make small commits that say what changed and why. Work on branches; `main` always works.
 
-## Prywatność
+## Privacy
 
-Repo jest publiczne. Nie commituj prawdziwych danych autora (listy projektów, wpisów, identyfikatorów analityki), ścieżek z jego komputera ani tokenów. Do testów i przykładów używaj wymyślonych projektów (np. `example.com`).
+This repo is public. Don't commit real user data (project lists, log entries, analytics IDs), paths from your computer, or tokens. Use invented projects such as `example.com` in tests and examples.
+
+`app/ui/public/mock-snapshot.json` is in `.gitignore`. If you generate it from real data for a local preview, never commit it.
