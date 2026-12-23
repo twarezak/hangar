@@ -11,7 +11,7 @@ use hangar_core::seo::{
 use hangar_core::store::{relative_file, Collection};
 use hangar_core::Workspace;
 
-use crate::parse_day;
+use crate::{fail, parse_day};
 
 #[derive(Subcommand)]
 pub enum SeoCommand {
@@ -93,11 +93,6 @@ pub fn run(ws: &Workspace, today: NaiveDate, command: SeoCommand) -> ExitCode {
         }
         Err(e) => fail(&e),
     }
-}
-
-fn fail(message: &str) -> ExitCode {
-    eprintln!("hangar: {message}");
-    ExitCode::FAILURE
 }
 
 fn known(ws: &Workspace, site: &str) -> Result<(), String> {

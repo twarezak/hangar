@@ -524,7 +524,7 @@
         "displayName": "Printed Label Ink (light finish)",
         "cssVar": "--ink-3",
         "finish": "light",
-        "canonical": "#5c6168",
+        "canonical": "#555a61",
         "oklch": "oklch(49.1% 0.013 256.7)",
         "tonalRamp": [
           "oklch(15% 0.013 256.7)",

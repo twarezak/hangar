@@ -1,18 +1,12 @@
 // The attention map, drawn as a step sequencer: one track per project, one
 // step per ISO week, the playhead on today, programmed steps ahead of it.
+import { openProject } from "./data";
 import { h } from "./dom";
-import { cadence, daysBetween, dominant, month, parse, pct, total } from "./format";
+import { cadence, daysBetween, dominant, pct, total } from "./format";
 import { currentCol, set, state, visibleTracks } from "./store";
-import type { Cell, Kind, Tier, Track, Week } from "./types";
-import { KIND_LABEL, KINDS } from "./types";
-
-const TIER_LABEL: Record<Tier, string> = {
-  core: "Core",
-  growth: "Growth",
-  new: "New",
-  maint: "Maintenance",
-  hold: "On hold",
-};
+import type { Cell, Kind, Track, Week } from "./types";
+import { KIND_LABEL, KINDS, TIER_LABEL } from "./types";
+import { colOf, weekHeads } from "./weeks";
 
 const METER_SEGMENTS = 12;
 /** The segment where a project's expected share sits. */
@@ -47,16 +41,6 @@ function statusText(t: Track): { text: string; tone: "late" | "soon" | "ok" | "q
 }
 
 /** Index of the column that contains `date`, or -1. */
-export function colOf(weeks: Week[], date: string | null): number {
-  if (!date) return -1;
-  const first = weeks[0]?.monday;
-  if (!first) return -1;
-  const d = daysBetween(first, date);
-  if (d < 0) return -1;
-  const i = Math.floor(d / 7);
-  return i < weeks.length ? i : -1;
-}
-
 export function describeCell(t: Track, w: Week, c: Cell): string {
   const parts: string[] = [];
   for (const k of KINDS) {
@@ -97,7 +81,7 @@ function pad(t: Track, w: Week, c: Cell, col: number, late: [number, number], du
     el.classList.add("cursor");
     el.tabIndex = 0;
   }
-  if (state.selected === t.id && state.selectedCol === col) el.classList.add("picked");
+  if (state.project === t.id && state.selectedCol === col) el.classList.add("picked");
   return el;
 }
 
@@ -119,7 +103,7 @@ function meter(t: Track): HTMLElement {
   );
 }
 
-function trackRow(t: Track, weeks: Week[], cur: number): HTMLElement {
+function duePart(t: Track, weeks: Week[], cur: number): { late: [number, number]; dueCol: number } {
   const dueCol = t.status === "paused" || t.status === "noCadence" ? -1 : colOf(weeks, t.due);
   // Steps between the due date and today, while nothing new has landed.
   let late: [number, number] = [-1, -2];
@@ -127,6 +111,24 @@ function trackRow(t: Track, weeks: Week[], cur: number): HTMLElement {
     const from = dueCol >= 0 ? dueCol : 0;
     late = [from, cur];
   }
+  return { late, dueCol };
+}
+
+/** One project's pads for its own window; arrows move from the current week. */
+export function projectPads(t: Track, weeks: Week[]): HTMLElement[] {
+  const cur = currentCol();
+  const { late, dueCol } = duePart(t, weeks, cur);
+  const focusCol = state.selectedCol ?? cur;
+  return t.cells.map((c, i) => {
+    const el = pad(t, weeks[i], c, i, late, dueCol);
+    el.title = describeCell(t, weeks[i], c);
+    el.tabIndex = i === focusCol ? 0 : -1;
+    return el;
+  });
+}
+
+function trackRow(t: Track, weeks: Week[], cur: number): HTMLElement {
+  const { late, dueCol } = duePart(t, weeks, cur);
   const st = statusText(t);
   const name = h(
     "button.track-name",
@@ -134,8 +136,8 @@ function trackRow(t: Track, weeks: Week[], cur: number): HTMLElement {
       role: "rowheader",
       type: "button",
       "data-track": t.id,
-      "aria-pressed": state.selected === t.id ? "true" : "false",
-      onclick: () => set({ selected: t.id, selectedCol: null, logFor: null }),
+      title: "Open the project window",
+      onclick: () => openProject(t.id),
     },
     h("span.nm", null, t.name),
     t.kind !== "site" ? h("span.kind", null, t.kind) : null,
@@ -148,7 +150,7 @@ function trackRow(t: Track, weeks: Week[], cur: number): HTMLElement {
       role: "row",
       "data-track": t.id,
       "data-status": t.status,
-      class: [state.selected === t.id ? "sel" : "", t.id === nextId() ? "next" : ""].filter(Boolean).join(" "),
+      class: [t.id === nextId() ? "next" : ""].filter(Boolean).join(" "),
     },
     name,
     ...t.cells.map((c, i) => pad(t, weeks[i], c, i, late, dueCol)),
@@ -163,44 +165,13 @@ function nextId(): string | null {
 }
 
 function ruler(weeks: Week[]): HTMLElement {
-  const months: HTMLElement[] = [];
-  let start = 0;
-  for (let i = 1; i <= weeks.length; i++) {
-    // A week belongs to the month its Thursday falls in, as ISO weeks do.
-    const m = (w: Week) => month(thursday(w));
-    if (i === weeks.length || m(weeks[i]) !== m(weeks[start])) {
-      const span = i - start;
-      months.push(
-        h(
-          "div.month",
-          { style: `grid-column: ${start + 2} / span ${span}`, "data-alt": String(months.length % 2) },
-          span >= 2 ? m(weeks[start]) : "",
-        ),
-      );
-      start = i;
-    }
-  }
-  const nums = weeks.map((w, i) =>
-    h(
-      "div.wk",
-      { style: `grid-column: ${i + 2}`, class: [w.current ? "cur" : "", w.future ? "fut" : ""].join(" ") },
-      String(w.isoWeek),
-    ),
-  );
   return h(
     "div.ruler",
     { "aria-hidden": "true" },
     h("div.corner", { style: "grid-row: 1 / span 2" }, h("span.lbl", null, "Project"), h("span.lbl", null, "Due")),
-    ...months,
-    ...nums,
+    ...weekHeads(weeks, 2),
     h("div.meter-head", { style: `grid-column: ${weeks.length + 2}; grid-row: 1 / span 2` }, h("span.lbl", null, "Share"), h("span.sub", null, "8 wk")),
   );
-}
-
-function thursday(w: Week): string {
-  const d = parse(w.monday);
-  d.setUTCDate(d.getUTCDate() + 3);
-  return d.toISOString().slice(0, 10);
 }
 
 export function renderSequencer(root: HTMLElement) {

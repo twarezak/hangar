@@ -67,6 +67,20 @@ export function relative(d: string, today: string): string {
   return n > 0 ? `in ${span}` : `${span} ago`;
 }
 
+/** Monday of the ISO week that holds `d`. */
+export function monday(d: string): string {
+  return addDays(d, -((parse(d).getUTCDay() + 6) % 7));
+}
+
+export function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+/** "week", "4 weeks": reads after "every". */
+export function weeksText(n: number): string {
+  return n === 1 ? "week" : `${n} weeks`;
+}
+
 export function total(c: Counts): number {
   return (c.new ?? 0) + (c.fix ?? 0) + (c.tech ?? 0) + (c.sponsored ?? 0);
 }

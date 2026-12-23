@@ -40,7 +40,9 @@ Local, file-first: the source of truth is a git-versioned folder of plain JSON f
 
 ## Capabilities and Constraints
 
-- Home screen: an attention map. Projects as rows, ISO weeks as columns, past on the left and planned publications to the right of a "today" line.
+- Home screen: "Up next" (confirmed). One project to go back to first, then every other project that needs something, once each, with actions in place.
+- Schedule and the attention map are separate views. The map has projects as rows, ISO weeks as columns, past on the left and planned publications to the right of a "today" line.
+- A project opens in its own system window with everything about it.
 - Balance is judged on two axes (confirmed): neglected = no new content within the project's cadence; over-invested = its share of all logged work in the last 8 weeks is far above what its tier suggests.
 - Everything the app does must be possible by editing files. Writes keep unknown fields, fixed formatting (2-space indent, sorted keys as in existing data) and are atomic.
 - The app never runs git in the background.

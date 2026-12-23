@@ -1,12 +1,26 @@
 // Thin wrapper over the Tauri commands. In a plain browser (vite dev without
 // Tauri) it serves the fixture snapshot so the UI can be developed alone.
-import type { CheckChange, CheckRef, GitStatus, LogInput, Session, Snapshot } from "./types";
+import type { ChangeResult, CheckChange, CheckRef, EntryValues, GitStatus, LogInput, Session, Snapshot } from "./types";
 
 const inTauri = "__TAURI_INTERNALS__" in window;
 
 async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   const { invoke } = await import("@tauri-apps/api/core");
   return invoke<T>(cmd, args);
+}
+
+/** What a project window should show when it opens. */
+export interface ProjectView {
+  /** Monday of the week to highlight. */
+  week: string | null;
+  log: boolean;
+}
+
+declare global {
+  interface Window {
+    /** Set by the app before a project window loads. */
+    __HANGAR_PROJECT__?: { site: string; view: ProjectView };
+  }
 }
 
 export const api = {
@@ -39,6 +53,22 @@ export const api = {
     return invoke("log_entry", { input });
   },
 
+  /** Refused when the file no longer matches `seen`. */
+  async editEntry(id: string, seen: EntryValues, next: EntryValues, merge: boolean): Promise<ChangeResult> {
+    if (!inTauri) return { file: "entries/(browser preview, nothing written).json", removed: [] };
+    return invoke("entry_edit", { id, seen, next, merge });
+  },
+
+  async mergeDay(site: string, date: string): Promise<ChangeResult> {
+    if (!inTauri) return { file: "entries/(browser preview, nothing written).json", removed: [] };
+    return invoke("entry_merge", { site, date });
+  },
+
+  async deleteEntry(id: string, seen: EntryValues): Promise<string> {
+    if (!inTauri) return "entries/(browser preview, nothing written).json";
+    return invoke("entry_delete", { id, seen });
+  },
+
   /** Both return the changed file. */
   async seoCheck(site: string, check: CheckRef, change: CheckChange): Promise<string> {
     if (!inTauri) return "seo/(browser preview, nothing written).json";
@@ -57,6 +87,26 @@ export const api = {
     } catch {
       return null;
     }
+  },
+
+  /** The project this window is for; null in the main window. */
+  projectWindow(): { site: string; view: ProjectView } | null {
+    if (inTauri) return window.__HANGAR_PROJECT__ ?? null;
+    const q = new URLSearchParams(location.search);
+    const site = q.get("project");
+    return site ? { site, view: { week: q.get("week"), log: q.has("log") } } : null;
+  },
+
+  async openProject(site: string, view: ProjectView): Promise<void> {
+    if (inTauri) return invoke("open_project", { site, view });
+    const q = new URLSearchParams({ project: site, ...(view.week ? { week: view.week } : {}), ...(view.log ? { log: "1" } : {}) });
+    window.open(`?${q}`, `project-${site}`, "width=1080,height=820");
+  },
+
+  async onShowInProject(handler: (view: ProjectView) => void): Promise<void> {
+    if (!inTauri) return;
+    const { getCurrentWebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+    await getCurrentWebviewWindow().listen<ProjectView>("show-in-project", (e) => handler(e.payload));
   },
 
   async openUrl(url: string): Promise<void> {

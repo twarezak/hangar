@@ -1,6 +1,6 @@
 # Hangar: functional spec
 
-Status: written on 2026-12-19, partly implemented. The core, the CLI and the first version of the app exist, and the app can log work, close or move SEO checks and record audits. The remaining editing features and milestone 5 are still planned.
+Status: written on 2026-12-19, partly implemented. The core, the CLI and the first version of the app exist, and the app can log work, edit, move, merge and delete entries, close or move SEO checks and record audits. The remaining editing features and milestone 5 are still planned.
 
 ## What Hangar is
 
@@ -17,7 +17,7 @@ Inspiration: [OpenBoard](https://igorsyrbu.github.io/openboard/) (local, native,
 3. **The app watches the folder** and shows changes made by an agent or by git right away. It has no database of its own. Any cache (a search index, for example) can be deleted at any time and rebuilt from the files.
 4. **The app writes the same format** agents do and keeps fields it doesn't know.
 5. **One validation for everyone**: JSON Schema files in the repo, used by the app, the CLI and agents. The data folder has a `README.md` that describes the data model for agents.
-6. **A `hangar` CLI** for agents and for terminal work: `hangar log <project> --new 1 --note "..."` creates or updates today's entry, `hangar next` shows "What's next", `hangar seo` lists and updates SEO checks and audits, `hangar check` validates the data. Later, an MCP server with the same commands. Editing the files by hand always stays allowed.
+6. **A `hangar` CLI** for agents and for terminal work: `hangar log <project> --new 1 --note "..."` creates or updates today's entry, `hangar next` shows "What's next", `hangar entry` lists, edits, merges and deletes entries, `hangar seo` lists and updates SEO checks and audits, `hangar check` validates the data. Later, an MCP server with the same commands. Editing the files by hand always stays allowed.
 7. **Git stays with the user and the agent.** The app shows the state (uncommitted changes, commits to pull) and has "Pull" and "Commit & push" buttons, but never does anything in the background without asking.
 
 ## Data model
@@ -47,8 +47,8 @@ Folder names and the `site` field stay as they are in version 1, so agents worki
 
 ### Version 1: move over what already works
 
-- **Project list** in the sidebar, grouped by `tier`, with filter and search.
-- **Project card**: card details (editable in a form), the last and next new content, cadence, SEO state (last and next audit, open checks), links (site, repo, Search Console).
+- **Up next** as the main view, with **Schedule** and **Map** (projects grouped by `tier`) as separate views, and a filter for all three.
+- **Project window**: each project in its own window, with card details (editable in a form), the last and next new content, cadence, SEO state (last and next audit, open checks), links (site, repo, Search Console).
 - **Shiplog**: a timeline of a project's entries and an all-projects view by week (ISO 8601 weeks; symbols ⭐ new content, ❇️ fix, 🔷 technical, 🤑 sponsored), including history. Future dates shown as "planned".
 - **Add and edit entries** in a form, keeping the one-entry-per-project-per-day rule.
 - **Add a project** with defaults `cadence: 4` and `tier: maint`.

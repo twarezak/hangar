@@ -156,8 +156,28 @@ export interface Session {
   error: string | null;
 }
 
+/** What an entry form shows and saves. */
+export interface EntryValues extends Counts {
+  date: string;
+  note: string | null;
+}
+
+export interface ChangeResult {
+  file: string;
+  /** Files merged into `file`. */
+  removed: string[];
+}
+
 export interface LogInput extends Counts {
   site: string;
   date: string;
   note: string | null;
 }
+
+export const TIER_LABEL: Record<Tier, string> = {
+  core: "Core",
+  growth: "Growth",
+  new: "New",
+  maint: "Maintenance",
+  hold: "On hold",
+};

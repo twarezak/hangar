@@ -5,15 +5,19 @@ export interface Cursor {
   col: number;
 }
 
+export type View = "next" | "schedule" | "map";
+
 export interface State {
+  /** Set in a project window, null in the main one. */
+  project: string | null;
+  view: View;
   session: Session | null;
   snap: Snapshot | null;
   loadError: string | null;
   back: number;
   ahead: number;
   filter: string;
-  selected: string | null;
-  /** Week column highlighted in the detail view. */
+  /** Week picked in a project window. */
   selectedCol: number | null;
   cursor: Cursor | null;
   /** What the LCD shows while the pointer rests on something. */
@@ -26,17 +30,20 @@ export interface State {
   logFor: string | null;
   /** Open SEO form on the project card. */
   seoForm: SeoForm | null;
+  /** Id of the entry open for editing. */
+  editing: string | null;
   toast: string | null;
 }
 
 export const state: State = {
+  project: null,
+  view: "next",
   session: null,
   snap: null,
   loadError: null,
   back: 26,
   ahead: 12,
   filter: "",
-  selected: null,
   selectedCol: null,
   cursor: null,
   hover: null,
@@ -46,6 +53,7 @@ export const state: State = {
   hits: new Set(),
   logFor: null,
   seoForm: null,
+  editing: null,
   toast: null,
 };
 
@@ -56,9 +64,15 @@ export function subscribe(fn: Listener) {
   listeners.push(fn);
 }
 
+const FORMS = ["logFor", "seoForm", "editing"] as const;
+
 export function set(patch: Partial<State>) {
-  // Leaving a project closes its SEO form.
-  if ("selected" in patch && patch.selected !== state.selected && !patch.seoForm) patch = { ...patch, seoForm: null };
+  // One form at a time: opening one, or switching the view, closes the others.
+  const opened = FORMS.find((k) => patch[k]);
+  if (opened || (patch.view && patch.view !== state.view)) {
+    patch = { ...patch };
+    for (const k of FORMS) if (k !== opened) patch[k] = null;
+  }
   Object.assign(state, patch);
   const keys = Object.keys(patch) as (keyof State)[];
   for (const fn of listeners) fn(keys);
@@ -69,14 +83,16 @@ export function track(id: string | null | undefined): Track | undefined {
   return state.snap.map.tracks.find((t) => t.id === id);
 }
 
+export function matchesFilter(t: Track | undefined): boolean {
+  const q = state.filter.trim().toLowerCase();
+  return !q || (t !== undefined && (t.name.toLowerCase().includes(q) || t.id.includes(q)));
+}
+
 /** Tracks in display order, after the filter and the hold toggle. */
 export function visibleTracks(): Track[] {
   if (!state.snap) return [];
-  const q = state.filter.trim().toLowerCase();
-  return state.snap.map.tracks.filter((t) => {
-    if (q) return t.name.toLowerCase().includes(q) || t.id.includes(q);
-    return t.tier !== "hold" || state.showHold;
-  });
+  const searching = state.filter.trim() !== "";
+  return state.snap.map.tracks.filter((t) => (searching ? matchesFilter(t) : t.tier !== "hold" || state.showHold));
 }
 
 export function currentCol(): number {

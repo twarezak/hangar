@@ -2,13 +2,12 @@
 
 A desktop app for keeping track of all your own projects: websites, apps and tools. Each project gets a card with the essentials (what it is, where it lives, what it runs on, how often it gets new content) and a **Shiplog**, a record of what was done and when, including planned work.
 
-The home screen is an attention map. Projects are rows, ISO weeks are columns, and a line marks today. Past work sits to the left of it, scheduled publications to the right. For each project you can see:
+The app opens on **Up next**: the project to go back to first, then every other project that needs something, with the reasons spelled out. You can tick off or move SEO checks, record audits and log work right there. Two more views show the rest:
 
-- whether new content is late for its cadence,
-- how much of your recent work it got, compared with what its tier should get,
-- what is already scheduled.
+- **Schedule** lists every planned publication by week.
+- **Map** shows projects as rows and ISO weeks as columns, with a line at today. It also shows how much of your recent work each project got, compared with what its tier should get.
 
-Next to the map, "Up next" lists the projects to come back to first, and "Scheduled" lists every planned publication by week.
+Click a project anywhere to open it in its own window, with its weeks, SEO checks, schedule and full Shiplog.
 
 Your data stays in plain JSON files, one file per record, ideally in a git repository. You or an AI agent can edit them by hand, with or without the app. Hangar watches the folder and shows changes as they land. It never commits, pulls or pushes on its own.
 
@@ -25,6 +24,10 @@ cargo run -p hangar -- --data fixtures check        # validate every file
 cargo run -p hangar -- --data fixtures next         # what to come back to
 cargo run -p hangar -- --data fixtures next --scheduled
 cargo run -p hangar -- --data fixtures log example.com --new 1 --note "New page"
+cargo run -p hangar -- --data fixtures entry list bakery.example   # entries with their ids
+cargo run -p hangar -- --data fixtures entry edit <id> --date 2027-01-09
+cargo run -p hangar -- --data fixtures entry merge example.com 2026-12-12
+cargo run -p hangar -- --data fixtures entry delete <id>
 cargo run -p hangar -- --data fixtures seo list     # SEO checks and audits that are due
 cargo run -p hangar -- --data fixtures seo done bakery.example "refreshed recipes"
 cargo run -p hangar -- --data fixtures seo move bakery.example 2026-12-10 --to 2027-01-20
@@ -45,7 +48,7 @@ npm run tauri dev      # run
 npm run tauri build    # build Hangar.app
 ```
 
-On first start, choose your data folder. Keyboard: arrow keys move across weeks and projects, Enter opens a project at that week, L logs work, ⌘K jumps anywhere and searches notes, ⌘F filters, Esc goes back.
+On first start, choose your data folder. Keyboard: ⌘1, ⌘2 and ⌘3 switch views, ⌘K jumps anywhere and searches notes, ⌘F filters, Esc goes back. In Up next, the up and down arrows move between projects, Enter opens one and L logs work. In the map, the arrow keys move across weeks and projects.
 
 ## Development
 

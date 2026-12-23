@@ -60,3 +60,19 @@ The thresholds are constants in `crates/hangar-core/src/attention.rs` and can be
 **Decision.** The date and the exact text identify a check within a project. The file is read again right before each write, and the change fails if that check is gone. The CLI also accepts part of the text or the date, and refuses when more than one check matches. "What's next" shows one SEO item per project; `hangar seo list` shows each check.
 
 **Consequences.** The data format stays the same. Two open checks with the same date and text cannot be told apart, so the first one is changed.
+
+## 2026-12-23: Editing and merging entries
+
+**Context.** A schedule file and a piece of logged work can land on the same day, which breaks the rule of one entry per project per day. Agents also change files while a form is open in the app.
+
+**Decision.** Merging adds the counts, joins the notes and lists, and keeps every other field. It stops when two entries have a different value in such a field, for example two release versions. The entry whose id comes from a schedule keeps its file (any id that does not start with `c-`), then the oldest one. The merged file is written before the others are removed. The app sends what the form showed when it was opened, and the write is refused if the file says something else by then. Moving an entry does not rename its file.
+
+**Consequences.** Ids in publishing schedules stay valid. The date in an id can differ from the entry's date, so read the `date` field. An interrupted merge leaves work counted twice, which `hangar check` reports, but loses nothing.
+
+## 2026-12-23: "Up next" is the home screen, projects open in their own windows
+
+**Context.** The week map filled the window, and "Up next" and project details shared a narrow rail beside it. The answer to "what should I do now" was the hardest thing to read.
+
+**Decision.** The app opens on "Up next" at full width. Schedule and Map are separate views. The rail is gone: each project opens in its own system window, one per project, and opening it again brings that window forward. All windows load the same page. The shell tells a project window which project it shows through an initialization script, and every window hears the same `data-changed` event. Visual identity stays, but capitals and small type are limited to the map.
+
+**Consequences.** Several projects can be open side by side. Comparing projects takes a switch to the Map. The window title bar differs by system and is set in `platform/window.rs`.
