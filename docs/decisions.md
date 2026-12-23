@@ -51,4 +51,4 @@ The thresholds are constants in `crates/hangar-core/src/attention.rs` and can be
 
 **Decision.** The interface borrows from a drum machine's step sequencer: each project is a track, each ISO week a step, today is the playhead, scheduled work shows as lit rings ahead of it, and a level meter shows each project's share of work against its tier. One signal orange is reserved for "now": the playhead, late projects and the project to return to next.
 
-**Consequences.** The surface brief in `.impeccable/surfaces/` keeps the direction for later UI work.
+**Consequences.** `DESIGN.md` keeps the direction for later UI work.

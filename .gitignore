@@ -9,3 +9,7 @@ app/dist/
 app/src-tauri/gen/
 .impeccable/review/
 .impeccable/questions/
+.impeccable/surfaces/
+
+# Personal agent instructions
+CLAUDE.local.md
