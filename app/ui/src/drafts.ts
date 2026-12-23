@@ -55,7 +55,7 @@ export function dropDraft(key: string) {
 /** Says that the form holds unsaved changes; `again` builds it without them. */
 export function draftNote(key: string, r: Restored<object>, again: () => HTMLElement): HTMLElement | null {
   if (!r.changed) return null;
-  const text = r.conflict ? "This changed on disk while you were editing. The form shows your version, and saving replaces the one on disk." : "Your unsaved changes are back.";
+  const text = r.conflict ? "This was changed elsewhere while you were editing. The form shows your version, and saving replaces the other one." : "Your unsaved changes are back.";
   const startOver = (e: Event) => {
     const form = (e.target as HTMLElement).closest("form");
     dropDraft(key);

@@ -8,6 +8,7 @@ use serde_json::Value;
 
 use crate::attention::{self, AttentionMap};
 use crate::next::{self, NextItem, Scheduled};
+use crate::settings::Settings;
 use crate::store::{Problem, Workspace};
 
 #[derive(Debug, Clone, Serialize)]
@@ -18,6 +19,8 @@ pub struct Snapshot {
     pub next: Vec<NextItem>,
     pub scheduled: Vec<Scheduled>,
     pub problems: Vec<Problem>,
+    /// Work types and limits, with defaults filled in.
+    pub settings: Settings,
     /// Raw documents, for detail views. Unknown fields included.
     pub sites: BTreeMap<String, Value>,
     pub entries: BTreeMap<String, Value>,
@@ -38,6 +41,7 @@ pub fn snapshot(ws: &Workspace, today: NaiveDate, back: u32, ahead: u32) -> Snap
         next: next::whats_next(ws, &map, today),
         scheduled: next::scheduled(ws, today),
         problems: ws.problems.clone(),
+        settings: ws.settings.clone(),
         sites: to_values(&ws.sites),
         entries: to_values(&ws.entries),
         seo: to_values(&ws.seo),

@@ -44,13 +44,37 @@ The `<id>` of a project is its card's file name without `.json`, for example `ex
 }
 ```
 
-- Counts: `new` (new page, article, tool or release), `fix` (content or SEO fix), `tech` (technical change), `sponsored` (sponsored post). Leave out zeros.
+- Counts: `new` (new page, article, tool or release), `fix` (content or SEO fix), `tech` (technical change), `sponsored` (sponsored post), and any type added in `settings.json`, under its id. Leave out zeros.
 - A date after today means scheduled work, for example a planned publication.
 - One entry per project per day. If one exists, add to it instead of creating a second.
 - Id: `c-YYYYMMDD-<site>-<short-description>` for logged work. Schedules imported from a project's plan may use their own prefix, such as `plan-<project>-NN`.
 - An entry that moves to another day keeps its file name. The date in the id is only the day it was created for.
 - `hangar entry` does this from the command line: `list` (with ids), `edit`, `merge` and `delete`.
 - Optional: `kind: "release"` with `version`, and `links` (commits, published URLs).
+
+## Settings
+
+`settings.json`, next to the `sites/` and `entries/` folders. Optional, and anything left out keeps its default.
+
+```json
+{
+  "kinds": [
+    { "id": "new", "name": "New content", "color": "amber", "cadence": true },
+    { "id": "research", "name": "Research", "color": "teal" },
+    { "id": "sponsored", "name": "Sponsored", "color": "violet", "hidden": true }
+  ],
+  "limits": { "dueSoonDays": 7, "heavyMinUnits": 3, "heavyRatio": 2, "lightRatio": 0.25, "quietWeeks": 8 }
+}
+```
+
+- `kinds` are the work types, in the order the app shows them. `id` is the field with the count in entries: lower case letters, digits and hyphens, and not a field entries already have.
+- `color` is one of `amber`, `green`, `blue`, `violet`, `teal`, `pink`, `lime` and `brown`.
+- `cadence: true` makes a type count as new content, so it sets when the next new content is due.
+- `hidden: true` stops offering a type for new work. What was logged stays and still counts.
+- `new`, `fix`, `tech` and `sponsored` always exist. One left out of the list is added as hidden.
+- A number in an entry that is not a known type is kept and ignored.
+- With an error in the file, the defaults are used and `hangar check` says what is wrong.
+- `hangar settings` prints the types and limits. `hangar log <site> --count research=1` logs any type.
 
 ## History
 

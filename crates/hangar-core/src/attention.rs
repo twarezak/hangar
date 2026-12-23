@@ -8,19 +8,12 @@ use chrono::{Duration, NaiveDate};
 use serde::Serialize;
 
 use crate::model::{parse_date, Counts, Tier};
+use crate::settings::Limits;
 use crate::store::Workspace;
 use crate::week::{monday_of, weeks_around, Week};
 
 /// Window used for the effort share, in weeks.
 pub const SHARE_WEEKS: i64 = 8;
-/// A project is "heavy" at this multiple of its expected share...
-pub const HEAVY_RATIO: f64 = 2.0;
-/// ...and only with at least this many units of work in the window.
-pub const HEAVY_MIN_UNITS: u32 = 3;
-/// Core and growth projects are "light" below this multiple.
-pub const LIGHT_RATIO: f64 = 0.25;
-/// "Due soon" horizon, in days.
-pub const DUE_SOON_DAYS: i64 = 7;
 
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Cell {
@@ -102,6 +95,7 @@ fn fmt(d: NaiveDate) -> String {
 }
 
 pub fn build(ws: &Workspace, today: NaiveDate, back: u32, ahead: u32) -> AttentionMap {
+    let limits = &ws.settings.limits;
     let weeks = weeks_around(today, back, ahead);
     let first = parse_date(&weeks[0].monday).expect("own format");
     let col_of = |d: NaiveDate| -> Option<usize> {
@@ -154,11 +148,11 @@ pub fn build(ws: &Workspace, today: NaiveDate, back: u32, ahead: u32) -> Attenti
         }
         if future {
             a.planned_count += 1;
-            if e.counts.new > 0 && a.next_new.is_none_or(|n| day < n) {
+            if ws.settings.has_new(&e.counts) && a.next_new.is_none_or(|n| day < n) {
                 a.next_new = Some(day);
             }
         } else {
-            if e.counts.new > 0 && a.last_new.is_none_or(|l| day > l) {
+            if ws.settings.has_new(&e.counts) && a.last_new.is_none_or(|l| day > l) {
                 a.last_new = Some(day);
             }
             if day > share_from {
@@ -182,7 +176,7 @@ pub fn build(ws: &Workspace, today: NaiveDate, back: u32, ahead: u32) -> Attenti
                 a.cells[i].done.add(&w.counts);
                 a.cells[i].history = true;
             }
-            if w.counts.new > 0 && a.last_new.is_none_or(|l| day > l) {
+            if ws.settings.has_new(&w.counts) && a.last_new.is_none_or(|l| day > l) {
                 a.last_new = Some(day);
             }
             if day > share_from {
@@ -210,7 +204,7 @@ pub fn build(ws: &Workspace, today: NaiveDate, back: u32, ahead: u32) -> Attenti
                 .last_new
                 .filter(|_| cadence > 0.0)
                 .map(|l| l + Duration::days((cadence * 7.0).round() as i64));
-            let status = cadence_status(tier, cadence, due, a.last_new, a.next_new, today);
+            let status = cadence_status(tier, cadence, due, a.next_new, today, limits);
             let days_over = due.map(|d| (today - d).num_days());
             let expected_share = if active_weight > 0.0 {
                 tier.weight() / active_weight
@@ -222,7 +216,7 @@ pub fn build(ws: &Workspace, today: NaiveDate, back: u32, ahead: u32) -> Attenti
             } else {
                 0.0
             };
-            let balance = balance(tier, a.units, share, expected_share, total_units);
+            let balance = balance(tier, a.units, share, expected_share, total_units, limits);
             Track {
                 id: id.clone(),
                 name: site.name.clone(),
@@ -258,9 +252,9 @@ fn cadence_status(
     tier: Tier,
     cadence: f64,
     due: Option<NaiveDate>,
-    last_new: Option<NaiveDate>,
     next_new: Option<NaiveDate>,
     today: NaiveDate,
+    limits: &Limits,
 ) -> CadenceStatus {
     if tier == Tier::Hold {
         return CadenceStatus::Paused;
@@ -268,9 +262,8 @@ fn cadence_status(
     if cadence <= 0.0 {
         return CadenceStatus::NoCadence;
     }
-    let soon = today + Duration::days(DUE_SOON_DAYS);
+    let soon = today + Duration::days(i64::from(limits.due_soon_days));
     let Some(due) = due else {
-        debug_assert!(last_new.is_none());
         return match next_new {
             Some(n) if n <= soon => CadenceStatus::Planned,
             _ => CadenceStatus::Never,
@@ -281,7 +274,7 @@ fn cadence_status(
     }
     // Planned new content counts when it lands by the due date, or within a
     // week from today when the project is already late.
-    let deadline = due.max(today) + Duration::days(DUE_SOON_DAYS);
+    let deadline = due.max(today) + Duration::days(i64::from(limits.due_soon_days));
     if next_new.is_some_and(|n| n <= deadline) {
         return CadenceStatus::Planned;
     }
@@ -292,14 +285,21 @@ fn cadence_status(
     }
 }
 
-fn balance(tier: Tier, units: u32, share: f64, expected: f64, total_units: u32) -> Balance {
+fn balance(
+    tier: Tier,
+    units: u32,
+    share: f64,
+    expected: f64,
+    total_units: u32,
+    limits: &Limits,
+) -> Balance {
     if tier == Tier::Hold || total_units == 0 || expected <= 0.0 {
         return Balance::None;
     }
     let ratio = share / expected;
-    if ratio >= HEAVY_RATIO && units >= HEAVY_MIN_UNITS {
+    if ratio >= limits.heavy_ratio && units >= limits.heavy_min_units {
         Balance::Heavy
-    } else if ratio <= LIGHT_RATIO && matches!(tier, Tier::Core | Tier::Growth) {
+    } else if ratio <= limits.light_ratio && matches!(tier, Tier::Core | Tier::Growth) {
         Balance::Light
     } else {
         Balance::Even
@@ -328,8 +328,8 @@ mod tests {
         assert_eq!(current, 26);
         let t = track(&map, "bakery.example");
         // 2026-12-17 (Thu, done) and 2026-12-22 (next week, planned).
-        assert_eq!(t.cells[current].done.new, 1);
-        assert_eq!(t.cells[current + 1].planned.new, 1);
+        assert_eq!(t.cells[current].done.get("new"), 1);
+        assert_eq!(t.cells[current + 1].planned.get("new"), 1);
         assert_eq!(t.next_planned_new.as_deref(), Some("2026-12-22"));
     }
 
@@ -367,9 +367,9 @@ mod tests {
                 Tier::Core,
                 4.0,
                 Some(d(due)),
-                Some(d("2026-11-01")),
                 next.map(d),
                 today,
+                &Limits::default(),
             )
         };
         assert_eq!(s("2026-12-26", None), CadenceStatus::Ok);

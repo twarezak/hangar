@@ -21,8 +21,16 @@
   --fix: #4fbf86;
   --tech: #5aa2e6;
   --sponsored: #c486e8;
+  --lamp-teal: #3fc6c4;
+  --lamp-pink: #f083b4;
+  --lamp-lime: #b4cf3c;
+  --lamp-brown: #b98d6a;
   --signal: #ff6a1a;
   --clip: #ff5552;
+  --lamp-amber: var(--new);
+  --lamp-green: var(--fix);
+  --lamp-blue: var(--tech);
+  --lamp-violet: var(--sponsored);
   --new-text: var(--new);
   --tech-text: var(--tech);
   --clip-text: var(--clip);
@@ -62,6 +70,10 @@
   --fix: #17824c;
   --tech: #2a6cb5;
   --sponsored: #8a45b8;
+  --lamp-teal: #0d7d84;
+  --lamp-pink: #b8326f;
+  --lamp-lime: #66760a;
+  --lamp-brown: #7b5436;
   --signal: #e4560a;
   --clip: #d92d2a;
   --new-text: #7f5300;
@@ -768,15 +780,6 @@ button.bank-head:hover .hint {
 .pad.fut {
   background: var(--pad-off-fut);
 }
-.pad[data-k="fix"] {
-  --k: var(--fix);
-}
-.pad[data-k="tech"] {
-  --k: var(--tech);
-}
-.pad[data-k="sponsored"] {
-  --k: var(--sponsored);
-}
 .pad[data-k="note"] {
   background: color-mix(in oklab, var(--ink) 22%, var(--pad-off));
 }
@@ -801,15 +804,6 @@ button.bank-head:hover .hint {
 /* Programmed (scheduled) steps: lit rings. */
 .pad[data-pk] {
   --pk: var(--new);
-}
-.pad[data-pk="fix"] {
-  --pk: var(--fix);
-}
-.pad[data-pk="tech"] {
-  --pk: var(--tech);
-}
-.pad[data-pk="sponsored"] {
-  --pk: var(--sponsored);
 }
 .pad[data-pk]::before {
   content: "";
@@ -949,18 +943,6 @@ button.bank-head:hover .hint {
   height: 11px;
   border-radius: 2px;
   background: var(--k);
-}
-.sw.new {
-  --k: var(--new);
-}
-.sw.fix {
-  --k: var(--fix);
-}
-.sw.tech {
-  --k: var(--tech);
-}
-.sw.sponsored {
-  --k: var(--sponsored);
 }
 .sw.plan {
   background: transparent;
@@ -1348,18 +1330,6 @@ h2 {
 .chip.plan i {
   background: transparent;
   box-shadow: inset 0 0 0 2px var(--k);
-}
-.chip.new {
-  --k: var(--new);
-}
-.chip.fix {
-  --k: var(--fix);
-}
-.chip.tech {
-  --k: var(--tech);
-}
-.chip.sponsored {
-  --k: var(--sponsored);
 }
 
 /* ---------- Project ---------- */
@@ -1795,15 +1765,6 @@ h2 {
   background: var(--pad-off);
   box-shadow: inset 0 1px 0 var(--pad-hi), inset 0 -1px 0 var(--pad-lo);
 }
-.stepper.fix {
-  --k: var(--fix);
-}
-.stepper.tech {
-  --k: var(--tech);
-}
-.stepper.sponsored {
-  --k: var(--sponsored);
-}
 .stepper .k {
   display: flex;
   align-items: center;
@@ -1927,6 +1888,156 @@ h2 {
 }
 .form-msg.err {
   color: var(--clip-text);
+}
+
+/* ---------- Settings ---------- */
+
+.settings {
+  display: grid;
+  gap: 40px;
+}
+.settings h2 {
+  margin: 0;
+}
+.settings-form {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.settings-form h2:not(:first-child) {
+  margin-top: 24px;
+}
+.settings .hint {
+  margin: 0;
+  max-width: 72ch;
+  color: var(--ink-2);
+}
+.settings .draft-note {
+  width: 100%;
+  max-width: 720px;
+}
+.types-box {
+  width: 100%;
+  max-width: 720px;
+}
+.types-head,
+.types li {
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr) 88px 64px 84px;
+  align-items: center;
+  gap: 12px;
+}
+.types-head {
+  padding-bottom: 6px;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.types-head span:nth-child(3),
+.types-head span:nth-child(4) {
+  text-align: center;
+}
+.types {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.types li {
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+}
+.types .tick {
+  justify-self: center;
+}
+.colour {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.colour .sw {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 3px;
+}
+.colour .select {
+  flex: 1;
+}
+.settings input[type="text"],
+.settings input[type="number"],
+.settings select {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: var(--ink);
+  background: var(--enclosure);
+  border: 1px solid var(--rule-strong);
+  border-radius: 5px;
+  padding: 6px 8px;
+}
+.settings input[type="text"]:focus,
+.settings input[type="number"]:focus,
+.settings select:focus {
+  outline: 2px solid color-mix(in oklab, var(--ink) 60%, transparent);
+  outline-offset: 0;
+}
+.settings .select select {
+  padding-right: 30px;
+}
+.settings ::placeholder {
+  color: var(--ink-3);
+}
+.settings input[type="number"] {
+  max-width: 120px;
+}
+.row-keys {
+  display: flex;
+  justify-content: flex-start;
+  gap: 4px;
+}
+.row-keys .step-btn {
+  width: 24px;
+  height: 24px;
+}
+.row-keys .up .icon {
+  transform: rotate(180deg);
+}
+.step-btn[disabled] {
+  opacity: 0.35;
+  cursor: default;
+}
+.add-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+}
+.limits {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px 28px;
+  width: 100%;
+}
+.limits .field {
+  align-content: start;
+}
+.setting {
+  display: grid;
+  grid-template-columns: 136px minmax(0, max-content) auto;
+  justify-content: start;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+.setting-name {
+  font-weight: 600;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.setting code {
+  overflow-wrap: anywhere;
+}
+.setting .seg-btn {
+  padding: 0 10px;
 }
 
 /* ---------- Welcome ---------- */

@@ -6,6 +6,7 @@ import { fact, h, icon } from "./dom";
 import { logForm, scheduledSection, shiplogSection } from "./entries";
 import { addDays, lateness, pct, plural, relative, short, weekSpan, weeksText } from "./format";
 import { seoSection } from "./seo";
+import { settingsView } from "./settings";
 import { describeCell, projectPads } from "./sequencer";
 import { isLate, set, state, track } from "./store";
 import type { Snapshot, Track } from "./types";
@@ -136,6 +137,11 @@ function links(snap: Snapshot, t: Track): HTMLElement | null {
 export function renderNewProject(root: HTMLElement) {
   delete root.dataset.site;
   root.replaceChildren(h("header.project-head", null, backButton(closeCardForm), h("div.project-title", null, h("h1", null, "New project"))), h("div.project-body", null, newCardForm()));
+}
+
+export function renderSettings(root: HTMLElement) {
+  delete root.dataset.site;
+  root.replaceChildren(h("header.project-head", null, backButton(closeCardForm), h("div.project-title", null, h("h1", null, "Settings"))), h("div.project-body", null, settingsView()));
 }
 
 export function renderProject(root: HTMLElement, site: string) {

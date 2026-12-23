@@ -1,14 +1,33 @@
 export type Tier = "core" | "growth" | "new" | "maint" | "hold";
-export type Kind = "new" | "fix" | "tech" | "sponsored";
-export const KINDS: Kind[] = ["new", "fix", "tech", "sponsored"];
-export const KIND_LABEL: Record<Kind, string> = {
-  new: "New content",
-  fix: "Fix",
-  tech: "Technical",
-  sponsored: "Sponsored",
-};
+/** The palette's lamps, the only colours a work type can have. */
+export const LAMPS = ["amber", "green", "blue", "violet", "teal", "pink", "lime", "brown"] as const;
 
-export type Counts = Partial<Record<Kind, number>>;
+/** A type of work, as settings.json defines it. */
+export interface WorkType {
+  /** The field with its count in entries. */
+  id: string;
+  name: string;
+  color: (typeof LAMPS)[number];
+  /** Counts as new content for the cadence. */
+  cadence: boolean;
+  hidden: boolean;
+}
+
+export interface Limits {
+  quietWeeks: number;
+  dueSoonDays: number;
+  heavyRatio: number;
+  heavyMinUnits: number;
+  lightRatio: number;
+}
+
+export interface Settings {
+  kinds: WorkType[];
+  limits: Limits;
+}
+
+/** Counts by the id of a work type. */
+export type Counts = Record<string, number | undefined>;
 
 export interface Week {
   monday: string;
@@ -82,7 +101,7 @@ export interface Problem {
   severity: "error" | "warning";
 }
 
-export interface EntryDoc extends Counts {
+export interface EntryDoc {
   site: string;
   date: string;
   note?: string;
@@ -114,7 +133,7 @@ export interface SeoDoc {
 
 export interface HistoryDoc {
   site: string;
-  weeks: Record<string, Counts & { raw?: string }>;
+  weeks: Record<string, Record<string, unknown>>;
 }
 
 export interface SiteDoc {
@@ -137,6 +156,7 @@ export interface Snapshot {
   next: NextItem[];
   scheduled: Scheduled[];
   problems: Problem[];
+  settings: Settings;
   sites: Record<string, SiteDoc>;
   entries: Record<string, EntryDoc>;
   seo: Record<string, SeoDoc>;
@@ -172,9 +192,11 @@ export interface CardValues {
 }
 
 /** What an entry form shows and saves. */
-export interface EntryValues extends Counts {
+export interface EntryValues {
   date: string;
   note: string | null;
+  /** Counts by the id of a work type. */
+  [kind: string]: string | number | null | undefined;
 }
 
 export interface ChangeResult {
@@ -183,10 +205,8 @@ export interface ChangeResult {
   removed: string[];
 }
 
-export interface LogInput extends Counts {
+export interface LogInput extends EntryValues {
   site: string;
-  date: string;
-  note: string | null;
 }
 
 export const TIER_LABEL: Record<Tier, string> = {

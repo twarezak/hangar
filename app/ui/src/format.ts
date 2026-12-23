@@ -1,5 +1,3 @@
-import type { Counts, Kind } from "./types";
-
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -85,24 +83,6 @@ export function plural(n: number, word: string): string {
 /** "week", "4 weeks": reads after "every". */
 export function weeksText(n: number): string {
   return n === 1 ? "week" : `${n} weeks`;
-}
-
-export function total(c: Counts): number {
-  return (c.new ?? 0) + (c.fix ?? 0) + (c.tech ?? 0) + (c.sponsored ?? 0);
-}
-
-/** The kind with the largest count; new content wins ties. */
-export function dominant(c: Counts): Kind | null {
-  let best: Kind | null = null;
-  let max = 0;
-  for (const k of ["new", "fix", "tech", "sponsored"] as Kind[]) {
-    const v = c[k] ?? 0;
-    if (v > max) {
-      max = v;
-      best = k;
-    }
-  }
-  return best;
 }
 
 export function pct(x: number): string {

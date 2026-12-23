@@ -5,7 +5,7 @@ import { addDays, cadence, monday, pct, relative, short, weekSpan } from "./form
 import { describeCell, fitSteps, markFocus, renderSequencer, scrollToNow } from "./sequencer";
 import { currentCol, isLate, set, state, track, visibleTracks } from "./store";
 import type { Cursor, State } from "./store";
-import { KIND_LABEL, KINDS } from "./types";
+import { kinds } from "./kinds";
 import { weekKeys } from "./window";
 
 /** What was pointed at last, by the pointer or the keys, if the filter still shows it. */
@@ -23,10 +23,10 @@ function lcdLines(): [string, string] {
     const w = snap.map.weeks[focus.col];
     const c = t.cells[focus.col];
     lines[0] = `${t.name}  ·  W${w.isoWeek}  ${weekSpan(w.monday)}${w.future ? "  ·  ahead" : w.current ? "  ·  this week" : ""}`;
-    const parts = KINDS.flatMap((k) => {
+    const parts = kinds().flatMap(({ id, name }) => {
       const out: string[] = [];
-      if (c.done[k]) out.push(`${KIND_LABEL[k].toUpperCase()} ${c.done[k]}`);
-      if (c.planned[k]) out.push(`${KIND_LABEL[k].toUpperCase()} ${c.planned[k]} SCHEDULED`);
+      if (c.done[id]) out.push(`${name.toUpperCase()} ${c.done[id]}`);
+      if (c.planned[id]) out.push(`${name.toUpperCase()} ${c.planned[id]} SCHEDULED`);
       return out;
     });
     const notes = c.entries.map((id) => snap.entries[id]?.note).filter(Boolean);

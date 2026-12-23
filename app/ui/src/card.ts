@@ -104,7 +104,7 @@ export function editCardForm(site: string, doc: SiteDoc): HTMLElement {
           const file = await api.editSite(site, seen, f.values());
           dropDraft(key);
           set({ cardForm: null });
-          await saved(`Updated ${file}`, [file]);
+          await saved("Details saved", [file]);
           focusFirst("details");
         });
       },
@@ -145,7 +145,7 @@ export function newCardForm(): HTMLElement {
         void run(async () => {
           const file = await api.createSite(site, f.values());
           dropDraft(key);
-          await saved(`Created ${file}`, [file]);
+          await saved(`${f.values().name} added`, [file]);
           // The browser preview writes nothing, so there is no project to open.
           if (track(site)) openProject(site);
           else closeCardForm();
@@ -153,7 +153,7 @@ export function newCardForm(): HTMLElement {
       },
     },
     draftNote(key, draft, newCardForm),
-    h("div.duo", null, field("Name", f.name), field("Id", id, "The card's file name in sites/. You can't change it here later.")),
+    h("div.duo", null, field("Name", f.name), field("Id", id, "Agents use it to name the project. You can't change it here later.")),
     f.planning,
     ...f.about,
     h("div.form-actions", null, save, h("button.ghost", { type: "button", onclick: () => (dropDraft(key), closeCardForm()) }, "Cancel"), out),

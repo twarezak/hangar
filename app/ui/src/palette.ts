@@ -5,7 +5,7 @@ import { set, state } from "./store";
 import { drawBar } from "./home";
 import { setTheme, theme } from "./theme";
 import type { Theme } from "./theme";
-import { chooseFolder, newProject, openProject } from "./data";
+import { chooseFolder, newProject, openProject, openSettings } from "./data";
 import { TIER_LABEL } from "./types";
 
 interface Item {
@@ -77,6 +77,7 @@ const projectActions = (): Item[] =>
 
 const actions = (): Item[] => [
   { label: "New project", hint: "⌘N", group: "Actions", run: newProject },
+  { label: "Settings", hint: "⌘,", group: "Actions", run: openSettings },
   { label: "Go to Projects", hint: "⌘1", group: "Actions", run: () => set({ view: "projects" }) },
   { label: "Go to Up next", hint: "⌘2", group: "Actions", run: () => set({ view: "next" }) },
   { label: "Go to Schedule", hint: "⌘3", group: "Actions", run: () => set({ view: "schedule" }) },

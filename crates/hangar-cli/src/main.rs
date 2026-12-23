@@ -12,6 +12,7 @@ use clap::{Parser, Subcommand};
 use hangar_core::attention::{self, CadenceStatus};
 use hangar_core::model::{parse_date, Counts};
 use hangar_core::next::{scheduled, whats_next, Reason};
+use hangar_core::settings::Settings;
 use hangar_core::store::{self, relative_file, Collection, Severity};
 use hangar_core::write::{log_entry, to_canonical_string, write_atomic, LogOutcome, LogRequest};
 
@@ -54,6 +55,9 @@ enum Command {
         tech: u32,
         #[arg(long, default_value_t = 0)]
         sponsored: u32,
+        /// Count of any work type, as ID=N. Can be given more than once.
+        #[arg(long = "count", value_name = "ID=N", value_parser = parse_count)]
+        counts: Vec<(String, u32)>,
         #[arg(long)]
         note: Option<String>,
         /// Date of the work, or of the planned publication (YYYY-MM-DD).
@@ -69,6 +73,8 @@ enum Command {
     /// List, change, merge and delete Shiplog entries.
     #[command(subcommand)]
     Entry(entry::EntryCommand),
+    /// Show the work types and limits from settings.json.
+    Settings,
     /// List and update SEO checks and audits.
     #[command(subcommand)]
     Seo(seo::SeoCommand),
@@ -207,19 +213,24 @@ fn main() -> ExitCode {
             fix,
             tech,
             sponsored,
+            counts,
             note,
             date,
             source,
         } => {
+            let mut all: Counts = [
+                ("new", new),
+                ("fix", fix),
+                ("tech", tech),
+                ("sponsored", sponsored),
+            ]
+            .into_iter()
+            .collect();
+            all.add(&counts.iter().map(|(id, n)| (id.as_str(), *n)).collect());
             let req = LogRequest {
                 site,
                 date: date.unwrap_or(today),
-                counts: Counts {
-                    new,
-                    fix,
-                    tech,
-                    sponsored,
-                },
+                counts: all,
                 note,
                 source,
                 now_ms: Local::now().timestamp_millis(),
@@ -241,6 +252,10 @@ fn main() -> ExitCode {
         }
         Command::Project(command) => project::run(&ws, command),
         Command::Entry(command) => entry::run(&ws, command),
+        Command::Settings => {
+            print_settings(&ws.settings);
+            ExitCode::SUCCESS
+        }
         Command::Seo(command) => seo::run(&ws, today, command),
         Command::Snapshot { back, ahead } => {
             let snap = hangar_core::snapshot::snapshot(&ws, today, back, ahead);
@@ -257,6 +272,7 @@ fn main() -> ExitCode {
         }
         Command::Fmt { check } => {
             let mut changed = 0;
+            let mut groups = vec![vec![ws.root.join(hangar_core::settings::FILE)]];
             for collection in Collection::ALL {
                 let Ok(read) = std::fs::read_dir(ws.root.join(collection.dir_name())) else {
                     continue;
@@ -267,6 +283,9 @@ fn main() -> ExitCode {
                     .filter(|p| p.extension().is_some_and(|x| x == "json"))
                     .collect();
                 files.sort();
+                groups.push(files);
+            }
+            for files in groups {
                 for path in files {
                     let Ok(text) = std::fs::read_to_string(&path) else {
                         continue;
@@ -302,17 +321,56 @@ fn main() -> ExitCode {
     }
 }
 
+const SYMBOLS: [(&str, &str); 4] = [
+    ("new", "⭐"),
+    ("fix", "❇️"),
+    ("tech", "🔷"),
+    ("sponsored", "🤑"),
+];
+
+/// The built-in types as symbols, the others as `id×n`.
 pub(crate) fn symbols(c: &Counts) -> String {
-    let mut s = String::new();
-    for (n, sym) in [
-        (c.new, "⭐"),
-        (c.fix, "❇️"),
-        (c.tech, "🔷"),
-        (c.sponsored, "🤑"),
-    ] {
-        for _ in 0..n.min(5) {
-            s.push_str(sym);
+    let mut out: String = SYMBOLS
+        .iter()
+        .map(|(id, sym)| sym.repeat(c.get(id).min(5) as usize))
+        .collect();
+    for (id, n) in c.iter() {
+        if !SYMBOLS.iter().any(|(known, _)| *known == id) {
+            if !out.is_empty() {
+                out.push(' ');
+            }
+            out.push_str(&format!("{id}×{n}"));
         }
     }
-    s
+    out
+}
+
+fn parse_count(text: &str) -> Result<(String, u32), String> {
+    let wrong = || format!("\"{text}\" is not a count like research=1");
+    let (id, n) = text.split_once('=').ok_or_else(wrong)?;
+    Ok((
+        id.trim().to_string(),
+        n.trim().parse().map_err(|_| wrong())?,
+    ))
+}
+
+fn print_settings(s: &Settings) {
+    println!("Work types:");
+    for k in &s.kinds {
+        let mut about = vec![k.color.as_str()];
+        if k.cadence {
+            about.push("counts as new content");
+        }
+        if k.hidden {
+            about.push("hidden");
+        }
+        println!("  {:<12} {} ({})", k.id, k.name, about.join(", "));
+    }
+    let l = &s.limits;
+    println!("Limits:");
+    println!("  quietWeeks    {}", l.quiet_weeks);
+    println!("  dueSoonDays   {}", l.due_soon_days);
+    println!("  heavyRatio    {}", l.heavy_ratio);
+    println!("  heavyMinUnits {}", l.heavy_min_units);
+    println!("  lightRatio    {}", l.light_ratio);
 }

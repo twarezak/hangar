@@ -13,6 +13,7 @@ const SITE: &str = include_str!("../../../schemas/site.schema.json");
 const ENTRY: &str = include_str!("../../../schemas/entry.schema.json");
 const HISTORY: &str = include_str!("../../../schemas/history.schema.json");
 const SEO: &str = include_str!("../../../schemas/seo.schema.json");
+const SETTINGS: &str = include_str!("../../../schemas/settings.schema.json");
 
 fn compile(source: &str) -> Validator {
     let schema: Value = serde_json::from_str(source).expect("bundled schema is valid JSON");
@@ -34,7 +35,17 @@ fn validator(collection: Collection) -> &'static Validator {
 
 /// Human-readable schema violations for one document, empty when valid.
 pub fn validate(collection: Collection, doc: &Value) -> Vec<String> {
-    validator(collection)
+    violations(validator(collection), doc)
+}
+
+/// The same for `settings.json`.
+pub fn validate_settings(doc: &Value) -> Vec<String> {
+    static SETTINGS_V: OnceLock<Validator> = OnceLock::new();
+    violations(SETTINGS_V.get_or_init(|| compile(SETTINGS)), doc)
+}
+
+fn violations(validator: &Validator, doc: &Value) -> Vec<String> {
+    validator
         .iter_errors(doc)
         .map(|e| {
             let path = e.instance_path().to_string();

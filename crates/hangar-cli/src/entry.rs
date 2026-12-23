@@ -8,7 +8,7 @@ use hangar_core::entry::{delete_entry, edit_entry, merge_day, EntryEdit, Merged}
 use hangar_core::store::{relative_file, Collection};
 use hangar_core::Workspace;
 
-use crate::{fail, parse_day, symbols};
+use crate::{fail, parse_count, parse_day, symbols};
 
 #[derive(Subcommand)]
 pub enum EntryCommand {
@@ -29,6 +29,9 @@ pub enum EntryCommand {
         tech: Option<u32>,
         #[arg(long)]
         sponsored: Option<u32>,
+        /// Count of any work type, as ID=N. Can be given more than once.
+        #[arg(long = "count", value_name = "ID=N", value_parser = parse_count)]
+        counts: Vec<(String, u32)>,
         /// Replaces the whole note. An empty text removes it.
         #[arg(long)]
         note: Option<String>,
@@ -62,15 +65,23 @@ pub fn run(ws: &Workspace, command: EntryCommand) -> ExitCode {
             fix,
             tech,
             sponsored,
+            counts,
             note,
             merge,
         } => {
+            let named = [
+                ("new", new),
+                ("fix", fix),
+                ("tech", tech),
+                ("sponsored", sponsored),
+            ];
             let edit = EntryEdit {
                 date,
-                new,
-                fix,
-                tech,
-                sponsored,
+                counts: named
+                    .into_iter()
+                    .filter_map(|(id, n)| Some((id.to_string(), n?)))
+                    .chain(counts)
+                    .collect(),
                 note,
             };
             edit_entry(ws, &id, &edit, None, merge)

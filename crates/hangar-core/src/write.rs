@@ -113,6 +113,9 @@ pub enum WriteError {
     },
     NoSuchEntry(String),
     ChangedOnDisk(String),
+    UnknownKind(String),
+    /// Why `settings.json` was not written.
+    Settings(String),
     /// Another entry already covers that day.
     DayTaken {
         site: String,
@@ -163,10 +166,15 @@ impl fmt::Display for WriteError {
                 f,
                 "a newer audit is already recorded ({last}); {date} would replace it"
             ),
-            WriteError::NoSuchEntry(file) => write!(f, "no entry {file}"),
-            WriteError::ChangedOnDisk(file) => write!(
+            WriteError::UnknownKind(id) => write!(
                 f,
-                "{file} changed on disk since you opened it; press Esc and open the form again, your changes are kept"
+                "no work type \"{id}\"; the types are listed by `hangar settings`"
+            ),
+            WriteError::Settings(why) => write!(f, "settings not saved: {why}"),
+            WriteError::NoSuchEntry(file) => write!(f, "no entry {file}"),
+            WriteError::ChangedOnDisk(_) => write!(
+                f,
+                "this was changed elsewhere since you opened it; press Esc and open the form again, your changes are kept"
             ),
             WriteError::DayTaken { site, date, file } => write!(
                 f,
@@ -223,6 +231,9 @@ pub fn log_entry(ws: &Workspace, req: &LogRequest) -> Result<LogOutcome, WriteEr
     if !ws.sites.contains_key(&req.site) {
         return Err(WriteError::UnknownProject(req.site.clone()));
     }
+    if let Some((id, _)) = req.counts.iter().find(|(id, _)| !ws.settings.knows(id)) {
+        return Err(WriteError::UnknownKind(id.to_string()));
+    }
     let note = req.note.as_deref().map(str::trim).filter(|n| !n.is_empty());
     if req.counts.is_empty() && note.is_none() {
         return Err(WriteError::NothingToLog);
@@ -255,17 +266,9 @@ pub fn log_entry(ws: &Workspace, req: &LogRequest) -> Result<LogOutcome, WriteEr
         }
     };
 
-    for (key, add) in [
-        ("new", req.counts.new),
-        ("fix", req.counts.fix),
-        ("tech", req.counts.tech),
-        ("sponsored", req.counts.sponsored),
-    ] {
+    for (key, add) in req.counts.iter() {
         let current = doc.get(key).and_then(Value::as_u64).unwrap_or(0);
-        let total = current + u64::from(add);
-        if total > 0 {
-            doc.insert(key.into(), Value::from(total));
-        }
+        doc.insert(key.into(), Value::from(current + u64::from(add)));
     }
     if let Some(note) = note {
         let merged = match doc.get("note").and_then(Value::as_str).map(str::trim) {
@@ -397,10 +400,7 @@ mod tests {
             &ws,
             &req(
                 "Nowy artykuł o żółwiach",
-                Counts {
-                    new: 1,
-                    ..Counts::default()
-                },
+                [("new", 1)].into_iter().collect(),
             ),
         )
         .unwrap();
@@ -436,11 +436,7 @@ mod tests {
             &ws,
             &req(
                 "Fixed titles",
-                Counts {
-                    new: 1,
-                    fix: 2,
-                    ..Counts::default()
-                },
+                [("new", 1), ("fix", 2)].into_iter().collect(),
             ),
         )
         .unwrap();

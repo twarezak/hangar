@@ -1,19 +1,19 @@
 // Back and forward between the places the user has been, as in a browser.
 import { api } from "./api";
-import { closeCardForm, closeProject, newProject, openProject } from "./data";
+import { closeCardForm, closeProject, newProject, openProject, openSettings } from "./data";
 import { focusLost, focusView } from "./dom";
-import { set, state, subscribe, track } from "./store";
+import { covering, set, state, subscribe, track } from "./store";
 import type { View } from "./store";
 
 interface Place {
   view: View;
   project: string | null;
-  /** The form for a new project covers the view. */
-  adding: boolean;
+  /** The new project form or the settings cover the view. */
+  cover: "new" | "settings" | null;
 }
 
-const here = (): Place => ({ view: state.view, project: state.project, adding: state.cardForm === "new" });
-const same = (a: Place | undefined, b: Place) => a !== undefined && a.view === b.view && a.project === b.project && a.adding === b.adding;
+const here = (): Place => ({ view: state.view, project: state.project, cover: covering() });
+const same = (a: Place | undefined, b: Place) => a !== undefined && a.view === b.view && a.project === b.project && a.cover === b.cover;
 
 let places: Place[] = [here()];
 let at = 0;
@@ -43,9 +43,10 @@ export function step(by: -1 | 1) {
   try {
     // Closing first puts the list back where it was scrolled.
     if (state.project && to.project === null) closeProject();
-    else if (state.cardForm === "new" && !to.adding) closeCardForm();
+    else if (covering() && covering() !== to.cover) closeCardForm();
     if (state.view !== to.view) set({ view: to.view });
-    if (to.adding) newProject();
+    if (to.cover === "new") newProject();
+    else if (to.cover === "settings") openSettings();
     else if (to.project && to.project !== state.project) openProject(to.project);
   } finally {
     stepping = false;

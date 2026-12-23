@@ -3,20 +3,20 @@
 import { api } from "./api";
 import { draftNote, dropDraft, keepDraft, restore } from "./drafts";
 import { focusFirst, h, icon } from "./dom";
-import { addDays, short, total, weekSpan } from "./format";
+import { addDays, short, weekSpan } from "./format";
 import { saved } from "./data";
 import { prose } from "./prose";
 import { set, state } from "./store";
-import type { ChangeResult, Counts, EntryDoc, EntryValues, Kind, Snapshot, Track } from "./types";
-import { KIND_LABEL, KINDS } from "./types";
+import type { ChangeResult, Counts, EntryDoc, EntryValues, Snapshot, Track, WorkType } from "./types";
+import { counted, countsOf, kinds, lamp, offered, total } from "./kinds";
 
 /** Count chips: a drawn square in the kind's colour plus the number. */
 export function chips(c: Counts, planned = false): HTMLElement {
   return h(
     "span.chips",
     null,
-    ...KINDS.filter((k) => (c[k] ?? 0) > 0).map((k) =>
-      h(`span.chip.${k}`, { class: planned ? "plan" : "", title: KIND_LABEL[k] }, h("i", { "aria-hidden": "true" }), String(c[k]), h("span.sr", null, ` ${KIND_LABEL[k]}`)),
+    ...counted(c).map(({ kind, n }) =>
+      h("span.chip", { class: planned ? "plan" : "", style: lamp(kind), title: kind.name }, h("i", { "aria-hidden": "true" }), String(n), h("span.sr", null, ` ${kind.name}`)),
     ),
   );
 }
@@ -36,7 +36,7 @@ export function toLine(id: string, e: EntryDoc, today: string): LogLine {
   return {
     id,
     date: e.date,
-    counts: { new: e.new, fix: e.fix, tech: e.tech, sponsored: e.sponsored },
+    counts: countsOf(e),
     note: e.note ?? "",
     source: e.source ?? "",
     planned: e.date > today,
@@ -54,7 +54,7 @@ export function lines(snap: Snapshot, t: Track): LogLine[] {
     out.push({
       id: `history-${monday}`,
       date: monday,
-      counts: { new: w.new, fix: w.fix, tech: w.tech, sponsored: w.sponsored },
+      counts: countsOf(w),
       note: `Week of ${weekSpan(monday)}`,
       source: "imported history",
       planned: false,
@@ -67,10 +67,13 @@ export function lines(snap: Snapshot, t: Track): LogLine[] {
 
 // ---------- Forms ----------
 
+/** Every type with a number, so that forms compare like with like. */
+const withZeros = (c: Counts): Record<string, number> => Object.fromEntries(kinds().map((k) => [k.id, c[k.id] ?? 0]));
+
 /** Steppers, date and note, shared by the forms that add and edit entries. */
 function fields(start: EntryValues) {
-  const counts: Record<Kind, number> = { new: start.new ?? 0, fix: start.fix ?? 0, tech: start.tech ?? 0, sponsored: start.sponsored ?? 0 };
-  const stepper = (k: Kind) => {
+  const counts = withZeros(countsOf(start));
+  const stepper = ({ id: k, name, color }: WorkType) => {
     const max = Math.max(20, counts[k]);
     const val = h("span.val", { "aria-live": "polite" });
     const show = () => {
@@ -84,12 +87,12 @@ function fields(start: EntryValues) {
       wrap.dispatchEvent(new Event("input", { bubbles: true }));
     };
     const wrap = h(
-      `div.stepper.${k}`,
-      { role: "group", "aria-label": KIND_LABEL[k] },
-      h("span.k", null, h("i", { "aria-hidden": "true" }), KIND_LABEL[k]),
-      h("button.step-btn", { type: "button", "aria-label": `One less ${KIND_LABEL[k].toLowerCase()}`, onclick: () => change(-1) }, icon("minus")),
+      "div.stepper",
+      { role: "group", "aria-label": name, "data-kind": k, style: lamp({ color }) },
+      h("span.k", null, h("i", { "aria-hidden": "true" }), name),
+      h("button.step-btn", { type: "button", "aria-label": `One less ${name.toLowerCase()}`, onclick: () => change(-1) }, icon("minus")),
       val,
-      h("button.step-btn", { type: "button", "aria-label": `One more ${KIND_LABEL[k].toLowerCase()}`, onclick: () => change(1) }, icon("plus")),
+      h("button.step-btn", { type: "button", "aria-label": `One more ${name.toLowerCase()}`, onclick: () => change(1) }, icon("plus")),
     );
     show();
     return wrap;
@@ -104,7 +107,7 @@ function fields(start: EntryValues) {
     dateHint,
     values: (): EntryValues => ({ date: date.value, note: note.value.trim() || null, ...counts }),
     body: [
-      h("div.steppers", null, KINDS.map(stepper)),
+      h("div.steppers", null, offered(counts).map(stepper)),
       h("label.field", null, h("span", null, "Date"), date, dateHint),
       h("label.field", null, h("span", null, "Note"), note),
     ],
@@ -128,7 +131,7 @@ export function runner(button: HTMLButtonElement, out: HTMLElement) {
   };
 }
 
-const isEmpty = (v: EntryValues) => total(v) === 0 && !v.note;
+const isEmpty = (v: EntryValues) => total(countsOf(v)) === 0 && !v.note;
 const EMPTY = "Add at least one count or a note.";
 
 const draftOfLog = (site: string) => `log|${site}`;
@@ -144,7 +147,7 @@ export function closeLogForm() {
 
 export function logForm(t: Track, today: string): HTMLElement {
   const key = draftOfLog(t.id);
-  const start: EntryValues = { date: today, note: null, new: 0, fix: 0, tech: 0, sponsored: 0 };
+  const start: EntryValues = { date: today, note: null, ...withZeros({}) };
   // Nothing on disk to clash with: a new day only moves the default date.
   const draft = { ...restore(key, start), conflict: false };
   const f = fields(draft.values);
@@ -162,7 +165,7 @@ export function logForm(t: Track, today: string): HTMLElement {
           const res = await api.log({ site: t.id, ...v });
           dropDraft(key);
           set({ logFor: null });
-          await saved(`${res.created ? "Created" : "Updated"} ${res.file}`, [res.file]);
+          await saved(v.date > today ? `Scheduled for ${short(v.date)}: ${t.name}` : res.created ? `Work logged for ${t.name}` : `Added to the entry of ${short(v.date)} for ${t.name}`, [res.file]);
           focusLog(t.id);
         });
       },
@@ -188,7 +191,7 @@ export function closeEntryForm() {
 }
 
 function changed(res: ChangeResult): Promise<void> {
-  const toast = res.removed.length ? `Merged ${res.removed.length + 1} entries into ${res.file}` : `Updated ${res.file}`;
+  const toast = res.removed.length ? `Merged ${res.removed.length + 1} entries into one` : "Entry saved";
   return saved(toast, [res.file, ...res.removed]);
 }
 
@@ -198,8 +201,7 @@ export function editForm(l: LogLine): HTMLElement {
   const seen: EntryValues = { date: l.date, note: l.note || null, ...l.counts };
   const key = focusKey(l.id);
   // As the form gives them back, so that only real changes count as a draft.
-  const { new: n = 0, fix = 0, tech = 0, sponsored = 0 } = l.counts;
-  const start: EntryValues = { date: l.date, note: l.note.trim() || null, new: n, fix, tech, sponsored };
+  const start: EntryValues = { date: l.date, note: l.note.trim() || null, ...withZeros(l.counts) };
   const draft = restore(key, start);
   const f = fields(draft.values);
   const hint = f.dateHint.textContent;
@@ -234,7 +236,7 @@ export function editForm(l: LogLine): HTMLElement {
         dropDraft(key);
         const near = neighbours(del);
         set({ editing: null });
-        await saved(`Deleted ${file}`, [file]);
+        await saved(`Entry of ${short(l.date)} deleted`, [file]);
         focusFirst(...near, "shiplog");
       }),
     );
@@ -332,7 +334,7 @@ export function shiplogSection(snap: Snapshot, t: Track): HTMLElement {
     h("h2#log-h", { tabindex: "-1", "data-focus": "shiplog" }, "Shiplog", h("span.count", null, String(past.length))),
     past.length
       ? h("ol.entries", null, rowsOf(t, past, pickedWeek(snap)))
-      : h("p.quiet", null, "No work logged yet. Use “Log work”, or run hangar log in a terminal."),
+      : h("p.quiet", null, "No work logged yet. Use “Log work”, or let an agent log it."),
   );
 }
 
