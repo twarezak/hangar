@@ -4,10 +4,11 @@ import { newProject, openProject } from "./data";
 import { h, icon } from "./dom";
 import { lines } from "./entries";
 import type { LogLine } from "./entries";
-import { addDays, daysBetween, dominant, monday, relative, short, weekSpan, weeksText } from "./format";
+import { addDays, daysBetween, monday, relative, short, weekSpan, weeksText } from "./format";
+import { dominant, inWords, lamp } from "./kinds";
 import { set, state, visibleTracks } from "./store";
 import type { Snapshot, Tier, Track } from "./types";
-import { KIND_LABEL, KINDS, TIER_LABEL } from "./types";
+import { TIER_LABEL } from "./types";
 
 type Size = "large" | "medium" | "small";
 
@@ -17,7 +18,7 @@ const TIERS = Object.keys(SIZE) as Tier[];
 /** What was done: the note, or the counts when nobody wrote one down. */
 function text(l: LogLine): string {
   const said = [l.extra, l.history ? null : l.note].filter(Boolean).join(". ");
-  return said || KINDS.flatMap((k) => (l.counts[k] ? [`${l.counts[k]} ${KIND_LABEL[k].toLowerCase()}`] : [])).join(", ");
+  return said || inWords(l.counts).join(", ");
 }
 
 /** Imported history knows only the week, so its work counts from the week's last day. */
@@ -33,17 +34,17 @@ function ago(l: LogLine, today: string): string {
 /** "Fix, 17 Dec: what was done", or "Scheduled fix, 22 Dec: …". */
 function sentence(l: LogLine): string {
   const kind = dominant(l.counts);
-  const label = kind ? KIND_LABEL[kind] : "Note";
+  const label = kind?.name ?? "Note";
   const what = l.planned ? `Scheduled ${label.toLowerCase()}` : label;
   const when = l.history ? `week of ${weekSpan(l.date)}` : short(l.date);
   return `${what}, ${when}${text(l) ? `: ${text(l)}` : ""}`;
 }
 
 /** Weeks without any work after which a project with no cadence counts as quiet. */
-const QUIET_WEEKS = 8;
+const quietWeeks = () => state.snap?.settings.limits.quietWeeks ?? 8;
 
 /** Quiet: nothing at all was done for longer than the project's cadence. */
-const isQuiet = (t: Track, last: LogLine | undefined, today: string) => t.status !== "paused" && last !== undefined && daysBetween(doneOn(last), today) > (t.cadence || QUIET_WEEKS) * 7;
+const isQuiet = (t: Track, last: LogLine | undefined, today: string) => t.status !== "paused" && last !== undefined && daysBetween(doneOn(last), today) > (t.cadence || quietWeeks()) * 7;
 
 function tile(t: Track, snap: Snapshot): HTMLElement {
   const today = snap.map.today;
@@ -54,13 +55,13 @@ function tile(t: Track, snap: Snapshot): HTMLElement {
   const size = SIZE[t.tier];
   const quiet = isQuiet(t, last, today);
 
-  const swatch = kind ? h(`i.sw.${kind}`, { "aria-hidden": "true" }) : null;
+  const swatch = kind ? h("i.sw", { "aria-hidden": "true", style: lamp(kind) }) : null;
   const when = h("span.when", null, last ? ago(last, today) : "No work yet");
-  const plan = h("span.plan", null, next ? [h("i.sw.plan", { class: dominant(next.counts) ?? "", "aria-hidden": "true" }), `${short(next.date)}`] : "Nothing scheduled");
+  const plan = h("span.plan", null, next ? [h("i.sw.plan", { "aria-hidden": "true", style: lamp(dominant(next.counts)) }), `${short(next.date)}`] : "Nothing scheduled");
   // Small tiles leave these out, so every tile says them in full on hover and to a screen reader.
   const about = [
     last ? sentence(last) : "No work logged yet",
-    quiet ? (t.cadence ? `Quiet for longer than its cadence, every ${weeksText(t.cadence)}` : `Quiet for more than ${QUIET_WEEKS} weeks`) : null,
+    quiet ? (t.cadence ? `Quiet for longer than its cadence, every ${weeksText(t.cadence)}` : `Quiet for more than ${quietWeeks()} weeks`) : null,
     next ? sentence(next) : "Nothing scheduled",
   ]
     .filter(Boolean)
@@ -103,7 +104,7 @@ export function renderProjects(root: HTMLElement) {
         "section.lead",
         null,
         h("div.lead-top", null, h("h1", null, "No projects yet"), h("button.primary", { type: "button", onclick: newProject }, "New project")),
-        h("p.reason", null, h("span", null, "Add your first project here, or put a card in sites/ and it appears by itself.")),
+        h("p.reason", null, h("span", null, "Add your first project here, or let an agent add it.")),
       )
     : filter && !shown.length
       ? h("p.none", null, `No project matches “${filter}”.`)

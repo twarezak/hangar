@@ -58,7 +58,7 @@ function moveForm(site: string, c: CheckRef, today: string): HTMLElement {
           const file = await api.seoCheck(site, c, { action: "move", to: date.value });
           dropDraft(key);
           set({ seoForm: null });
-          await saved(`Updated ${file}`, [file]);
+          await saved(`Check moved to ${short(date.value)}`, [file]);
           focusFirst(focusKey("move", site, { ...c, date: date.value }), `proj|${site}`);
         } catch (err) {
           fail(err);
@@ -100,7 +100,7 @@ function auditForm(site: string, seo: SeoDoc | undefined, today: string): HTMLEl
           const file = await api.seoAudit(site, date.value, next.value, doc.value.trim() || null);
           dropDraft(key);
           set({ seoForm: null });
-          await saved(`Updated ${file}`, [file]);
+          await saved("Audit recorded", [file]);
           focusFirst(auditKey(site), `proj|${site}`);
         } catch (err) {
           fail(err);
@@ -143,7 +143,7 @@ function checkRow(site: string, c: CheckRef & { done?: boolean }, today: string,
         const ticks = [...document.querySelectorAll<HTMLElement>(".tick input")];
         const following = ticks[ticks.indexOf(tick) + 1]?.dataset.focus;
         const file = await api.seoCheck(site, c, { action: c.done ? "reopen" : "done" });
-        await saved(`Updated ${file}`, [file]);
+        await saved(c.done ? "Check reopened" : "Check done", [file]);
         if (document.activeElement === document.body && following) focusIn(document, following);
       } catch (err) {
         tick.checked = c.done === true;

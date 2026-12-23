@@ -83,7 +83,7 @@ const nameButton = (site: string, name: string, cls = "") =>
 const logButton = (site: string, cls: string) =>
   h("button", { type: "button", class: cls, "aria-expanded": String(state.logFor === site), "data-focus": `log|${site}`, onclick: () => set({ logFor: state.logFor === site ? null : site }) }, "Log work");
 
-const meta = (t: Track | undefined, tier: Tier) => [TIER_LABEL[tier], t && t.kind !== "site" ? t.kind : null, t && state.changes.has(t.id) ? "changed on disk" : null].filter(Boolean).join(", ");
+const meta = (t: Track | undefined, tier: Tier) => [TIER_LABEL[tier], t && t.kind !== "site" ? t.kind : null, t && state.changes.has(t.id) ? "just changed" : null].filter(Boolean).join(", ");
 
 function lead(g: Group, snap: Snapshot): HTMLElement {
   const t = track(g.site);
@@ -148,7 +148,7 @@ function calm(snap: Snapshot): HTMLElement {
       "section.lead",
       null,
       h("div.lead-top", null, h("h1", null, "No projects yet"), h("button.primary", { type: "button", onclick: newProject }, "New project")),
-      h("p.reason", null, h("span", null, "Add your first project here, or put a card in sites/ and it appears by itself.")),
+      h("p.reason", null, h("span", null, "Add your first project here, or let an agent add it.")),
     );
   }
   const soonest = snap.map.tracks.filter((t) => t.due && t.tier !== "hold" && daysBetween(snap.map.today, t.due) >= 0).sort((a, b) => (a.due! < b.due! ? -1 : 1))[0];

@@ -1,6 +1,7 @@
 //! Changes to existing Shiplog entries: edit, move to another day, merge and
 //! delete. Creating entries is `write::log_entry`.
 
+use std::collections::BTreeMap;
 use std::fs;
 
 use chrono::NaiveDate;
@@ -18,10 +19,8 @@ type Doc = Map<String, Value>;
 #[derive(Debug, Clone, Default)]
 pub struct EntryEdit {
     pub date: Option<NaiveDate>,
-    pub new: Option<u32>,
-    pub fix: Option<u32>,
-    pub tech: Option<u32>,
-    pub sponsored: Option<u32>,
+    /// New counts by work type; 0 removes one.
+    pub counts: BTreeMap<String, u32>,
     pub note: Option<String>,
 }
 
@@ -54,20 +53,14 @@ pub fn edit_entry(
 ) -> Result<Merged, WriteError> {
     let entry = find(ws, id, seen)?;
     let mut doc = open(ws, id)?;
-    for (key, value) in [
-        ("new", edit.new),
-        ("fix", edit.fix),
-        ("tech", edit.tech),
-        ("sponsored", edit.sponsored),
-    ] {
-        match value {
-            Some(0) => {
-                doc.remove(key);
-            }
-            Some(n) => {
-                doc.insert(key.into(), Value::from(n));
-            }
-            None => {}
+    for (key, n) in &edit.counts {
+        if !ws.settings.knows(key) {
+            return Err(WriteError::UnknownKind(key.clone()));
+        }
+        if *n == 0 {
+            doc.remove(key);
+        } else {
+            doc.insert(key.clone(), Value::from(*n));
         }
     }
     match edit.note.as_deref().map(str::trim) {
@@ -79,7 +72,7 @@ pub fn edit_entry(
         }
         None => {}
     }
-    if is_empty(&doc) {
+    if is_empty(ws, &doc) {
         return Err(WriteError::NothingToLog);
     }
 
@@ -164,11 +157,9 @@ fn on_day(ws: &Workspace, site: &str, date: &str) -> Vec<String> {
         .collect()
 }
 
-fn is_empty(doc: &Doc) -> bool {
+fn is_empty(ws: &Workspace, doc: &Doc) -> bool {
     let count = |key: &str| doc.get(key).and_then(Value::as_u64).unwrap_or(0);
-    ["new", "fix", "tech", "sponsored"]
-        .iter()
-        .all(|k| count(k) == 0)
+    ws.settings.kinds.iter().all(|k| count(&k.id) == 0)
         && doc
             .get("note")
             .and_then(Value::as_str)
@@ -193,7 +184,7 @@ fn combine(ws: &Workspace, mut docs: Vec<(String, Doc)>) -> Result<Merged, Write
     let mut removed = Vec::new();
     for (id, other) in docs {
         for (key, value) in other {
-            merge_field(&mut doc, &key, value).map_err(|field| WriteError::CannotMerge {
+            merge_field(ws, &mut doc, &key, value).map_err(|field| WriteError::CannotMerge {
                 files: [&kept, &id].map(|i| relative_file(Collection::Entries, i)),
                 field,
             })?;
@@ -210,7 +201,7 @@ fn combine(ws: &Workspace, mut docs: Vec<(String, Doc)>) -> Result<Merged, Write
 
 /// Adds one field of another entry. Fails with the field name when both have
 /// a different value and neither can be dropped.
-fn merge_field(doc: &mut Doc, key: &str, value: Value) -> Result<(), String> {
+fn merge_field(ws: &Workspace, doc: &mut Doc, key: &str, value: Value) -> Result<(), String> {
     let Some(mine) = doc.get_mut(key) else {
         doc.insert(key.into(), value);
         return Ok(());
@@ -218,7 +209,7 @@ fn merge_field(doc: &mut Doc, key: &str, value: Value) -> Result<(), String> {
     match (key, &mut *mine, value) {
         // Who logged it and when: the kept entry's own.
         ("source" | "createdAt", _, _) => {}
-        ("new" | "fix" | "tech" | "sponsored", mine, value) => {
+        (key, mine, value) if ws.settings.knows(key) => {
             let sum = mine.as_u64().unwrap_or(0) + value.as_u64().unwrap_or(0);
             *mine = Value::from(sum);
         }
@@ -284,8 +275,7 @@ mod tests {
     fn edit_changes_only_given_fields() {
         let (tmp, ws) = ws();
         let edit = EntryEdit {
-            tech: Some(0),
-            fix: Some(3),
+            counts: BTreeMap::from([("tech".into(), 0), ("fix".into(), 3)]),
             date: day("2026-12-12"),
             ..EntryEdit::default()
         };
@@ -355,7 +345,7 @@ mod tests {
         let (tmp, ws) = ws();
         let id = "c-20261220-example.com-log";
         let empty = EntryEdit {
-            fix: Some(0),
+            counts: BTreeMap::from([("fix".into(), 0)]),
             ..EntryEdit::default()
         };
         assert!(matches!(
@@ -371,7 +361,7 @@ mod tests {
             delete_entry(&ws, id, Some(&seen)),
             Err(WriteError::ChangedOnDisk(_))
         ));
-        seen.counts.fix = 1;
+        seen.counts.set("fix", 1);
         delete_entry(&ws, id, Some(&seen)).unwrap();
         assert_eq!(load(tmp.path()).unwrap().entries.len(), 2);
     }

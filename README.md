@@ -51,7 +51,7 @@ npm run tauri dev      # run
 npm run tauri build    # build Hangar.app
 ```
 
-On first start, choose your data folder. The theme follows your system; the sun or moon button switches it, and ⌘K has "Theme: same as system". Keyboard: ⌘1 to ⌘4 switch views, ⌘K jumps anywhere and searches notes, ⌘F filters, ⌘N adds a project, Esc closes what is open. ⌘[ and ⌘], or the side buttons of a mouse, go back and forward. In Projects, the arrow keys move between projects, Enter opens one and L logs work. In Up next, the up and down arrows move between projects, Enter opens one and L logs work. In the map, the arrow keys move across weeks and projects.
+On first start, choose your data folder. The theme follows your system; the settings (⌘,) and ⌘K change it. The settings also hold the work types with their names and colours, the limits for judging a project, and the view the app opens on. Keyboard: ⌘1 to ⌘4 switch views, ⌘K jumps anywhere and searches notes, ⌘F filters, ⌘N adds a project, Esc closes what is open. ⌘[ and ⌘], or the side buttons of a mouse, go back and forward. In Projects, the arrow keys move between projects, Enter opens one and L logs work. In Up next, the up and down arrows move between projects, Enter opens one and L logs work. In the map, the arrow keys move across weeks and projects.
 
 ## Development
 

@@ -41,7 +41,7 @@ The UI is plain TypeScript and CSS built with Vite (`app/ui`), with no framework
 - Cadence: the last new content (from entries and imported history) plus the project's cadence gives a due date. Late means past due with nothing new scheduled within a week. New content scheduled in time counts as on track.
 - Share of work: all counts (new, fix, tech, sponsored) from the last 8 weeks, per project, as a share of the total, compared with the tier's weight (core 4, growth 3, new 2, maint 1, hold 0). Heavy: at least twice the expected share and at least 3 units. Light: a core or growth project at a quarter of its expected share or less.
 
-The thresholds are constants in `crates/hangar-core/src/attention.rs` and can be tuned.
+The thresholds started as constants and are now `limits` in `settings.json`, see "Settings are part of the data" below.
 
 **Consequences.** Counts are a rough measure of effort: one big article and one typo fix both count as one. That is good enough to spot a project that gets far more or far less than the others.
 
@@ -124,3 +124,11 @@ The thresholds are constants in `crates/hangar-core/src/attention.rs` and can be
 **Decision.** The UI keeps a list of visited places: a view, a project, or the new project form. The side buttons, ⌘[ and ⌘] move along it. On macOS the buttons are read from the app's own events in `platform/mouse.rs`, because the web view is not certain to pass them on. Elsewhere the web view's mouse events are used.
 
 **Consequences.** ⌘[ now steps back through views too. The list is not kept between runs.
+
+## 2026-12-23: Settings are part of the data
+
+**Context.** The four work types and the limits for judging a project were fixed in the code.
+
+**Decision.** They are in `settings.json` in the data folder, so the app, the CLI and agents follow the same ones. A type of one's own is one more count field in an entry, next to `new` and `fix`, so existing files stay as they are and need no migration. Each type says whether it counts as new content. The built-in types cannot be removed, and neither can a type that entries use; both can be hidden. Colours come from a fixed palette that works in both themes. The theme, the start view and the choice of folder belong to a computer and stay out of the data.
+
+**Consequences.** Other tools that read the entries have to learn new types themselves. An older Hangar ignores them and keeps them in the files.

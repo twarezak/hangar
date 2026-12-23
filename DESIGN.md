@@ -192,7 +192,7 @@ Motion is a step hit. When data changes on disk, the new pads flash and settle t
 - One signal orange, used only for "now" and for the one project to go back to next.
 - Reading views use sentence case at 14px. Silkscreen capitals stay on the wordmark and the map's printed labels.
 - Rules are one pixel, drawn in translucent ink.
-- Dark and light are two finishes of the same device, following the system unless one is chosen with the sun or moon button or in ⌘K.
+- Dark and light are two finishes of the same device, following the system unless one is chosen in the settings or in ⌘K.
 
 ## Colors
 
@@ -206,6 +206,7 @@ A two-finish hardware palette: neutral enclosure greys, four category lamps, one
 - **Lamp Green** (`fix`): fixes to existing content, plus the small "watching" dot in the folder indicator.
 - **Lamp Blue** (`tech`): technical work and SEO reasons.
 - **Lamp Violet** (`sponsored`): sponsored work.
+- **Other lamps** (`lamp-teal`, `lamp-pink`, `lamp-lime`, `lamp-brown`): for work types the user adds. Any type can take any of the eight lamps, and the uses above are the defaults. Orange and red are not offered, because they mean "now" and trouble.
 
 ### Tertiary
 - **Clip Red** (`clip`): the meter's clip segments, the "Taking more than its share" reason, error states in the problems strip.
@@ -325,13 +326,17 @@ Tactile keys rather than flat links.
 ### Unsaved changes
 - **Draft note:** a form that closes without saving keeps its values. When it opens again, a 13px `ink-2` line at the top says "Your unsaved changes are back." with a "Start over" text button at the right end. If the same field changed on disk, the line says so instead.
 
+### Settings
+- **Page:** covers the view like the new project form, on ⌘, or the sliders button. First what is saved with the data, with its own Save button, then "This computer", which applies at once.
+- **Work types:** one row each: a swatch with a colour select, the name, two checkboxes, and keys to move and remove. A key that cannot be used is at 35% opacity and says why on hover.
+
 ### SEO checks
 - **Row:** a native 16px checkbox in a 24px hit area (accent `key`), the date, then the text. Due dates are `ink` at 650 weight.
 - **Date:** a button with a `rule-strong` underline that opens the move form in place of the row.
 - **Done today:** the row stays, struck through in `ink-3`, so a wrong tick can be taken back. In Up next it moves to "SEO checks done today" at the end.
 
 ### Navigation
-- **Transport bar:** wordmark, view keys, search, a ⌘K key cap, the folder indicator (green live dot, folder icon, folder name) and git state. The dot is a hollow `ink-2` ring while the folder is not watched. On macOS the bar leaves 88px for the window controls and doubles as the drag region.
+- **Transport bar:** wordmark, view keys, search, a ⌘K key cap, the settings button, the folder indicator (green live dot, folder icon, folder name) and git state. The dot is a hollow `ink-2` ring while the folder is not watched. On macOS the bar leaves 88px for the window controls and doubles as the drag region.
 - **View keys:** 32px unlit pads with a count. The current view uses the key pair.
 - **Map tools:** the LCD (up to 720px), the week keys and the "Weeks" range keys (13 / 26 / 52), above the map only.
 - **Week keys:** Earlier, Today and Later as segment keys, also under a project's week strip. A step is 13 weeks. Later carries the count of entries scheduled after the last week shown, and a key that leads nowhere is at half opacity. In windows up to 1040px wide the map shows only the arrows.
@@ -358,7 +363,7 @@ Ten 5px by 10px segments with 2px gaps: `ink-2` in the low band, `new` in the ex
 
 ### Do:
 - **Do** keep step cells fixed at 19px and pads at 15px; scroll the grid rather than stretching cells.
-- **Do** encode the kind of work only through the four lamps (`new`, `fix`, `tech`, `sponsored`), as fills for done work and rings for planned work.
+- **Do** encode the kind of work only through the lamps, as fills for done work and rings for planned work.
 - **Do** reserve signal orange for the playhead, the current week number and the single "next" project.
 - **Do** use the `-text` variants whenever a lamp or clip colour is set as text.
 - **Do** draw icons in the house set: 16px grid, single 1.5px round-capped stroke, `currentColor`, shown at 14px.

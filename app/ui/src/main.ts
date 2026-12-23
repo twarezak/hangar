@@ -2,7 +2,7 @@ import "@fontsource-variable/archivo/wdth.css";
 import "./styles.css";
 
 import { api } from "./api";
-import { closeCardForm, closeProject, newProject, refresh } from "./data";
+import { closeCardForm, closeProject, newProject, openSettings, refresh } from "./data";
 import { focusView, h, keepFocus } from "./dom";
 import { closeEntryForm, closeLogForm } from "./entries";
 import { drawBar, focusFilter, renderHome, viewByNumber } from "./home";
@@ -69,6 +69,9 @@ document.addEventListener("keydown", (e) => {
   } else if (command(e) && !e.shiftKey && e.key.toLowerCase() === "n") {
     e.preventDefault();
     if (state.cardForm !== "new") newProject();
+  } else if (command(e) && e.key === ",") {
+    e.preventDefault();
+    openSettings();
   } else if (command(e) && ["1", "2", "3", "4"].includes(e.key)) {
     e.preventDefault();
     viewByNumber(Number(e.key));

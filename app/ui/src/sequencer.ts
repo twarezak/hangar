@@ -2,10 +2,11 @@
 // step per ISO week, the playhead on today, programmed steps ahead of it.
 import { newProject, openProject } from "./data";
 import { h } from "./dom";
-import { cadence, daysBetween, dominant, pct, total } from "./format";
+import { cadence, daysBetween, pct } from "./format";
+import { inWords, kinds, lamp, shownKind, total } from "./kinds";
 import { currentCol, isLate, set, state, visibleTracks } from "./store";
-import type { Cell, Kind, Track, Week } from "./types";
-import { KIND_LABEL, KINDS, TIER_LABEL } from "./types";
+import type { Cell, Track, Week } from "./types";
+import { TIER_LABEL } from "./types";
 import { colOf, weekHeads } from "./weeks";
 
 const METER_SEGMENTS = 12;
@@ -42,20 +43,14 @@ function statusText(t: Track): { text: string; tone: "late" | "soon" | "ok" | "q
 
 /** Index of the column that contains `date`, or -1. */
 export function describeCell(t: Track, w: Week, c: Cell): string {
-  const parts: string[] = [];
-  for (const k of KINDS) {
-    if (c.done[k]) parts.push(`${c.done[k]} ${KIND_LABEL[k].toLowerCase()}`);
-  }
-  for (const k of KINDS) {
-    if (c.planned[k]) parts.push(`${c.planned[k]} ${KIND_LABEL[k].toLowerCase()} planned`);
-  }
+  const parts = [...inWords(c.done), ...inWords(c.planned).map((x) => `${x} planned`)];
   if (!parts.length && c.entries.length) parts.push(`${c.entries.length} note${c.entries.length > 1 ? "s" : ""}`);
   return `${t.name}, week ${w.isoWeek}: ${parts.length ? parts.join(", ") : "nothing"}`;
 }
 
 function pad(t: Track, w: Week, c: Cell, col: number, late: [number, number], dueCol: number): HTMLElement {
-  const done = dominant(c.done);
-  const planned = dominant(c.planned);
+  const done = shownKind(c.done);
+  const planned = shownKind(c.planned);
   const el = h("div.pad", {
     role: "gridcell",
     "data-track": t.id,
@@ -64,13 +59,16 @@ function pad(t: Track, w: Week, c: Cell, col: number, late: [number, number], du
     "aria-label": describeCell(t, w, c),
   });
   if (done) {
-    // New content always shows as new: it is what the cadence tracks.
-    el.dataset.k = (c.done.new ?? 0) > 0 ? "new" : done;
+    el.dataset.k = done.id;
+    el.style.setProperty("--k", `var(--lamp-${done.color})`);
     el.dataset.lvl = String(level(total(c.done)));
   } else if (c.entries.length && !planned) {
     el.dataset.k = "note";
   }
-  if (planned) el.dataset.pk = (c.planned.new ?? 0) > 0 ? "new" : planned;
+  if (planned) {
+    el.dataset.pk = planned.id;
+    el.style.setProperty("--pk", `var(--lamp-${planned.color})`);
+  }
   if (w.future) el.classList.add("fut");
   if (w.current) el.classList.add("cur");
   if (col >= late[0] && col <= late[1]) el.classList.add("late");
@@ -229,7 +227,7 @@ export function renderSequencer(root: HTMLElement) {
           null,
           state.filter
             ? h("p", null, `No project matches “${state.filter}”.`)
-            : [h("p", null, "No projects yet. Add one here, or put a card in sites/ and it appears by itself."), h("button.primary", { type: "button", onclick: newProject }, "New project")],
+            : [h("p", null, "No projects yet. Add one here, or let an agent add it."), h("button.primary", { type: "button", onclick: newProject }, "New project")],
         )
       : null;
 
@@ -251,14 +249,15 @@ export function renderSequencer(root: HTMLElement) {
 }
 
 function legend(): HTMLElement {
-  const sw = (k: Kind | "plan" | "late") =>
-    h("span.lg", null, h(`i.sw.${k}`, { "aria-hidden": "true" }), k === "plan" ? "Scheduled" : k === "late" ? "Past due" : KIND_LABEL[k]);
+  const mark = (cls: string, text: string, style: string | null = null) => h("span.lg", null, h(`i.sw${cls}`, { "aria-hidden": "true", style }), text);
   return h(
     "div.legend",
     null,
-    ...KINDS.map((k) => sw(k)),
-    sw("plan"),
-    sw("late"),
+    ...kinds()
+      .filter((k) => !k.hidden)
+      .map((k) => mark("", k.name, lamp(k))),
+    mark(".plan", "Scheduled"),
+    mark(".late", "Past due"),
     h("span.lg.meter-key", null, h("i.sw.meter", { "aria-hidden": "true" }), "Share of work vs. tier (mark = expected)"),
   );
 }

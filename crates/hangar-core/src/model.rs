@@ -68,37 +68,69 @@ impl Site {
     }
 }
 
-/// The four kinds of work the Shiplog counts.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Counts {
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub new: u32,
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub fix: u32,
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub tech: u32,
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub sponsored: u32,
+/// How much work of each type, by the type's id. Which types there are is in
+/// `settings::Settings`. Zeros are not kept.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(transparent)]
+pub struct Counts(BTreeMap<String, u32>);
+
+/// Takes every whole number it finds. Loading then drops those that are not
+/// work types, see `keep`.
+impl<'de> Deserialize<'de> for Counts {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let all = Map::<String, Value>::deserialize(d)?;
+        Ok(all
+            .iter()
+            .filter_map(|(k, v)| Some((k.as_str(), u32::try_from(v.as_u64()?).ok()?)))
+            .collect())
+    }
 }
 
-fn is_zero(n: &u32) -> bool {
-    *n == 0
+impl<'a> FromIterator<(&'a str, u32)> for Counts {
+    fn from_iter<I: IntoIterator<Item = (&'a str, u32)>>(iter: I) -> Self {
+        let mut out = Counts::default();
+        for (id, n) in iter {
+            out.set(id, n);
+        }
+        out
+    }
 }
 
 impl Counts {
+    pub fn get(&self, id: &str) -> u32 {
+        self.0.get(id).copied().unwrap_or(0)
+    }
+
+    pub fn set(&mut self, id: &str, n: u32) {
+        if n == 0 {
+            self.0.remove(id);
+        } else {
+            self.0.insert(id.to_string(), n);
+        }
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (&str, u32)> {
+        self.0.iter().map(|(id, n)| (id.as_str(), *n))
+    }
+
     pub fn total(&self) -> u32 {
-        self.new + self.fix + self.tech + self.sponsored
+        self.0.values().sum()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.total() == 0
+        self.0.is_empty()
     }
 
     pub fn add(&mut self, other: &Counts) {
-        self.new += other.new;
-        self.fix += other.fix;
-        self.tech += other.tech;
-        self.sponsored += other.sponsored;
+        for (id, n) in other.iter() {
+            self.set(id, self.get(id) + n);
+        }
+    }
+
+    /// Drops what is not a work type, and takes the types out of `extra`.
+    pub(crate) fn keep(&mut self, known: impl Fn(&str) -> bool, extra: &mut Map<String, Value>) {
+        self.0.retain(|id, _| known(id));
+        extra.retain(|key, value| !(known(key) && value.as_u64().is_some()));
     }
 }
 

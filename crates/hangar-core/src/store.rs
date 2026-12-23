@@ -13,6 +13,7 @@ use serde_json::Value;
 
 use crate::model::{Entry, History, Seo, Site};
 use crate::schema;
+use crate::settings::{self, Settings};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Collection {
@@ -95,6 +96,7 @@ pub struct Workspace {
     pub entries: BTreeMap<String, Entry>,
     pub history: BTreeMap<String, History>,
     pub seo: BTreeMap<String, Seo>,
+    pub settings: Settings,
     pub problems: Vec<Problem>,
 }
 
@@ -131,12 +133,36 @@ pub fn load(dir: &Path) -> Result<Workspace, LoadError> {
         root: root.clone(),
         ..Workspace::default()
     };
+    (ws.settings, ws.problems) = settings::load(&root);
     ws.sites = load_collection(&root, Collection::Sites, &mut ws.problems);
     ws.entries = load_collection(&root, Collection::Entries, &mut ws.problems);
     ws.history = load_collection(&root, Collection::History, &mut ws.problems);
     ws.seo = load_collection(&root, Collection::Seo, &mut ws.problems);
+    keep_work_types(&mut ws);
     cross_check(&mut ws);
     Ok(ws)
+}
+
+/// Only the types from the settings are work; other numbers stay in `extra`.
+fn keep_work_types(ws: &mut Workspace) {
+    let settings = &ws.settings;
+    let known = |id: &str| settings.knows(id);
+    for (id, e) in &mut ws.entries {
+        e.counts.keep(known, &mut e.extra);
+        // The schema checks the built-in types, and cannot know the others.
+        for key in e.extra.keys().filter(|k| known(k)) {
+            ws.problems.push(Problem {
+                file: relative_file(Collection::Entries, id),
+                message: format!("/{key}: the count of a work type must be a whole number"),
+                severity: Severity::Error,
+            });
+        }
+    }
+    for h in ws.history.values_mut() {
+        for w in h.weeks.values_mut() {
+            w.counts.keep(known, &mut w.extra);
+        }
+    }
 }
 
 fn load_collection<T: DeserializeOwned>(
@@ -337,7 +363,7 @@ mod tests {
         );
         let ws = load(tmp.path()).unwrap();
         let e = &ws.entries["a"];
-        assert_eq!(e.counts.new, 2);
+        assert_eq!(e.counts.get("new"), 2);
         assert!(e.extra.contains_key("links") && e.extra.contains_key("mood"));
         assert!(
             !e.extra.contains_key("new"),

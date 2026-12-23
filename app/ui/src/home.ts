@@ -1,16 +1,15 @@
 // The main window: the bar with the views, data problems, and one view at a time.
 import { api } from "./api";
-import { chooseFolder, newProject, openProject, retryWatching } from "./data";
+import { chooseFolder, newProject, openProject, openSettings, retryWatching } from "./data";
 import { focusLost, focusView, h, icon, keepFocus } from "./dom";
 import { focusCursor, mapRoot, renderLcd, renderMap, seqRoot } from "./map";
 import { nextKeys, renderNext } from "./next";
-import { renderNewProject, renderProject } from "./project";
+import { renderNewProject, renderProject, renderSettings } from "./project";
 import { projectsKeys, renderProjects } from "./projects";
 import { openPalette } from "./palette";
 import { renderSchedule } from "./schedule";
-import { set, state, track } from "./store";
+import { covering, set, state, track } from "./store";
 import type { State, View } from "./store";
-import { setTheme, shown } from "./theme";
 
 const projectsRoot = h("main.view", { "aria-label": "Projects" });
 const nextRoot = h("main.view", { "aria-label": "Up next" });
@@ -52,7 +51,7 @@ function viewKeys(): HTMLElement {
     VIEWS.map((v, i) =>
       h(
         "button.view-key",
-        { type: "button", title: `${v.label} (⌘${i + 1})`, "aria-current": state.view !== v.id ? null : state.project || state.cardForm === "new" ? "true" : "page", "data-focus": `view|${v.id}`, onclick: () => set({ view: v.id }) },
+        { type: "button", title: `${v.label} (⌘${i + 1})`, "aria-current": state.view !== v.id ? null : state.project || covering() ? "true" : "page", "data-focus": `view|${v.id}`, onclick: () => set({ view: v.id }) },
         v.label,
         count[v.id] !== undefined ? h("span.count", null, String(count[v.id])) : null,
       ),
@@ -92,10 +91,9 @@ function newButton(): HTMLElement | null {
   return h("button.ghost.small.add", { type: "button", title: "New project (⌘N)", "aria-label": "New project", "data-focus": "new-project", onclick: newProject }, icon("plus"), h("span.word", null, "New project"));
 }
 
-function themeButton(): HTMLElement {
-  const other = shown() === "light" ? "dark" : "light";
-  const label = `Switch to the ${other} theme`;
-  return h("button.theme", { type: "button", title: label, "aria-label": label, "data-focus": "theme", onclick: () => (setTheme(other), drawBar()) }, icon(other === "light" ? "sun" : "moon"));
+function settingsButton(): HTMLElement | null {
+  if (!state.snap) return null;
+  return h("button.theme", { type: "button", title: "Settings (⌘,)", "aria-label": "Settings", "data-focus": "settings", onclick: openSettings }, icon("settings"));
 }
 
 function bar(): HTMLElement {
@@ -113,7 +111,7 @@ function bar(): HTMLElement {
     { "data-tauri-drag-region": true },
     h("span.wordmark", { "data-tauri-drag-region": true }, "Hangar"),
     state.snap ? viewKeys() : null,
-    h("div.controls", null, newButton(), state.snap ? h("label.search", null, icon("search"), search) : null, h("button.k", { type: "button", "data-focus": "palette", onclick: openPalette, "aria-label": "Command palette" }, h("kbd", null, "⌘K")), themeButton(), folderBadge(), gitBadge()),
+    h("div.controls", null, newButton(), state.snap ? h("label.search", null, icon("search"), search) : null, h("button.k", { type: "button", "data-focus": "palette", onclick: openPalette, "aria-label": "Command palette" }, h("kbd", null, "⌘K")), settingsButton(), folderBadge(), gitBadge()),
   );
 }
 
@@ -189,7 +187,7 @@ function changesStrip(): HTMLElement | null {
   if (!changes.size) return null;
   const name = (site: string) => track(site)?.name ?? site;
   const names = [...changes.keys()].map(name);
-  const text = `Changed on disk: ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""}.${waiting ? " This page updates when you close the form." : ""}`;
+  const text = `Changed outside Hangar: ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""}.${waiting ? " This page updates when you close the form." : ""}`;
   const seen = () => {
     set({ changes: new Map(), showChanges: false });
     if (focusLost()) focusView();
@@ -259,17 +257,7 @@ function welcome(): HTMLElement {
       h(
         "p",
         null,
-        "Hangar reads a folder of JSON files (",
-        h("code", null, "sites/"),
-        ", ",
-        h("code", null, "entries/"),
-        ", ",
-        h("code", null, "history/"),
-        ", ",
-        h("code", null, "seo/"),
-        "), ideally a git repository. Choose that folder, or a repository with a ",
-        h("code", null, "data/"),
-        " folder in it. Hangar has no database of its own and never commits for you.",
+        "Your projects are kept as plain files in a folder of your own, ideally a git repository. Choose that folder. Hangar has no database of its own and never commits for you.",
       ),
       err ? h("p.form-msg.err", null, err) : null,
       h("button.primary", { type: "button", onclick: () => void chooseFolder() }, icon("folder"), "Choose data folder…"),
@@ -319,15 +307,15 @@ export function renderHome(app: HTMLElement, keys: (keyof State)[], redraw: Redr
   if (has("changes", "showChanges", "waiting")) keepFocus(changesSlot, () => changesSlot.replaceChildren(changesStrip() ?? ""));
   const scrollers = [projectsRoot, nextRoot, scheduleRoot, seqRoot];
   // A project, or the form for a new one, covers the view.
-  const adding = state.cardForm === "new";
-  const covered = state.project !== null || adding;
+  const cover = covering();
+  const covered = state.project !== null || cover !== null;
   if (covered && projectRoot.hidden) for (const el of scrollers) places.set(el, [el.scrollLeft, el.scrollTop]);
   const closing = !covered && !projectRoot.hidden;
   for (const [id, el] of Object.entries(views)) el.hidden = covered || id !== state.view;
   projectRoot.hidden = !covered;
-  projectRoot.setAttribute("aria-label", adding ? "New project" : "Project");
-  if (adding) {
-    if (all || has("project", "cardForm")) redraw(projectRoot, () => renderNewProject(projectRoot));
+  projectRoot.setAttribute("aria-label", cover === "new" ? "New project" : cover ? "Settings" : "Project");
+  if (cover) {
+    if (all || has("project", "cardForm")) redraw(projectRoot, () => (cover === "new" ? renderNewProject(projectRoot) : renderSettings(projectRoot)));
     return;
   }
   if (state.project) {

@@ -34,7 +34,7 @@ Local, file-first: the source of truth is a git-versioned folder of plain JSON f
 
 - Data lives in a git repo (currently the author's existing work log, read with no migration). Agents run `git pull --rebase`, edit files, validate, commit and push.
 - Projects have a `tier` (core, growth, new, maint, hold) and a `cadence` in weeks for new content.
-- Entries count four kinds of work per day: new content, content/SEO fix, technical change, sponsored post. A future date means planned.
+- Entries count work per day by type: new content, content/SEO fix, technical change and sponsored post, plus types the user adds in the settings. A future date means planned.
 - Weeks are ISO 8601 weeks (Monday to Sunday).
 - SEO state per project: last and next audit, dated checks.
 

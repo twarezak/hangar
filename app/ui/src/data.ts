@@ -136,11 +136,16 @@ export function newProject() {
   if (state.snap) set({ project: null, selectedCol: null, cardForm: "new" });
 }
 
+/** Opens the settings over the current view. */
+export function openSettings() {
+  if (state.snap && state.cardForm !== "settings") set({ project: null, selectedCol: null, cardForm: "settings" });
+}
+
 /** Closes the project card form and puts the focus on the button that opened it. */
 export function closeCardForm() {
   const was = state.cardForm;
   set({ cardForm: null });
-  focusFirst(was === "new" ? "new-project" : "details");
+  focusFirst(was === "new" ? "new-project" : was === "settings" ? "settings" : "details");
 }
 
 /** Back to the view the project was opened from, at the same place. */

@@ -185,10 +185,12 @@ fn entry_edit(
     let ws = hangar_core::load(&current_dir(&state)?).map_err(|e| e.to_string())?;
     let edit = EntryEdit {
         date: Some(parse_day(&next.date)?),
-        new: Some(next.counts.new),
-        fix: Some(next.counts.fix),
-        tech: Some(next.counts.tech),
-        sponsored: Some(next.counts.sponsored),
+        counts: ws
+            .settings
+            .kinds
+            .iter()
+            .map(|k| (k.id.clone(), next.counts.get(&k.id)))
+            .collect(),
         note: Some(next.note.unwrap_or_default()),
     };
     edit_entry(&ws, &id, &edit, Some(&seen), merge)
@@ -214,6 +216,18 @@ fn entry_delete(state: State<'_, AppState>, id: String, seen: Seen) -> Result<St
     let ws = hangar_core::load(&current_dir(&state)?).map_err(|e| e.to_string())?;
     delete_entry(&ws, &id, Some(&seen)).map_err(|e| e.to_string())?;
     Ok(relative_file(Collection::Entries, &id))
+}
+
+/// Saves the work types and limits. `seen` is what the form showed.
+#[tauri::command]
+fn settings_save(
+    state: State<'_, AppState>,
+    seen: hangar_core::settings::Settings,
+    next: hangar_core::settings::Settings,
+) -> Result<String, String> {
+    let ws = hangar_core::load(&current_dir(&state)?).map_err(|e| e.to_string())?;
+    hangar_core::settings::save(&ws, &next, &seen).map_err(|e| e.to_string())?;
+    Ok(hangar_core::settings::FILE.into())
 }
 
 /// Adds a project card and returns its file.
@@ -321,6 +335,7 @@ pub fn run() {
             entry_delete,
             seo_check,
             seo_audit,
+            settings_save,
             git_status
         ])
         .run(tauri::generate_context!())

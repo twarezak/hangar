@@ -45,8 +45,8 @@ export interface State {
   seoForm: SeoForm | null;
   /** Id of the entry open for editing. */
   editing: string | null;
-  /** The project card form: details of the open project, or a new project over the current view. */
-  cardForm: "edit" | "new" | null;
+  /** Details of the open project, or a page over the current view: a new project or the settings. */
+  cardForm: "edit" | "new" | "settings" | null;
   toast: string | null;
 }
 
@@ -59,9 +59,19 @@ export function foldKeep(folded: boolean) {
   set({ keepFolded: folded });
 }
 
+const START = "hangar.start";
+
+/** The view the app opens on. */
+export function startView(): View {
+  const saved = localStorage.getItem(START);
+  return saved === "next" || saved === "schedule" || saved === "map" ? saved : "projects";
+}
+
+export const setStartView = (view: View) => localStorage.setItem(START, view);
+
 export const state: State = {
   project: null,
-  view: "projects",
+  view: startView(),
   session: null,
   snap: null,
   loadError: null,
@@ -98,6 +108,9 @@ export function subscribe(fn: Listener) {
 
 const FORMS = ["logFor", "seoForm", "editing", "cardForm"] as const;
 
+/** A page over the current view that is not a project. */
+export const covering = () => (state.cardForm === "new" || state.cardForm === "settings" ? state.cardForm : null);
+
 export const formOpen = () => FORMS.some((k) => state[k]);
 
 export function set(patch: Partial<State>) {
@@ -105,7 +118,7 @@ export function set(patch: Partial<State>) {
   if (patch.view && !("project" in patch)) patch = { ...patch, project: null, selectedCol: null };
   // One form at a time: opening one, or going elsewhere, closes the others.
   const opened = FORMS.find((k) => patch[k]);
-  if (opened || (patch.view && (patch.view !== state.view || state.cardForm === "new")) || ("project" in patch && patch.project !== state.project)) {
+  if (opened || (patch.view && (patch.view !== state.view || covering())) || ("project" in patch && patch.project !== state.project)) {
     patch = { ...patch };
     for (const k of FORMS) if (k !== opened) patch[k] = null;
   }

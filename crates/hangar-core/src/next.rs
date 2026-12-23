@@ -163,7 +163,7 @@ pub fn scheduled(ws: &Workspace, today: NaiveDate) -> Vec<Scheduled> {
             id: id.clone(),
             site: e.site.clone(),
             date: e.date.clone(),
-            counts: e.counts,
+            counts: e.counts.clone(),
             note: e.note.clone(),
         })
         .collect();
