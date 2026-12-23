@@ -1,6 +1,6 @@
 // Loading and changing data: every write goes through here back to the screen.
 import { api } from "./api";
-import type { ProjectView } from "./api";
+import { focusIn } from "./dom";
 import { colOf } from "./weeks";
 import { set, state } from "./store";
 
@@ -43,7 +43,17 @@ export async function chooseFolder() {
   }
 }
 
-/** Opens the project's own window, or brings it to the front. */
-export function openProject(site: string, view: Partial<ProjectView> = {}) {
-  api.openProject(site, { week: null, log: false, ...view }).catch((err) => set({ toast: String(err) }));
+/** Shows one project over the current view; `week` is a Monday to highlight. */
+export function openProject(site: string, view: { week?: string | null; log?: boolean } = {}) {
+  const col = view.week ? colOf(state.snap?.map.weeks ?? [], view.week) : -1;
+  set({ project: site, selectedCol: col >= 0 ? col : null, ...(view.log ? { logFor: site } : {}) });
+  if (!view.log) focusIn(document, "back");
+  if (col >= 0) document.querySelector(".entry.picked")?.scrollIntoView({ block: "center" });
+}
+
+/** Back to the view the project was opened from, at the same place. */
+export function closeProject() {
+  const site = state.project;
+  set({ project: null, selectedCol: null });
+  if (site) focusIn(document, `proj|${site}`);
 }

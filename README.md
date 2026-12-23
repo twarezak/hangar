@@ -7,7 +7,7 @@ The app opens on **Up next**: the project to go back to first, then every other 
 - **Schedule** lists every planned publication by week.
 - **Map** shows projects as rows and ISO weeks as columns, with a line at today. It also shows how much of your recent work each project got, compared with what its tier should get.
 
-Click a project anywhere to open it in its own window, with its weeks, SEO checks, schedule and full Shiplog.
+Click a project anywhere to see all of it at full width, with its weeks, SEO checks, schedule and full Shiplog.
 
 Your data stays in plain JSON files, one file per record, ideally in a git repository. You or an AI agent can edit them by hand, with or without the app. Hangar watches the folder and shows changes as they land. It never commits, pulls or pushes on its own.
 
@@ -48,7 +48,7 @@ npm run tauri dev      # run
 npm run tauri build    # build Hangar.app
 ```
 
-On first start, choose your data folder. Keyboard: ⌘1, ⌘2 and ⌘3 switch views, ⌘K jumps anywhere and searches notes, ⌘F filters, Esc goes back. In Up next, the up and down arrows move between projects, Enter opens one and L logs work. In the map, the arrow keys move across weeks and projects.
+On first start, choose your data folder. The theme follows your system; the sun or moon button switches it, and ⌘K has "Theme: same as system". Keyboard: ⌘1, ⌘2 and ⌘3 switch views, ⌘K jumps anywhere and searches notes, ⌘F filters, Esc or ⌘[ goes back. In Up next, the up and down arrows move between projects, Enter opens one and L logs work. In the map, the arrow keys move across weeks and projects.
 
 ## Development
 

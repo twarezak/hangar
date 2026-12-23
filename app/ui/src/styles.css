@@ -42,35 +42,34 @@
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    color-scheme: light;
-    --enclosure: #d6d9dd;
-    --panel: #e5e7ea;
-    --panel-2: #eceef0;
-    --raised: #f5f6f7;
-    --rule: rgb(23 25 28 / 0.12);
-    --rule-strong: rgb(23 25 28 / 0.22);
-    --ink: #16181b;
-    --ink-2: #464a50;
-    --ink-3: #555a61;
-    --pad-off: #d9dce0;
-    --pad-off-fut: #e0e2e5;
-    --pad-hi: rgb(255 255 255 / 0.55);
-    --pad-lo: rgb(0 0 0 / 0.12);
-    --new: #a86d00;
-    --fix: #17824c;
-    --tech: #2a6cb5;
-    --sponsored: #8a45b8;
-    --signal: #e4560a;
-    --clip: #d92d2a;
-    --new-text: #7f5300;
-    --tech-text: #1d5799;
-    --clip-text: #b01e1b;
-    --key: #16181b;
-    --key-ink: #eceef0;
-    --shadow: 0 18px 50px rgb(20 24 30 / 0.22), 0 2px 8px rgb(20 24 30 / 0.12);
-  }
+/* theme.ts sets data-theme from the choice or the system. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --enclosure: #d6d9dd;
+  --panel: #e5e7ea;
+  --panel-2: #eceef0;
+  --raised: #f5f6f7;
+  --rule: rgb(23 25 28 / 0.12);
+  --rule-strong: rgb(23 25 28 / 0.22);
+  --ink: #16181b;
+  --ink-2: #464a50;
+  --ink-3: #555a61;
+  --pad-off: #d9dce0;
+  --pad-off-fut: #e0e2e5;
+  --pad-hi: rgb(255 255 255 / 0.55);
+  --pad-lo: rgb(0 0 0 / 0.12);
+  --new: #a86d00;
+  --fix: #17824c;
+  --tech: #2a6cb5;
+  --sponsored: #8a45b8;
+  --signal: #e4560a;
+  --clip: #d92d2a;
+  --new-text: #7f5300;
+  --tech-text: #1d5799;
+  --clip-text: #b01e1b;
+  --key: #16181b;
+  --key-ink: #eceef0;
+  --shadow: 0 18px 50px rgb(20 24 30 / 0.22), 0 2px 8px rgb(20 24 30 / 0.12);
 }
 
 * {
@@ -342,6 +341,17 @@ kbd {
   padding: 2px 6px;
 }
 .k:hover kbd {
+  color: var(--ink);
+}
+.theme {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  color: var(--ink-2);
+}
+.theme:hover {
   color: var(--ink);
 }
 .git {
@@ -1127,10 +1137,27 @@ h2 {
   --k: var(--sponsored);
 }
 
-/* ---------- Project window ---------- */
+/* ---------- Project ---------- */
 
-.project-window #app {
+.view.project {
+  display: grid;
   grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+}
+.back-row {
+  flex-basis: 100%;
+}
+.back {
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-2);
+  font-size: 13px;
+  width: fit-content;
+}
+.back:hover {
+  color: var(--ink);
 }
 .project-head {
   display: flex;
@@ -1139,13 +1166,6 @@ h2 {
   gap: 10px 16px;
   padding: 16px 32px;
   border-bottom: 1px solid var(--rule);
-  background: var(--enclosure);
-  user-select: none;
-  -webkit-user-select: none;
-}
-/* Room for the window controls. */
-html.tauri.project-window .project-head {
-  padding-top: 38px;
 }
 .project-title {
   flex: 1 1 280px;

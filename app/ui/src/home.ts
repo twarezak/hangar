@@ -2,19 +2,22 @@
 import { api } from "./api";
 import { chooseFolder } from "./data";
 import { h, icon } from "./dom";
-import { mapRoot, renderLcd, renderMap } from "./map";
+import { focusCursor, mapRoot, renderLcd, renderMap, seqRoot } from "./map";
 import { nextKeys, renderNext } from "./next";
+import { renderProject } from "./project";
 import { openPalette } from "./palette";
 import { renderSchedule } from "./schedule";
 import { set, state } from "./store";
 import type { State, View } from "./store";
+import { setTheme, shown } from "./theme";
 
 const nextRoot = h("main.view", { "aria-label": "Up next" });
 const scheduleRoot = h("main.view", { "aria-label": "Schedule" });
+const projectRoot = h("main.view.project", { "aria-label": "Project", hidden: true });
 const views: Record<View, HTMLElement> = { next: nextRoot, schedule: scheduleRoot, map: mapRoot };
 const barSlot = h("div");
 const problemsSlot = h("div.problems-slot");
-const viewSlot = h("div.views", null, Object.values(views));
+const viewSlot = h("div.views", null, Object.values(views), projectRoot);
 nextKeys(nextRoot);
 
 const VIEWS: { id: View; label: string }[] = [
@@ -38,7 +41,7 @@ function viewKeys(): HTMLElement {
     VIEWS.map((v, i) =>
       h(
         "button.view-key",
-        { type: "button", title: `${v.label} (⌘${i + 1})`, "aria-current": state.view === v.id ? "page" : null, "data-focus": `view|${v.id}`, onclick: () => set({ view: v.id }) },
+        { type: "button", title: `${v.label} (⌘${i + 1})`, "aria-current": state.view !== v.id ? null : state.project ? "true" : "page", "data-focus": `view|${v.id}`, onclick: () => set({ view: v.id }) },
         v.label,
         count[v.id] !== undefined ? h("span.count", null, String(count[v.id])) : null,
       ),
@@ -71,6 +74,12 @@ function folderBadge(): HTMLElement | null {
   );
 }
 
+function themeButton(): HTMLElement {
+  const other = shown() === "light" ? "dark" : "light";
+  const label = `Switch to the ${other} theme`;
+  return h("button.theme", { type: "button", title: label, "aria-label": label, "data-focus": "theme", onclick: () => (setTheme(other), drawBar()) }, icon(other === "light" ? "sun" : "moon"));
+}
+
 function bar(): HTMLElement {
   const search = h("input.filter", {
     type: "search",
@@ -78,14 +87,15 @@ function bar(): HTMLElement {
     "aria-label": "Filter projects",
     value: state.filter,
     "data-focus": "filter",
-    oninput: (e: Event) => set({ filter: (e.target as HTMLInputElement).value }),
+    // The filter is for the lists, so it goes back to one.
+    oninput: (e: Event) => set({ filter: (e.target as HTMLInputElement).value, project: null }),
   });
   return h(
     "header.transport",
     { "data-tauri-drag-region": true },
     h("span.wordmark", { "data-tauri-drag-region": true }, "Hangar"),
     state.session?.dataDir ? viewKeys() : null,
-    h("div.controls", null, h("label.search", null, icon("search"), search), h("button.k", { type: "button", onclick: openPalette, "aria-label": "Command palette" }, h("kbd", null, "⌘K")), folderBadge(), gitBadge()),
+    h("div.controls", null, h("label.search", null, icon("search"), search), h("button.k", { type: "button", onclick: openPalette, "aria-label": "Command palette" }, h("kbd", null, "⌘K")), themeButton(), folderBadge(), gitBadge()),
   );
 }
 
@@ -161,7 +171,7 @@ function welcome(): HTMLElement {
 
 // ---------- Drawing ----------
 
-function drawBar() {
+export function drawBar() {
   const old = document.activeElement instanceof HTMLElement && barSlot.contains(document.activeElement) ? document.activeElement.dataset.focus : undefined;
   barSlot.replaceChildren(bar());
   if (!old) return;
@@ -170,22 +180,42 @@ function drawBar() {
   if (el instanceof HTMLInputElement) el.setSelectionRange(el.value.length, el.value.length);
 }
 
+/** Where each list was scrolled when a project opened over it. */
+const places = new Map<HTMLElement, [number, number]>();
+
 /** Draws what changed. `redraw` keeps forms and focus safe, see main.ts. */
 export function renderHome(app: HTMLElement, keys: (keyof State)[], redraw: (root: HTMLElement, draw: () => void) => void) {
   const has = (...k: (keyof State)[]) => keys.some((x) => k.includes(x));
   const all = has("snap", "session");
-  if (all || has("git", "filter", "view")) drawBar();
+  if (all || has("git", "filter", "view", "project")) drawBar();
   if (!state.session?.dataDir) {
     app.replaceChildren(barSlot, welcome());
     return;
   }
   if (!app.contains(viewSlot)) app.replaceChildren(barSlot, problemsSlot, viewSlot);
   if (all || has("showProblems", "loadError")) problemsSlot.replaceChildren(problemsStrip() ?? "");
-  for (const [id, el] of Object.entries(views)) el.hidden = id !== state.view;
+  const scrollers = [nextRoot, scheduleRoot, seqRoot];
+  if (state.project && projectRoot.hidden) for (const el of scrollers) places.set(el, [el.scrollLeft, el.scrollTop]);
+  const closing = !state.project && !projectRoot.hidden;
+  for (const [id, el] of Object.entries(views)) el.hidden = state.project !== null || id !== state.view;
+  projectRoot.hidden = state.project === null;
+  if (state.project) {
+    const site = state.project;
+    if (all || has("project", "selectedCol", "logFor", "seoForm", "editing")) redraw(projectRoot, () => renderProject(projectRoot, site));
+    return;
+  }
+  drawView(has, all, redraw);
+  if (closing && !has("view", "filter")) {
+    for (const el of scrollers) el.scrollTo(...(places.get(el) ?? [0, 0]));
+    if (state.view === "map" && state.cursor) focusCursor();
+  }
+}
+
+function drawView(has: (...k: (keyof State)[]) => boolean, all: boolean, redraw: (root: HTMLElement, draw: () => void) => void) {
   if (state.view === "map") {
-    if (all || has("view", "filter", "back", "showHold", "hits")) renderMap(has("session", "view"));
+    if (all || has("view", "project", "filter", "back", "showHold", "hits")) renderMap(has("session", "view"));
     else if (has("cursor", "hover")) renderLcd();
-  } else if (all || has("view", "filter", "logFor", "seoForm", "editing")) {
+  } else if (all || has("view", "project", "filter", "logFor", "seoForm", "editing")) {
     if (state.view === "next") redraw(nextRoot, () => renderNext(nextRoot));
     else redraw(scheduleRoot, () => renderSchedule(scheduleRoot));
   }

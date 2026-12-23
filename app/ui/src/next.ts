@@ -57,7 +57,7 @@ function body(g: Group, snap: Snapshot, lead = false): (HTMLElement | null)[] {
 }
 
 const nameButton = (site: string, name: string, cls = "") =>
-  h("button.proj", { type: "button", class: cls, title: "Open the project window", "data-site": site, "data-focus": `proj|${site}`, onclick: () => openProject(site) }, name);
+  h("button.proj", { type: "button", class: cls, title: "Open project", "data-site": site, "data-focus": `proj|${site}`, onclick: () => openProject(site) }, name);
 
 const logButton = (site: string, cls: string) =>
   h("button", { type: "button", class: cls, "aria-expanded": String(state.logFor === site), "data-focus": `log|${site}`, onclick: () => set({ logFor: state.logFor === site ? null : site }) }, "Log work");

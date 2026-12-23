@@ -8,7 +8,7 @@ export interface Cursor {
 export type View = "next" | "schedule" | "map";
 
 export interface State {
-  /** Set in a project window, null in the main one. */
+  /** The project open over the current view. */
   project: string | null;
   view: View;
   session: Session | null;
@@ -17,7 +17,7 @@ export interface State {
   back: number;
   ahead: number;
   filter: string;
-  /** Week picked in a project window. */
+  /** Week picked in the open project. */
   selectedCol: number | null;
   cursor: Cursor | null;
   /** What the LCD shows while the pointer rests on something. */
@@ -67,9 +67,11 @@ export function subscribe(fn: Listener) {
 const FORMS = ["logFor", "seoForm", "editing"] as const;
 
 export function set(patch: Partial<State>) {
-  // One form at a time: opening one, or switching the view, closes the others.
+  // Choosing a view leaves the open project.
+  if (patch.view && !("project" in patch)) patch = { ...patch, project: null, selectedCol: null };
+  // One form at a time: opening one, or going elsewhere, closes the others.
   const opened = FORMS.find((k) => patch[k]);
-  if (opened || (patch.view && patch.view !== state.view)) {
+  if (opened || (patch.view && patch.view !== state.view) || ("project" in patch && patch.project !== state.project)) {
     patch = { ...patch };
     for (const k of FORMS) if (k !== opened) patch[k] = null;
   }

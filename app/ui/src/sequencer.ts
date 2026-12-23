@@ -114,13 +114,15 @@ function duePart(t: Track, weeks: Week[], cur: number): { late: [number, number]
   return { late, dueCol };
 }
 
-/** One project's pads for its own window; arrows move from the current week. */
+/** One project's pads for its own view; arrows move from the current week. */
 export function projectPads(t: Track, weeks: Week[]): HTMLElement[] {
   const cur = currentCol();
   const { late, dueCol } = duePart(t, weeks, cur);
   const focusCol = state.selectedCol ?? cur;
   return t.cells.map((c, i) => {
     const el = pad(t, weeks[i], c, i, late, dueCol);
+    // The map's cursor means nothing here.
+    el.classList.remove("cursor");
     el.title = describeCell(t, weeks[i], c);
     el.tabIndex = i === focusCol ? 0 : -1;
     return el;
@@ -136,7 +138,7 @@ function trackRow(t: Track, weeks: Week[], cur: number): HTMLElement {
       role: "rowheader",
       type: "button",
       "data-track": t.id,
-      title: "Open the project window",
+      title: "Open project",
       onclick: () => openProject(t.id),
     },
     h("span.nm", null, t.name),

@@ -68,7 +68,7 @@ function rangeSwitch(): HTMLElement {
   return h("div.range", { role: "group", "aria-label": "Weeks of history" }, h("span.lbl", null, "Weeks"), opt(13), opt(26), opt(52));
 }
 
-const seqRoot = h("div.seq-scroll", { tabindex: -1 });
+export const seqRoot = h("div.seq-scroll", { tabindex: -1 });
 const tools = h("div.map-tools");
 export const mapRoot = h("main.view.map", { "aria-label": "Map: projects by week" }, tools, seqRoot, liveRegion);
 
@@ -103,7 +103,7 @@ new ResizeObserver(() => fitSteps(seqRoot)).observe(seqRoot);
 
 // ---------- Step cursor (keyboard) ----------
 
-function focusCursor() {
+export function focusCursor() {
   const c = state.cursor;
   if (!c) return;
   const el = seqRoot.querySelector<HTMLElement>(`.pad[data-track="${CSS.escape(c.track)}"][data-col="${c.col}"]`);

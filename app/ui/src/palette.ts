@@ -2,6 +2,9 @@
 import { h, icon } from "./dom";
 import { monday, short } from "./format";
 import { set, state } from "./store";
+import { drawBar } from "./home";
+import { setTheme, theme } from "./theme";
+import type { Theme } from "./theme";
 import { chooseFolder, openProject } from "./data";
 
 interface Item {
@@ -27,8 +30,7 @@ function items(q: string): Item[] {
       if (query && match(label)) out.push({ label, hint: "", group: "Actions", run: () => openProject(t.id, { log: true }) });
     }
   }
-  // A project window has no views, map range or folder of its own.
-  const actions: Item[] = state.project ? [] : [
+  const actions: Item[] = [
     { label: "Go to Up next", hint: "⌘1", group: "Actions", run: () => set({ view: "next" }) },
     { label: "Go to Schedule", hint: "⌘2", group: "Actions", run: () => set({ view: "schedule" }) },
     { label: "Go to Map", hint: "⌘3", group: "Actions", run: () => set({ view: "map" }) },
@@ -36,6 +38,9 @@ function items(q: string): Item[] {
     { label: "Show 26 weeks", hint: "map", group: "Actions", run: () => set({ back: 26, view: "map" }) },
     { label: "Show 52 weeks", hint: "map", group: "Actions", run: () => set({ back: 52, view: "map" }) },
     { label: state.showHold ? "Hide projects on hold" : "Show projects on hold", hint: "", group: "Actions", run: () => set({ showHold: !state.showHold, view: "map" }) },
+    ...(["system", "light", "dark"] as Theme[]).map(
+      (t): Item => ({ label: t === "system" ? "Theme: same as system" : `Theme: ${t}`, hint: theme() === t ? "current" : "", group: "Actions", run: () => (setTheme(t), drawBar()) }),
+    ),
     { label: "Choose data folder…", hint: "", group: "Actions", run: () => void chooseFolder() },
   ];
   out.push(...actions.filter((a) => match(a.label)));

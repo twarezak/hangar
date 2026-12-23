@@ -2,7 +2,6 @@
 
 mod git;
 mod platform;
-mod project_window;
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -18,7 +17,6 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use platform::settings::{self, Settings};
-use project_window::ProjectView;
 
 use platform::watch::{self, DataWatcher};
 
@@ -94,8 +92,6 @@ fn set_data_dir(
     )?;
     *state.data_dir.lock().expect("data dir lock") = Some(root.clone());
     start_watching(&app, &state, &root)?;
-    // Project windows show the new folder too.
-    let _ = app.emit("data-changed", Vec::<String>::new());
     Ok(root.to_string_lossy().into_owned())
 }
 
@@ -262,23 +258,6 @@ fn seo_audit(
     Ok(relative_file(Collection::Seo, &site))
 }
 
-/// Opens a project in its own window. Async, because creating a window in a
-/// blocking command can deadlock on Windows.
-#[tauri::command]
-async fn open_project(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    site: String,
-    view: ProjectView,
-) -> Result<(), String> {
-    let ws = hangar_core::load(&current_dir(&state)?).map_err(|e| e.to_string())?;
-    let card = ws
-        .sites
-        .get(&site)
-        .ok_or_else(|| format!("no valid card {}", relative_file(Collection::Sites, &site)))?;
-    project_window::open(&app, &site, &card.name, &view)
-}
-
 #[tauri::command]
 fn git_status(state: State<'_, AppState>) -> Result<git::GitStatus, String> {
     Ok(git::status(&current_dir(&state)?))
@@ -308,7 +287,6 @@ pub fn run() {
             entry_delete,
             seo_check,
             seo_audit,
-            open_project,
             git_status
         ])
         .run(tauri::generate_context!())

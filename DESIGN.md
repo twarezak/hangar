@@ -192,7 +192,7 @@ Motion is a step hit. When data changes on disk, the new pads flash and settle t
 - One signal orange, used only for "now" and for the one project to go back to next.
 - Reading views use sentence case at 14px. Silkscreen capitals stay on the wordmark and the map's printed labels.
 - Rules are one pixel, drawn in translucent ink.
-- Dark and light are two finishes of the same device, switched by `prefers-color-scheme`.
+- Dark and light are two finishes of the same device, following the system unless one is chosen with the sun or moon button or in ⌘K.
 
 ## Colors
 
@@ -213,7 +213,7 @@ A two-finish hardware palette: neutral enclosure greys, four category lamps, one
 
 ### Neutral
 - **Enclosure** (`enclosure`): the outer body, the transport bar, the welcome screen and the inside of text fields.
-- **Panel** (`panel`): the three views and the project window. **Panel 2** (`panel-2`): forms, the week strip and the command palette. **Raised** (`raised`): the lightest layer.
+- **Panel** (`panel`): all views. **Panel 2** (`panel-2`): forms, the week strip and the command palette. **Raised** (`raised`): the lightest layer.
 - **Ink** (`ink`, `ink-2`, `ink-3`): primary text, secondary text, and printed labels/metadata.
 - **Rule** (`rule`, `rule-strong`): one-pixel dividers and control borders, as translucent ink rather than solid grey.
 - **Unlit Pad** (`pad-off`, `pad-off-fut`, with `pad-hi`/`pad-lo` bevel): pads, segment keys, steppers and meter segments when unlit. The future side of the playhead is one step darker in dark mode and lighter in light mode.
@@ -237,7 +237,7 @@ A two-finish hardware palette: neutral enclosure greys, four category lamps, one
 ### Hierarchy
 - **Display** (800, 34px, 0.14em, uppercase, width 125%): the welcome screen title only.
 - **Wordmark** (800, 15px, 0.16em, uppercase, width 125%): "Hangar" in the transport.
-- **Headline** (700, 30px, 1.15, -0.015em): the project to go back to. The project window's title is the same at 26px.
+- **Headline** (700, 30px, 1.15, -0.015em): the project to go back to. The project view's title is the same at 26px.
 - **Title** (700, 16px, 1.3): section headings, with a plain count after them.
 - **Body** (400, 14px, 1.45, tabular figures): everything meant to be read. Project names are 15px/650, the lead project's reasons 15px, and long texts stop at 72ch. Welcome prose is 14px/1.55 with a 62ch limit.
 - **Body small** (13px): metadata, field labels, text buttons and form messages. Only the map goes smaller.
@@ -259,7 +259,7 @@ The main window is a three-row grid: a 62px transport bar, an optional problems 
 
 Up next and Schedule are one 1080px column with 36px/32px padding. Up next opens with the lead project, then lists every other project once under its most urgent reason. A row is a 250px name column, the reasons, and "Log work" as a text button. Sections are 36px apart and rows are split by one-pixel rules.
 
-A project opens in its own window (1080 by 820px, at least 720 by 520). Its header stays in place with the name, the status and "Log work". Below it come the facts, the project's week strip, then two columns: SEO and Scheduled at 5 parts, the Shiplog at 6. Below 860px they stack.
+A project opens over the current view at full width. The view keys stay, and a back button names the view it returns to, at the same scroll position. The header stays in place with the name, the status and "Log work". Below it come the facts, the project's week strip, then two columns: SEO and Scheduled at 5 parts, the Shiplog at 6. Below 860px they stack.
 
 The sequencer is a fixed-cell grid. Each row is a 256px name column, one 19px column per week, and a 96px meter column. Tracks are 26px tall. Pads are 15px squares with 2px side margins. The week ruler (a 22px month row over a 20px week-number row) and the name column are sticky, so the grid scrolls in both directions under fixed labels. Tracks are grouped into tier banks, each with a 30px silkscreen header followed by a one-pixel rule that runs to the end of the grid. The playhead is an absolutely positioned 2px line placed at the fractional position of today inside the current week. Everything to its right sits on a faint 135-degree hatch, marking the programmed field.
 
