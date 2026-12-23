@@ -5,7 +5,7 @@ export interface Cursor {
   col: number;
 }
 
-export type View = "next" | "schedule" | "map";
+export type View = "projects" | "next" | "schedule" | "map";
 
 export interface State {
   /** The project open over the current view. */
@@ -61,7 +61,7 @@ export function foldKeep(folded: boolean) {
 
 export const state: State = {
   project: null,
-  view: "next",
+  view: "projects",
   session: null,
   snap: null,
   loadError: null,

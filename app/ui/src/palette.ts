@@ -77,13 +77,14 @@ const projectActions = (): Item[] =>
 
 const actions = (): Item[] => [
   { label: "New project", hint: "⌘N", group: "Actions", run: newProject },
-  { label: "Go to Up next", hint: "⌘1", group: "Actions", run: () => set({ view: "next" }) },
-  { label: "Go to Schedule", hint: "⌘2", group: "Actions", run: () => set({ view: "schedule" }) },
-  { label: "Go to Map", hint: "⌘3", group: "Actions", run: () => set({ view: "map" }) },
+  { label: "Go to Projects", hint: "⌘1", group: "Actions", run: () => set({ view: "projects" }) },
+  { label: "Go to Up next", hint: "⌘2", group: "Actions", run: () => set({ view: "next" }) },
+  { label: "Go to Schedule", hint: "⌘3", group: "Actions", run: () => set({ view: "schedule" }) },
+  { label: "Go to Map", hint: "⌘4", group: "Actions", run: () => set({ view: "map" }) },
   { label: "Show 13 weeks", hint: "map", group: "Actions", run: () => set({ back: 13, view: "map" }) },
   { label: "Show 26 weeks", hint: "map", group: "Actions", run: () => set({ back: 26, view: "map" }) },
   { label: "Show 52 weeks", hint: "map", group: "Actions", run: () => set({ back: 52, view: "map" }) },
-  { label: state.showHold ? "Hide projects on hold" : "Show projects on hold", hint: "", group: "Actions", run: () => set({ showHold: !state.showHold, view: "map" }) },
+  { label: state.showHold ? "Hide projects on hold" : "Show projects on hold", hint: "", group: "Actions", run: () => set({ showHold: !state.showHold, view: state.view === "projects" ? "projects" : "map" }) },
   ...(["system", "light", "dark"] as Theme[]).map(
     (t): Item => ({ label: t === "system" ? "Theme: same as system" : `Theme: ${t}`, hint: theme() === t ? "current" : "", group: "Actions", run: () => (setTheme(t), drawBar()) }),
   ),

@@ -108,3 +108,19 @@ The thresholds are constants in `crates/hangar-core/src/attention.rs` and can be
 **Decision.** After each load the app compares the new data with the data before it, file by file, and leaves out the files it has just written. A strip under the bar names the projects that differ until the user opens them or marks them as seen. While a form is open, the strip says that the page updates when the form closes.
 
 **Consequences.** Comparing data needs no watcher, so it also works after a missed event. The list is kept in memory, so changes made while the app is closed are not named.
+
+## 2026-12-23: The app opens on "Projects"
+
+**Context.** Up next opened first, so the app greeted its user with a list of tasks. There was no calm place that showed all projects.
+
+**Decision.** The start view is Projects: every project in a fixed place by tier. The tier sets the size of a tile and how much it says. It shows what was done last and what is scheduled, and leaves lateness and actions to Up next, which is now the second view. This replaces the earlier decision to open on Up next.
+
+**Consequences.** View shortcuts moved by one: Projects is ⌘1 and Map is ⌘4. A new or maintenance project shows its plan only on hover or when it is opened.
+
+## 2026-12-23: Back and forward
+
+**Context.** Many mice have back and forward buttons, and the app only had a way out of a project.
+
+**Decision.** The UI keeps a list of visited places: a view, a project, or the new project form. The side buttons, ⌘[ and ⌘] move along it. On macOS the buttons are read from the app's own events in `platform/mouse.rs`, because the web view is not certain to pass them on. Elsewhere the web view's mouse events are used.
+
+**Consequences.** ⌘[ now steps back through views too. The list is not kept between runs.

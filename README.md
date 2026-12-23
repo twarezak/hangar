@@ -2,7 +2,7 @@
 
 A desktop app for keeping track of all your own projects: websites, apps and tools. Each project gets a card with the essentials (what it is, where it lives, what it runs on, how often it gets new content) and a **Shiplog**, a record of what was done and when, including planned work.
 
-The app opens on **Up next**: the project to go back to first, then every other project that needs something, with the reasons spelled out. You can tick off or move SEO checks, record audits and log work right there. Two more views show the rest:
+The app opens on **Projects**: every project by tier, with what was done last and what is scheduled. **Up next** is the working list: the project to go back to first, then every other project that needs something, with the reasons spelled out. You can tick off or move SEO checks, record audits and log work right there. Two more views show the rest:
 
 - **Schedule** lists every planned publication by week.
 - **Map** shows projects as rows and ISO weeks as columns, with a line at today. It also shows how much of your recent work each project got, compared with what its tier should get.
@@ -51,7 +51,7 @@ npm run tauri dev      # run
 npm run tauri build    # build Hangar.app
 ```
 
-On first start, choose your data folder. The theme follows your system; the sun or moon button switches it, and ⌘K has "Theme: same as system". Keyboard: ⌘1, ⌘2 and ⌘3 switch views, ⌘K jumps anywhere and searches notes, ⌘F filters, ⌘N adds a project, Esc or ⌘[ goes back. In Up next, the up and down arrows move between projects, Enter opens one and L logs work. In the map, the arrow keys move across weeks and projects.
+On first start, choose your data folder. The theme follows your system; the sun or moon button switches it, and ⌘K has "Theme: same as system". Keyboard: ⌘1 to ⌘4 switch views, ⌘K jumps anywhere and searches notes, ⌘F filters, ⌘N adds a project, Esc closes what is open. ⌘[ and ⌘], or the side buttons of a mouse, go back and forward. In Projects, the arrow keys move between projects, Enter opens one and L logs work. In Up next, the up and down arrows move between projects, Enter opens one and L logs work. In the map, the arrow keys move across weeks and projects.
 
 ## Development
 

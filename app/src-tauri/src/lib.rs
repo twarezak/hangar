@@ -17,6 +17,7 @@ use hangar_core::write::{LogOutcome, LogRequest};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 
+use platform::mouse;
 use platform::settings::{self, Settings};
 
 use platform::watch::{self, DataWatcher};
@@ -300,6 +301,11 @@ pub fn run() {
                 config_dir,
                 data_dir: Mutex::new(None),
                 watcher: Mutex::new(None),
+            });
+            let handle = app.handle().clone();
+            mouse::listen(move |step| {
+                let by = if step == mouse::Step::Back { -1 } else { 1 };
+                let _ = handle.emit("step", by);
             });
             Ok(())
         })

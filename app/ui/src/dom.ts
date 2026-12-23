@@ -68,7 +68,7 @@ export function focusFirst(...keys: string[]) {
 export function focusView() {
   const view = document.querySelector<HTMLElement>("main.view:not([hidden])");
   if (!view) return;
-  const to = view.querySelector<HTMLElement>(".pad.cursor") ?? view.querySelector<HTMLElement>(".seq-scroll") ?? view.querySelector<HTMLElement>(".back, .proj") ?? view;
+  const to = view.querySelector<HTMLElement>(".pad.cursor") ?? view.querySelector<HTMLElement>(".seq-scroll") ?? view.querySelector<HTMLElement>(".back, .proj, .tile") ?? view;
   if (to === view) view.tabIndex = -1;
   to.focus();
 }
