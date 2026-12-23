@@ -97,6 +97,14 @@ The thresholds are constants in `crates/hangar-core/src/attention.rs` and can be
 
 **Context.** The map counted a project with no new content as late, while Up next did not.
 
-**Decision.** Late is only the `overdue` status from the core: past due, with nothing new scheduled in time. A project that never had new content has no due date to miss, so "No new content yet" is a status of its own. The project header also names overdue SEO work, and does not say "On rhythm" beside it.
+**Decision.** Late is only the `overdue` status from the core: past due, with nothing new scheduled in time. A project that never had new content has no due date to miss, so "No new content yet" is a status of its own. A project past due with new content scheduled in time is not counted as late, but its header gives both facts: "Late since 3 Nov, next one scheduled 23 Dec". The project header also names overdue SEO work, and does not say "On rhythm" beside it.
 
 **Consequences.** The app and `hangar next` agree, because both take the status from the core.
+
+## 2026-12-23: Changes made outside the app are named until seen
+
+**Context.** Agents do much of the logging. Their changes appeared in the views without a word, and waited unannounced while a form was open.
+
+**Decision.** After each load the app compares the new data with the data before it, file by file, and leaves out the files it has just written. A strip under the bar names the projects that differ until the user opens them or marks them as seen. While a form is open, the strip says that the page updates when the form closes.
+
+**Consequences.** Comparing data needs no watcher, so it also works after a missed event. The list is kept in memory, so changes made while the app is closed are not named.

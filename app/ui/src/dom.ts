@@ -51,6 +51,14 @@ export function focusIn(root: ParentNode, key: string): boolean {
   return false;
 }
 
+/** Runs `draw` and puts the focus back on the control it replaced in `root`. */
+export function keepFocus(root: HTMLElement, draw: () => void) {
+  const at = document.activeElement;
+  const key = at instanceof HTMLElement && root.contains(at) ? at.dataset.focus : undefined;
+  draw();
+  if (key) focusIn(root, key);
+}
+
 /** Focuses the first of these controls that is on screen, or the start of the view. */
 export function focusFirst(...keys: string[]) {
   if (!keys.some((k) => focusIn(document, k))) focusView();

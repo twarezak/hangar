@@ -1,11 +1,11 @@
 // Home: the one project to go back to, then every other project that needs
 // something, each once with all its reasons.
 import { newProject, openProject } from "./data";
-import { h } from "./dom";
+import { focusFirst, h, icon } from "./dom";
 import { logForm } from "./entries";
-import { daysBetween, pct, plural, relative, short, weeksText } from "./format";
+import { daysBetween, lateness, pct, plural, relative, short, weeksText } from "./format";
 import { doneTodayRows, dueSeo } from "./seo";
-import { matchesFilter, set, state, track } from "./store";
+import { foldKeep, matchesFilter, set, state, track } from "./store";
 import type { NextItem, Reason, Snapshot, Tier, Track } from "./types";
 import { TIER_LABEL } from "./types";
 
@@ -16,10 +16,11 @@ interface Group {
   items: NextItem[];
 }
 
+const KEEP = "Keep in mind";
 const SECTIONS: { title: string; reasons: Reason[] }[] = [
   { title: "New content is late", reasons: ["overdue"] },
   { title: "SEO to do", reasons: ["seo"] },
-  { title: "Keep in mind", reasons: ["never", "dueSoon", "light"] },
+  { title: KEEP, reasons: ["never", "dueSoon", "light"] },
 ];
 
 function groups(snap: Snapshot): Group[] {
@@ -32,17 +33,37 @@ function groups(snap: Snapshot): Group[] {
   return [...by.values()].filter((g) => matchesFilter(track(g.site)));
 }
 
+/** A longer section shows this many rows in full and the rest on one line each. */
+const FULL = 3;
+
+/** SEO work in short: what is due, then how late and the oldest check. */
+function seoWords(i: NextItem, today: string): [string, string] {
+  const doc = state.snap?.seo[i.site];
+  const checks = (doc?.checks ?? []).filter((c) => !c.done && c.date <= today).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const audit = doc?.nextAudit && doc.nextAudit <= today;
+  const some = checks.length ? plural(checks.length, "check") : "";
+  const fact = audit ? `SEO audit ${some ? `and ${some} ` : ""}due` : `${checks.length === 1 ? "SEO check" : `${checks.length} SEO checks`} due`;
+  const late = i.date ? lateness(i.date, today) : "";
+  // The audit is the bigger job, so its row does not quote a check.
+  return [fact, [late && `${late[0].toUpperCase()}${late.slice(1)}.`, audit ? "" : checks[0]?.what].filter(Boolean).join(" ")];
+}
+
 /** A reason as a short fact to scan and a quieter explanation. */
-function reason(i: NextItem, t: Track | undefined, today: string, lead: boolean): HTMLElement {
+function words(i: NextItem, t: Track | undefined, today: string, lead = false): [string, string] {
   const every = t ? `planned every ${weeksText(t.cadence)}` : "";
   const parts: Partial<Record<Reason, [string, string]>> = {
     // In the list the section title already says what is late.
     overdue: [`${lead ? "New content is " : ""}${plural(i.daysOver ?? 0, "day")} late`, t?.lastNew ? `Last new content ${short(t.lastNew)}, ${every}.` : i.detail],
+    seo: seoWords(i, today),
     never: ["No new content yet", `New content is ${every}.`],
     dueSoon: [i.date ? `New content due ${relative(i.date, today)}` : "New content due soon", `It is ${every}.`],
     light: ["Little recent work", t ? `${pct(t.share)} of the last 8 weeks, a ${TIER_LABEL[t.tier].toLowerCase()} project would get about ${pct(t.expectedShare)}.` : i.detail],
   };
-  const [fact, why] = parts[i.reason] ?? [i.detail, ""];
+  return parts[i.reason] ?? [i.detail, ""];
+}
+
+function reason(i: NextItem, t: Track | undefined, today: string, lead: boolean): HTMLElement {
+  const [fact, why] = words(i, t, today, lead);
   return h("p.reason", null, h("strong", null, fact), why ? h("span", null, why) : null);
 }
 
@@ -62,14 +83,14 @@ const nameButton = (site: string, name: string, cls = "") =>
 const logButton = (site: string, cls: string) =>
   h("button", { type: "button", class: cls, "aria-expanded": String(state.logFor === site), "data-focus": `log|${site}`, onclick: () => set({ logFor: state.logFor === site ? null : site }) }, "Log work");
 
-const meta = (t: Track | undefined, tier: Tier) => [TIER_LABEL[tier], t && t.kind !== "site" ? t.kind : null].filter(Boolean).join(", ");
+const meta = (t: Track | undefined, tier: Tier) => [TIER_LABEL[tier], t && t.kind !== "site" ? t.kind : null, t && state.changes.has(t.id) ? "changed on disk" : null].filter(Boolean).join(", ");
 
 function lead(g: Group, snap: Snapshot): HTMLElement {
   const t = track(g.site);
   return h(
     "section.lead",
     { "aria-label": "Go back to this project first" },
-    h("div.lead-top", null, h("h1", null, nameButton(g.site, t?.name ?? g.site, "now")), logButton(g.site, "primary"), h("button.ghost", { type: "button", onclick: () => openProject(g.site) }, "Open project")),
+    h("div.lead-top", null, h("h1", null, nameButton(g.site, t?.name ?? g.site, "now")), logButton(g.site, "primary"), h("button.ghost", { type: "button", "data-focus": `open|${g.site}`, onclick: () => openProject(g.site, { from: `open|${g.site}` }) }, "Open project")),
     h("p.meta", null, meta(t, g.tier)),
     h("div.what-to-do", null, body(g, snap, true)),
   );
@@ -80,9 +101,44 @@ function row(g: Group, snap: Snapshot): HTMLElement {
   return h("li.todo", null, h("div.whose", null, nameButton(g.site, t?.name ?? g.site), h("span.meta", null, meta(t, g.tier))), h("div.what-to-do", null, body(g, snap)), logButton(g.site, "link"));
 }
 
-function section(title: string, count: number, rows: HTMLElement[]): HTMLElement | null {
+/** The same project on one line: its first reason, and the others in short. */
+function shortRow(g: Group, snap: Snapshot): HTMLElement {
+  const t = track(g.site);
+  const [first, ...others] = g.items.map((i) => words(i, t, snap.map.today));
+  const more = others.length ? `Also: ${others.map(([fact]) => fact).join(", ")}` : first[1];
+  const open = () => {
+    set({ openRows: new Set([...state.openRows, g.site]) });
+    focusFirst(`proj|${g.site}`);
+  };
+  return h(
+    "li.todo.short",
+    null,
+    nameButton(g.site, t?.name ?? g.site),
+    h("p.reason", { title: `${first[0]}. ${more}` }, h("strong", null, first[0]), more ? h("span", null, more) : null),
+    // The checks can be ticked off only in the full row.
+    g.items.some((i) => i.reason === "seo") ? h("button.link", { type: "button", "aria-label": `Show SEO work for ${t?.name ?? g.site}`, "data-focus": `more|${g.site}`, onclick: open }, "Show SEO") : h("span"),
+    logButton(g.site, "link"),
+  );
+}
+
+/** Full rows first; a project someone is working on stays full. */
+function rows(list: Group[], snap: Snapshot): HTMLElement[] {
+  const full = list.length > FULL + 1 ? FULL : list.length;
+  const busy = (g: Group) => state.openRows.has(g.site) || state.logFor === g.site || state.seoForm?.site === g.site;
+  return list.map((g, i) => (i < full || busy(g) ? row(g, snap) : shortRow(g, snap)));
+}
+
+function section(title: string, count: number, rows: HTMLElement[], fold = false): HTMLElement | null {
   if (!rows.length) return null;
-  return h("section.todos", { "aria-label": title }, h("h2", null, title, h("span.count", null, String(count))), h("ul", null, rows));
+  const head = [title, h("span.count", null, String(count))];
+  // Looking for a project always shows it.
+  const folded = fold && state.keepFolded && !state.filter.trim();
+  return h(
+    "section.todos",
+    { "aria-label": title },
+    h("h2", null, fold ? h("button.fold", { type: "button", "aria-expanded": String(!folded), "data-focus": "keep", onclick: () => foldKeep(!folded) }, head, icon("down")) : head),
+    folded ? null : h("ul", null, rows),
+  );
 }
 
 /** Nothing to do: says what comes next instead of leaving the page empty. */
@@ -120,14 +176,16 @@ export function renderNext(root: HTMLElement) {
       top,
       ...SECTIONS.map((s) => {
         const list = rest.filter((g) => s.reasons.includes(g.items[0].reason));
-        return section(s.title, list.length, list.map((g) => row(g, snap)));
+        return section(s.title, list.length, rows(list, snap), s.title === KEEP);
       }).filter((x) => x !== null),
       section(
         "Getting more than their share",
         heavy.length,
-        heavy.map((t) =>
-          h("li.todo", null, h("div.whose", null, nameButton(t.id, t.name), h("span.meta", null, meta(t, t.tier))), h("div.what-to-do", null, h("p.reason", null, h("strong", null, `${pct(t.share)} of recent work`), h("span", null, `Expected about ${pct(t.expectedShare)}.`)))),
-        ),
+        heavy.map((t, i) => {
+          const share = h("p.reason", null, h("strong", null, `${pct(t.share)} of recent work`), h("span", null, `Expected about ${pct(t.expectedShare)}.`));
+          if (heavy.length > FULL + 1 && i >= FULL) return h("li.todo.short", null, nameButton(t.id, t.name), share);
+          return h("li.todo", null, h("div.whose", null, nameButton(t.id, t.name), h("span.meta", null, meta(t, t.tier))), h("div.what-to-do", null, share));
+        }),
       ) ?? "",
       section("SEO checks done today", done.length, done) ?? "",
     ),

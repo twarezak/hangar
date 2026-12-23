@@ -103,22 +103,25 @@ function meter(t: Track): HTMLElement {
   );
 }
 
-function duePart(t: Track, weeks: Week[], cur: number): { late: [number, number]; dueCol: number } {
+/** The last column that is not ahead of today; -1 when all of them are. */
+const lastPast = (weeks: Week[]) => weeks.filter((w) => !w.future).length - 1;
+
+function duePart(t: Track, weeks: Week[]): { late: [number, number]; dueCol: number } {
   const dueCol = t.status === "paused" || t.status === "noCadence" ? -1 : colOf(weeks, t.due);
   // Steps between the due date and today, while nothing new has landed.
   let late: [number, number] = [-1, -2];
   if (isLate(t) && t.due) {
-    const from = dueCol >= 0 ? dueCol : 0;
-    late = [from, cur];
+    // The due date can be before the weeks shown, or after them.
+    const from = dueCol >= 0 ? dueCol : t.due < weeks[0].monday ? 0 : weeks.length;
+    late = [from, lastPast(weeks)];
   }
   return { late, dueCol };
 }
 
 /** One project's pads for its own view; arrows move from the current week. */
 export function projectPads(t: Track, weeks: Week[]): HTMLElement[] {
-  const cur = currentCol();
-  const { late, dueCol } = duePart(t, weeks, cur);
-  const focusCol = state.selectedCol ?? cur;
+  const { late, dueCol } = duePart(t, weeks);
+  const focusCol = state.selectedCol ?? Math.max(0, currentCol());
   return t.cells.map((c, i) => {
     const el = pad(t, weeks[i], c, i, late, dueCol);
     // The map's cursor means nothing here.
@@ -129,8 +132,8 @@ export function projectPads(t: Track, weeks: Week[]): HTMLElement[] {
   });
 }
 
-function trackRow(t: Track, weeks: Week[], cur: number): HTMLElement {
-  const { late, dueCol } = duePart(t, weeks, cur);
+function trackRow(t: Track, weeks: Week[]): HTMLElement {
+  const { late, dueCol } = duePart(t, weeks);
   const st = statusText(t);
   const name = h(
     "button.track-name",
@@ -198,12 +201,12 @@ export function renderSequencer(root: HTMLElement) {
           { role: "rowgroup", "aria-label": TIER_LABEL[tier] },
           h(
             "button.bank-head",
-            { type: "button", "aria-expanded": state.showHold ? "true" : "false", onclick: () => set({ showHold: !state.showHold }) },
+            { type: "button", "aria-expanded": state.showHold ? "true" : "false", "data-focus": "hold", onclick: () => set({ showHold: !state.showHold }) },
             h("span.lbl", null, TIER_LABEL[tier]),
             h("span.count", null, String(state.showHold ? shown.length : all.length)),
             h("span.hint", null, state.showHold ? "Hide" : "Show"),
           ),
-          ...shown.map((t) => trackRow(t, weeks, cur)),
+          ...shown.map((t) => trackRow(t, weeks)),
         ),
       );
       continue;
@@ -214,7 +217,7 @@ export function renderSequencer(root: HTMLElement) {
         "div.bank",
         { role: "rowgroup", "aria-label": TIER_LABEL[tier] },
         h("div.bank-head", null, h("span.lbl", null, TIER_LABEL[tier]), h("span.count", null, String(shown.length))),
-        ...shown.map((t) => trackRow(t, weeks, cur)),
+        ...shown.map((t) => trackRow(t, weeks)),
       ),
     );
   }
@@ -236,13 +239,13 @@ export function renderSequencer(root: HTMLElement) {
       role: "grid",
       "aria-label": "Attention map: projects by ISO week",
       "aria-rowcount": tracks.length,
-      style: `--cols: ${weeks.length}; --cur: ${cur}; --frac: ${frac.toFixed(3)}`,
+      style: `--cols: ${weeks.length}; --cur: ${lastPast(weeks)}; --frac: ${frac.toFixed(3)}`,
     },
     ruler(weeks),
     ...banks,
     empty,
     cur >= 0 ? h("div.playhead", { "aria-hidden": "true" }) : null,
-    cur >= 0 ? h("div.future-field", { "aria-hidden": "true" }) : null,
+    lastPast(weeks) < weeks.length - 1 ? h("div.future-field", { "aria-hidden": "true" }) : null,
   );
   root.replaceChildren(grid, legend());
 }

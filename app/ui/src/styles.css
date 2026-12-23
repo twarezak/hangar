@@ -388,6 +388,16 @@ kbd {
   flex: none;
   color: var(--new);
 }
+/* News, not trouble. */
+.problems.changes {
+  background: var(--panel-2);
+}
+.changes .problems-toggle .icon {
+  color: var(--ink-2);
+}
+.changes .notice-actions {
+  gap: 16px;
+}
 .notice-text {
   margin: 0;
   display: grid;
@@ -463,6 +473,42 @@ kbd {
   gap: 24px;
   padding: 12px 20px;
   border-bottom: 1px solid var(--rule);
+}
+.map-keys,
+.week-keys {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+.map-keys {
+  gap: 20px;
+}
+.week-keys .seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.week-keys .icon {
+  width: 12px;
+  height: 12px;
+}
+.week-keys [data-focus="shift|later"] .icon {
+  transform: scaleX(-1);
+}
+.week-keys .count {
+  font-size: 12px;
+}
+.week-keys [aria-disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+.strip-foot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 8px;
 }
 .map-tools .lcd {
   flex: 0 1 720px;
@@ -1053,6 +1099,54 @@ h2 {
   align-self: start;
   line-height: 24px;
 }
+/* One line per project, once a section is long. */
+.todo.short {
+  grid-template-columns: 250px minmax(0, 1fr) auto auto;
+  column-gap: 24px;
+  align-items: baseline;
+  padding: 4px 0;
+}
+.todo.short .proj {
+  justify-self: start;
+  max-width: 100%;
+  line-height: 24px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.todo.short .reason {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.todo.short .reason strong {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+.todo.short .reason span {
+  flex: 0 1 auto;
+}
+.todo.short .reason > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fold {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  border-radius: 3px;
+}
+.fold .icon {
+  align-self: center;
+  color: var(--ink-3);
+}
+.fold[aria-expanded="false"] .icon {
+  transform: rotate(-90deg);
+}
+.fold:hover .icon {
+  color: var(--ink);
+}
 .whose {
   display: grid;
   gap: 1px;
@@ -1323,7 +1417,7 @@ h2 {
   height: 20px;
 }
 .strip-box .meta {
-  margin-top: 8px;
+  line-height: 26px;
 }
 
 .columns {
@@ -1749,6 +1843,14 @@ h2 {
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+/* A problem, not a name plate. */
+.unreadable h1 {
+  font-stretch: 100%;
+  font-weight: 700;
+  font-size: 26px;
+  letter-spacing: -0.015em;
+  text-transform: none;
+}
 .welcome-card p {
   margin: 0;
   color: var(--ink-2);
@@ -1827,6 +1929,14 @@ h2 {
   text-transform: uppercase;
   color: var(--ink-3);
 }
+.pal-of {
+  margin-left: 8px;
+  font-stretch: 100%;
+  font-weight: 500;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
 .pal-item {
   display: flex;
   justify-content: space-between;
@@ -1892,6 +2002,9 @@ h2 {
   :root {
     --names: 256px;
   }
+  .map-keys .word {
+    display: none;
+  }
   /* The name needs the room; the project view says the kind too. */
   .track-name .kind {
     display: none;
@@ -1901,6 +2014,9 @@ h2 {
   }
   .todo {
     grid-template-columns: 225px minmax(0, 1fr) auto;
+  }
+  .todo.short {
+    grid-template-columns: 225px minmax(0, 1fr) auto auto;
   }
   .pub {
     grid-template-columns: 84px 180px minmax(0, 1fr) auto auto;

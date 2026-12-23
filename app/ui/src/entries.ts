@@ -347,13 +347,19 @@ export function scheduledSection(snap: Snapshot, t: Track): HTMLElement {
   const picked = pickedWeek(snap);
   const all = allPlanned || planned.slice(NEAREST).some((l) => l.id === state.editing || (picked && l.date >= picked && l.date <= addDays(picked, 6)));
   const shown = all ? planned : planned.slice(0, NEAREST);
+  const showAll = () => {
+    allPlanned = true;
+    set({ selectedCol: state.selectedCol });
+    // The button is gone, so go on to the first entry it revealed.
+    focusFirst(focusKey(planned[NEAREST].id));
+  };
   return h(
     "section.scheduled",
     { "aria-labelledby": "sched-h" },
     h("h2#sched-h", null, "Scheduled", h("span.count", null, String(planned.length))),
     planned.length ? h("ol.entries", null, rowsOf(t, shown, picked)) : h("p.quiet", null, "Nothing scheduled. Log work with a future date to plan a publication."),
     planned.length > shown.length
-      ? h("button.link.more", { type: "button", onclick: () => ((allPlanned = true), set({ selectedCol: state.selectedCol })) }, `Show all ${planned.length}`)
+      ? h("button.link.more", { type: "button", "data-focus": "all-planned", onclick: showAll }, `Show all ${planned.length}`)
       : null,
   );
 }
