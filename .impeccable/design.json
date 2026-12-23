@@ -813,7 +813,7 @@
       },
       "lcd": {
         "displayName": "LCD",
-        "purpose": "Readout line 1; line 2 is 10.5px, 0.03em, 82% opacity. Width 92%."
+        "purpose": "Both readout lines; line 1 is 650 weight, line 2 is 550. Width 92%."
       }
     },
     "shadows": [
@@ -979,7 +979,7 @@
       "refersTo": "lcd-readout",
       "description": "Two-line reflective readout in the transport; same in both finishes, aria-hidden.",
       "html": "<div class=\"ds-lcd\" aria-hidden=\"true\"><span class=\"ds-l1\">bakery.example · W46 9–15 Nov</span><span class=\"ds-l2\">No work logged this week</span></div>",
-      "css": ".ds-lcd { font-family: var(--font, 'Archivo Variable', Archivo, ui-sans-serif, system-ui, sans-serif); width: 360px; height: 40px; border-radius: 4px; background: linear-gradient(180deg, var(--lcd-bg, #aebb8d), var(--lcd-bg-2, #9fae7c)); color: var(--lcd-ink, #1c2614); box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 0 var(--pad-hi, rgb(255 255 255 / 0.05)); padding: 4px 10px; display: grid; align-content: center; font-stretch: 92%; font-weight: 650; line-height: 1.3; overflow: hidden; } .ds-lcd span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-l1 { font-size: 12px; } .ds-l2 { font-size: 10.5px; letter-spacing: 0.03em; opacity: 0.82; }"
+      "css": ".ds-lcd { font-family: var(--font, 'Archivo Variable', Archivo, ui-sans-serif, system-ui, sans-serif); width: 360px; height: 40px; border-radius: 4px; background: linear-gradient(180deg, var(--lcd-bg, #aebb8d), var(--lcd-bg-2, #9fae7c)); color: var(--lcd-ink, #1c2614); box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 0 var(--pad-hi, rgb(255 255 255 / 0.05)); padding: 4px 10px; display: grid; align-content: center; font-stretch: 92%; font-weight: 650; line-height: 1.2; overflow: hidden; } .ds-lcd span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-l1 { font-size: 13px; } .ds-l2 { font-size: 13px; font-weight: 550; }"
     },
     {
       "name": "Up Next Row",

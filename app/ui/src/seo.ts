@@ -1,8 +1,9 @@
 // The SEO part of the project card: due checks to tick off or move, and the
 // form that records an audit.
 import { api } from "./api";
-import { fact, focusIn, h } from "./dom";
-import { addDays, addMonths, relative, short } from "./format";
+import { draftNote, dropDraft, keepDraft, restore } from "./drafts";
+import { fact, focusFirst, focusIn, h } from "./dom";
+import { addDays, addMonths, lateness, short } from "./format";
 import { saved } from "./data";
 import { prose } from "./prose";
 import { set, state, track } from "./store";
@@ -21,10 +22,11 @@ export function closeSeoForm() {
   const form = state.seoForm;
   if (!form) return;
   set({ seoForm: null });
-  focusIn(document, form.kind === "audit" ? auditKey(form.site) : focusKey("move", form.site, form.check));
+  focusFirst(form.kind === "audit" ? auditKey(form.site) : focusKey("move", form.site, form.check));
 }
 
-function actions(label: string): { row: HTMLElement; start: () => void; fail: (e: unknown) => void } {
+/** `key` names the draft that Cancel forgets. */
+function actions(label: string, key: string): { row: HTMLElement; start: () => void; fail: (e: unknown) => void } {
   const save = h("button.primary.small", { type: "submit" }, label);
   const out = h("output.form-msg.err", { "aria-live": "polite" });
   const start = () => {
@@ -35,15 +37,18 @@ function actions(label: string): { row: HTMLElement; start: () => void; fail: (e
     out.textContent = String(e);
     save.disabled = false;
   };
-  const row = h("div.form-actions", null, save, h("button.ghost.small", { type: "button", onclick: closeSeoForm }, "Cancel"), out);
+  const row = h("div.form-actions", null, save, h("button.ghost.small", { type: "button", onclick: () => (dropDraft(key), closeSeoForm()) }, "Cancel"), out);
   return { row, start, fail };
 }
 
 function moveForm(site: string, c: CheckRef, today: string): HTMLElement {
-  const date = h("input", { type: "date", value: c.date > today ? c.date : addDays(today, 14), required: true }) as HTMLInputElement;
-  const { row, start, fail } = actions("Move check");
+  const key = focusKey("move", site, c);
+  const seen = { date: c.date > today ? c.date : addDays(today, 14) };
+  const draft = { ...restore(key, seen), conflict: false };
+  const date = h("input", { type: "date", value: draft.values.date, required: true }) as HTMLInputElement;
+  const { row, start, fail } = actions("Move check", key);
   queueMicrotask(() => date.focus());
-  return h(
+  const form = h(
     "form.move",
     {
       onsubmit: async (e: Event) => {
@@ -51,26 +56,33 @@ function moveForm(site: string, c: CheckRef, today: string): HTMLElement {
         start();
         try {
           const file = await api.seoCheck(site, c, { action: "move", to: date.value });
+          dropDraft(key);
           set({ seoForm: null });
           await saved(`Updated ${file}`, [file]);
-          focusIn(document, focusKey("move", site, { ...c, date: date.value }));
+          focusFirst(focusKey("move", site, { ...c, date: date.value }), `proj|${site}`);
         } catch (err) {
           fail(err);
         }
       },
     },
+    draftNote(key, draft, () => moveForm(site, c, today)),
     h("label.field", null, h("span", null, "New date"), date),
     row,
   );
+  keepDraft(form, key, seen, () => ({ date: date.value }));
+  return form;
 }
 
 function auditForm(site: string, seo: SeoDoc | undefined, today: string): HTMLElement {
-  const date = h("input", { type: "date", value: today, max: today, required: true }) as HTMLInputElement;
-  const next = h("input", { type: "date", value: addMonths(today, AUDIT_EVERY_MONTHS), min: addDays(today, 1), required: true }) as HTMLInputElement;
-  const doc = h("input", { type: "text", placeholder: "docs/seo-audit.md", spellcheck: "false", autocomplete: "off" }) as HTMLInputElement;
-  const { row, start, fail } = actions("Save audit");
+  const key = auditKey(site);
+  const seen = { date: today, next: addMonths(today, AUDIT_EVERY_MONTHS), doc: "" };
+  const draft = { ...restore(key, seen), conflict: false };
+  const date = h("input", { type: "date", value: draft.values.date, max: today, required: true }) as HTMLInputElement;
+  const next = h("input", { type: "date", value: draft.values.next, min: addDays(today, 1), required: true }) as HTMLInputElement;
+  const doc = h("input", { type: "text", value: draft.values.doc, placeholder: "docs/seo-audit.md", spellcheck: "false", autocomplete: "off" }) as HTMLInputElement;
+  const { row, start, fail } = actions("Save audit", key);
   // The next date follows the audit date until it is changed by hand.
-  let edited = false;
+  let edited = date.value !== "" && next.value !== addMonths(date.value, AUDIT_EVERY_MONTHS);
   next.addEventListener("input", () => (edited = true));
   date.addEventListener("input", () => {
     if (!date.value) return;
@@ -78,7 +90,7 @@ function auditForm(site: string, seo: SeoDoc | undefined, today: string): HTMLEl
     if (!edited) next.value = addMonths(date.value, AUDIT_EVERY_MONTHS);
   });
   queueMicrotask(() => date.focus());
-  return h(
+  const form = h(
     "form.log",
     {
       onsubmit: async (e: Event) => {
@@ -86,14 +98,16 @@ function auditForm(site: string, seo: SeoDoc | undefined, today: string): HTMLEl
         start();
         try {
           const file = await api.seoAudit(site, date.value, next.value, doc.value.trim() || null);
+          dropDraft(key);
           set({ seoForm: null });
           await saved(`Updated ${file}`, [file]);
-          focusIn(document, auditKey(site));
+          focusFirst(auditKey(site), `proj|${site}`);
         } catch (err) {
           fail(err);
         }
       },
     },
+    draftNote(key, draft, () => auditForm(site, seo, today)),
     h("div.pair", null, h("label.field", null, h("span", null, "Audit date"), date), h("label.field", null, h("span", null, "Next audit"), next)),
     h(
       "label.field",
@@ -104,6 +118,8 @@ function auditForm(site: string, seo: SeoDoc | undefined, today: string): HTMLEl
     ),
     row,
   );
+  keepDraft(form, key, seen, () => ({ date: date.value, next: next.value, doc: doc.value.trim() }));
+  return form;
 }
 
 function checkRow(site: string, c: CheckRef & { done?: boolean }, today: string, msg: HTMLElement, list = "tick"): HTMLElement {
@@ -171,7 +187,7 @@ export function dueSeo(site: string, seo: SeoDoc | undefined, today: string): HT
   return h(
     "div.due-seo",
     null,
-    audit ? h("p.reason", null, h("strong", null, "SEO audit due"), h("span", null, `Planned for ${short(audit)}, ${relative(audit, today)}.`), isAuditing(site) ? null : auditButton(site, "link")) : null,
+    audit ? h("p.reason", null, h("strong", null, "SEO audit due"), h("span", null, `Planned for ${short(audit)}, ${lateness(audit, today)}.`), isAuditing(site) ? null : auditButton(site, "link")) : null,
     isAuditing(site) ? auditForm(site, seo, today) : null,
     checks.length ? h("ul.checks", null, checks.map((c) => checkRow(site, c, today, msg))) : null,
     msg,
@@ -210,7 +226,9 @@ export function seoSection(site: string, seo: SeoDoc | undefined, today: string)
           "dl.facts",
           null,
           fact("Last audit", seo.lastAudit ? short(seo.lastAudit) : "None"),
-          fact("Next audit", seo.nextAudit ? short(seo.nextAudit) : "None", seo.nextAudit && seo.nextAudit <= today ? "late" : ""),
+          seo.nextAudit && seo.nextAudit <= today
+            ? fact("Next audit", `${short(seo.nextAudit)}, ${lateness(seo.nextAudit, today)}`, "late")
+            : fact("Next audit", seo.nextAudit ? short(seo.nextAudit) : "None"),
         )
       : null,
     checks.length

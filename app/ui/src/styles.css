@@ -33,7 +33,7 @@
   --key-ink: #16181b;
   --shadow: 0 18px 50px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.35);
 
-  --names: 256px;
+  --names: 300px;
   --meter: 96px;
   --step: 19px;
   --row: 26px;
@@ -251,7 +251,7 @@ html.tauri .transport {
   align-content: center;
   font-stretch: 92%;
   font-weight: 650;
-  line-height: 1.3;
+  line-height: 1.2;
   overflow: hidden;
 }
 .lcd span {
@@ -260,12 +260,11 @@ html.tauri .transport {
   text-overflow: ellipsis;
 }
 .lcd .l1 {
-  font-size: 12px;
+  font-size: 13px;
 }
 .lcd .l2 {
-  font-size: 10.5px;
-  letter-spacing: 0.03em;
-  opacity: 0.82;
+  font-size: 13px;
+  font-weight: 550;
 }
 
 .controls {
@@ -386,7 +385,25 @@ kbd {
   color: var(--ink);
 }
 .problems-toggle .icon {
+  flex: none;
   color: var(--new);
+}
+.notice-text {
+  margin: 0;
+  display: grid;
+}
+.notice-text strong {
+  font-weight: 600;
+}
+.notice-text span {
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.notice-actions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+  margin-left: auto;
 }
 .has-errors .problems-toggle .icon {
   color: var(--clip);
@@ -670,9 +687,9 @@ button.bank-head:hover .hint {
 }
 .track-name .st {
   flex: none;
-  width: 58px;
+  width: 76px;
   text-align: right;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 .st.late {
@@ -1194,7 +1211,8 @@ h2 {
   margin-inline: auto;
 }
 .project-body > .log {
-  margin: 0 0 24px;
+  /* Narrower than the rest, but on the same left edge. */
+  margin: 0 0 24px max(0px, (100% - 1200px) / 2);
 }
 .about {
   display: grid;
@@ -1251,7 +1269,7 @@ h2 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 14px 24px;
-  margin: 0;
+  margin-block: 0;
 }
 .fact dt {
   color: var(--ink-3);
@@ -1261,6 +1279,15 @@ h2 {
   margin: 0;
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+/* The same block as a late status line in the header. */
+.fact.late dd {
+  width: fit-content;
+  margin-top: 2px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--ink) 9%, transparent);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
 }
 .fact.heavy dd {
   color: var(--clip-text);
@@ -1535,6 +1562,18 @@ h2 {
   border: 1px solid var(--rule);
   display: grid;
   gap: 12px;
+}
+.draft-note {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.draft-note .link {
+  flex: none;
 }
 .steppers {
   display: grid;
@@ -1849,6 +1888,14 @@ h2 {
   }
 }
 @media (max-width: 1040px) {
+  /* The smallest window still fits 39 weeks without scrolling sideways. */
+  :root {
+    --names: 256px;
+  }
+  /* The name needs the room; the project view says the kind too. */
+  .track-name .kind {
+    display: none;
+  }
   .folder span {
     display: none;
   }
@@ -1913,4 +1960,8 @@ h2 {
   border-radius: 50%;
   background: var(--fix);
   flex: none;
+}
+.folder .live.off {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--ink-2);
 }

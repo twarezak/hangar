@@ -1,7 +1,8 @@
 // The Shiplog of one project: its entries, and the forms that add, edit,
 // merge and delete them.
 import { api } from "./api";
-import { focusIn, h, icon } from "./dom";
+import { draftNote, dropDraft, keepDraft, restore } from "./drafts";
+import { focusFirst, h, icon } from "./dom";
 import { addDays, short, total, weekSpan } from "./format";
 import { saved } from "./data";
 import { prose } from "./prose";
@@ -79,6 +80,8 @@ function fields(start: EntryValues) {
     const change = (d: number) => {
       counts[k] = Math.max(0, Math.min(max, counts[k] + d));
       show();
+      // Counts for the draft like typing does.
+      wrap.dispatchEvent(new Event("input", { bubbles: true }));
     };
     const wrap = h(
       `div.stepper.${k}`,
@@ -128,8 +131,23 @@ export function runner(button: HTMLButtonElement, out: HTMLElement) {
 const isEmpty = (v: EntryValues) => total(v) === 0 && !v.note;
 const EMPTY = "Add at least one count or a note.";
 
+const draftOfLog = (site: string) => `log|${site}`;
+
+/** The form after "Log work", back to that button when it closes. */
+const focusLog = (site: string) => focusFirst(state.project ? "log" : `log|${site}`, `proj|${site}`);
+
+export function closeLogForm() {
+  const site = state.logFor;
+  set({ logFor: null });
+  if (site) focusLog(site);
+}
+
 export function logForm(t: Track, today: string): HTMLElement {
-  const f = fields({ date: today, note: null });
+  const key = draftOfLog(t.id);
+  const start: EntryValues = { date: today, note: null, new: 0, fix: 0, tech: 0, sponsored: 0 };
+  // Nothing on disk to clash with: a new day only moves the default date.
+  const draft = { ...restore(key, start), conflict: false };
+  const f = fields(draft.values);
   const out = h("output.form-msg.err", { "aria-live": "polite" });
   const save = h("button.primary", { type: "submit" }, "Save entry");
   const run = runner(save, out);
@@ -142,26 +160,31 @@ export function logForm(t: Track, today: string): HTMLElement {
         if (isEmpty(v)) return void (out.textContent = EMPTY);
         void run(async () => {
           const res = await api.log({ site: t.id, ...v });
+          dropDraft(key);
           set({ logFor: null });
           await saved(`${res.created ? "Created" : "Updated"} ${res.file}`, [res.file]);
+          focusLog(t.id);
         });
       },
     },
+    draftNote(key, draft, () => logForm(t, today)),
     ...f.body,
-    h("div.form-actions", null, save, h("button.ghost", { type: "button", onclick: () => set({ logFor: null }) }, "Cancel"), out),
+    h("div.form-actions", null, save, h("button.ghost", { type: "button", onclick: () => (dropDraft(key), closeLogForm()) }, "Cancel"), out),
     h("p.quiet.small", null, "One entry per project per day: if one exists for this date, the counts are added to it."),
   );
+  keepDraft(form, key, start, f.values);
   queueMicrotask(() => f.note.focus());
   return form;
 }
 
+/** Names both the entry's Edit button and its draft. */
 const focusKey = (id: string) => `entry|${id}`;
 
 /** Closes the edit form and returns the focus to the entry's Edit button. */
 export function closeEntryForm() {
   const id = state.editing;
   set({ editing: null });
-  if (id) focusIn(document, focusKey(id));
+  if (id) focusFirst(focusKey(id));
 }
 
 function changed(res: ChangeResult): Promise<void> {
@@ -173,7 +196,12 @@ const idOf = (file: string) => file.replace(/^entries[\\/]/, "").replace(/\.json
 
 export function editForm(l: LogLine): HTMLElement {
   const seen: EntryValues = { date: l.date, note: l.note || null, ...l.counts };
-  const f = fields(seen);
+  const key = focusKey(l.id);
+  // As the form gives them back, so that only real changes count as a draft.
+  const { new: n = 0, fix = 0, tech = 0, sponsored = 0 } = l.counts;
+  const start: EntryValues = { date: l.date, note: l.note.trim() || null, new: n, fix, tech, sponsored };
+  const draft = restore(key, start);
+  const f = fields(draft.values);
   const hint = f.dateHint.textContent;
   const out = h("output.form-msg.err", { "aria-live": "polite" });
   const save = h("button.primary", { type: "submit" }, "Save changes");
@@ -181,17 +209,19 @@ export function editForm(l: LogLine): HTMLElement {
 
   const site = state.snap?.entries[l.id]?.site;
   const taken = () => f.date.value !== l.date && Object.entries(state.snap?.entries ?? {}).some(([id, e]) => id !== l.id && e.site === site && e.date === f.date.value);
-  f.date.addEventListener("input", () => {
+  const checkDate = () => {
     const merge = taken();
     save.textContent = merge ? "Save and merge" : "Save changes";
     f.dateHint.textContent = merge ? `There is already an entry on ${short(f.date.value)}. Saving adds this one to it.` : hint;
     f.dateHint.classList.toggle("notice", merge);
-  });
+  };
+  f.date.addEventListener("input", checkDate);
+  checkDate();
 
   const actions = h("div.form-actions");
   const normal = [
     save,
-    h("button.ghost", { type: "button", onclick: closeEntryForm }, "Cancel"),
+    h("button.ghost", { type: "button", onclick: () => (dropDraft(key), closeEntryForm()) }, "Cancel"),
     h("button.ghost.end", { type: "button", onclick: () => confirmDelete() }, "Delete"),
   ];
   const confirmDelete = () => {
@@ -201,9 +231,11 @@ export function editForm(l: LogLine): HTMLElement {
     del.addEventListener("click", () =>
       void runDelete(async () => {
         const file = await api.deleteEntry(l.id, seen);
+        dropDraft(key);
+        const near = neighbours(del);
         set({ editing: null });
         await saved(`Deleted ${file}`, [file]);
-        focusIn(document, "shiplog");
+        focusFirst(...near, "shiplog");
       }),
     );
     out.textContent = "";
@@ -213,7 +245,7 @@ export function editForm(l: LogLine): HTMLElement {
   actions.append(...normal);
 
   queueMicrotask(() => f.date.focus());
-  return h(
+  const form = h(
     "form.log",
     {
       onsubmit: (e: Event) => {
@@ -222,16 +254,28 @@ export function editForm(l: LogLine): HTMLElement {
         if (isEmpty(v)) return void (out.textContent = EMPTY);
         void run(async () => {
           const res = await api.editEntry(l.id, seen, v, taken());
+          dropDraft(key);
           set({ editing: null });
           await changed(res);
-          focusIn(document, focusKey(idOf(res.file)));
+          focusFirst(focusKey(idOf(res.file)));
         });
       },
     },
+    draftNote(key, draft, () => editForm(l)),
     ...f.body,
     actions,
     out,
   );
+  keepDraft(form, key, start, f.values);
+  return form;
+}
+
+/** Edit buttons next to `at`, the one below first. */
+function neighbours(at: HTMLElement): string[] {
+  const all = [...(at.closest("main")?.querySelectorAll<HTMLElement>('[data-focus^="entry|"]') ?? [])];
+  const below = all.find((b) => at.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const above = all.filter((b) => at.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING).at(-1);
+  return [below, above].flatMap((b) => b?.dataset.focus ?? []);
 }
 
 // ---------- List ----------
@@ -244,7 +288,7 @@ function mergeRow(t: Track, date: string, n: number): HTMLElement {
     void run(async () => {
       const res = await api.mergeDay(t.id, date);
       await changed(res);
-      focusIn(document, focusKey(idOf(res.file)));
+      focusFirst(focusKey(idOf(res.file)));
     }),
   );
   return h("li.same-day", null, h("span", null, `${n} entries on ${short(date)}`), button, out);

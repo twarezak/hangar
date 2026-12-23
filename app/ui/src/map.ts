@@ -1,9 +1,9 @@
 // The week map: every project by ISO week, with the LCD readout above it.
 import { openProject } from "./data";
-import { h } from "./dom";
+import { focusIn, h } from "./dom";
 import { cadence, pct, relative, short, weekSpan } from "./format";
 import { describeCell, fitSteps, markFocus, renderSequencer, scrollToNow } from "./sequencer";
-import { currentCol, set, state, track, visibleTracks } from "./store";
+import { currentCol, isLate, set, state, track, visibleTracks } from "./store";
 import type { State } from "./store";
 import { KIND_LABEL, KINDS } from "./types";
 import { colOf } from "./weeks";
@@ -36,10 +36,11 @@ function lcdLines(): [string, string] {
       .join("  ·  ");
   } else if (snap) {
     const cur = snap.map.weeks[currentCol()];
-    const late = snap.map.tracks.filter((x) => x.status === "overdue" || x.status === "never").length;
+    const late = snap.map.tracks.filter(isLate).length;
+    const never = snap.map.tracks.filter((x) => x.status === "never").length;
     const thisWeek = snap.scheduled.filter((s) => cur && colOf(snap.map.weeks, s.date) <= currentCol() + 1).length;
     lines[0] = `W${cur?.isoWeek ?? "?"}  ${cur ? weekSpan(cur.monday) : ""}  ·  ${snap.map.tracks.length} PROJECTS`;
-    lines[1] = `${late} LATE  ·  ${snap.scheduled.length} SCHEDULED (${thisWeek} BY NEXT WEEK)  ·  ${snap.map.totalUnits} UNITS OF WORK IN 8 WEEKS`;
+    lines[1] = `${late} LATE  ·  ${never ? `${never} WITH NO NEW CONTENT  ·  ` : ""}${snap.scheduled.length} SCHEDULED (${thisWeek} BY NEXT WEEK)  ·  ${snap.map.totalUnits} UNITS OF WORK IN 8 WEEKS`;
   } else {
     lines[0] = "HANGAR";
     lines[1] = "NO DATA FOLDER";
@@ -89,13 +90,17 @@ export function renderLcd() {
 }
 
 export function renderMap(fresh: boolean) {
-  const hadPad = document.activeElement?.classList.contains("pad");
+  const active = document.activeElement;
+  const hadPad = active?.classList.contains("pad");
+  const onName = active instanceof HTMLElement && seqRoot.contains(active) ? active.dataset.focus : undefined;
   const first = fresh || !seqRoot.firstChild;
   tools.replaceChildren(lcdNode, rangeSwitch());
   renderSequencer(seqRoot);
   fitSteps(seqRoot);
   if (first) scrollToNow(seqRoot);
+  enterAtToday();
   if (hadPad) focusCursor();
+  else if (onName) focusIn(seqRoot, onName);
   renderLcd();
 }
 
@@ -103,12 +108,19 @@ new ResizeObserver(() => fitSteps(seqRoot)).observe(seqRoot);
 
 // ---------- Step cursor (keyboard) ----------
 
+/** Tab always finds one pad: the cursor, or today in the first project. */
+function enterAtToday() {
+  if (seqRoot.querySelector('.pad[tabindex="0"]')) return;
+  const pad = seqRoot.querySelector<HTMLElement>(`.pad[data-col="${currentCol()}"]`);
+  if (pad) pad.tabIndex = 0;
+}
+
 export function focusCursor() {
   const c = state.cursor;
   if (!c) return;
   const el = seqRoot.querySelector<HTMLElement>(`.pad[data-track="${CSS.escape(c.track)}"][data-col="${c.col}"]`);
   if (!el) return;
-  seqRoot.querySelectorAll(".pad.cursor").forEach((p) => {
+  seqRoot.querySelectorAll('.pad.cursor, .pad[tabindex="0"]').forEach((p) => {
     p.classList.remove("cursor");
     (p as HTMLElement).tabIndex = -1;
   });
@@ -117,11 +129,24 @@ export function focusCursor() {
   el.focus({ preventScroll: false });
 }
 
+const onPad = () => document.activeElement?.classList.contains("pad") ?? false;
+const focusedName = () => document.activeElement?.closest<HTMLElement>(".track-name") ?? null;
+
 function moveCursor(dRow: number, dCol: number, absolute?: "home" | "end") {
   const tracks = visibleTracks();
   if (!tracks.length || !state.snap) return;
   const cols = state.snap.map.weeks.length;
-  const cur = state.cursor ?? { track: tracks[0].id, col: currentCol() };
+  const name = focusedName();
+  if (name && dRow) {
+    const names = [...seqRoot.querySelectorAll<HTMLElement>(".track-name")];
+    names[names.indexOf(name) + dRow]?.focus();
+    return;
+  }
+  const first = { track: tracks[0].id, col: currentCol() };
+  const known = state.cursor && tracks.some((t) => t.id === state.cursor?.track) ? state.cursor : first;
+  const cur = name ? { track: name.dataset.track!, col: currentCol() } : known;
+  // From outside the pads, the first arrow only enters them.
+  if (!onPad()) dRow = dCol = 0;
   let row = Math.max(0, tracks.findIndex((t) => t.id === cur.track));
   let col = cur.col;
   row = Math.max(0, Math.min(tracks.length - 1, row + dRow));
@@ -138,11 +163,13 @@ seqRoot.addEventListener("keydown", (e) => {
   } else if (e.key === "Home" || e.key === "End") {
     moveCursor(0, 0, e.key === "Home" ? "home" : "end");
     e.preventDefault();
-  } else if (e.key === "Enter" && state.cursor) {
+  } else if (e.key === "Enter" && state.cursor && onPad()) {
     openCell(state.cursor.track, state.cursor.col);
     e.preventDefault();
-  } else if ((e.key === "l" || e.key === "L") && state.cursor && !e.metaKey) {
-    openProject(state.cursor.track, { log: true });
+  } else if (e.key.toLowerCase() === "l" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    const site = focusedName()?.dataset.track ?? (onPad() ? state.cursor?.track : undefined);
+    if (!site) return;
+    openProject(site, { log: true });
     e.preventDefault();
   }
 });

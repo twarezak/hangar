@@ -3,8 +3,8 @@ import "./styles.css";
 
 import { api } from "./api";
 import { closeCardForm, closeProject, newProject, refresh } from "./data";
-import { focusIn, h } from "./dom";
-import { closeEntryForm } from "./entries";
+import { focusIn, focusView, h } from "./dom";
+import { closeEntryForm, closeLogForm } from "./entries";
 import { drawBar, focusFilter, renderHome, viewByNumber } from "./home";
 import { openPalette } from "./palette";
 import { closeSeoForm } from "./seo";
@@ -22,20 +22,26 @@ document.body.append(toastSlot);
 
 // ---------- Drawing ----------
 
-const drawnForm = new Map<HTMLElement, string>();
+/** Which form each view was drawn with; `held` is one the filter has hidden. */
+const drawn = new Map<HTMLElement, { key: string; held: HTMLFormElement | null }>();
 
 /**
  * Draws a view and puts the focus back on the same control. Nothing but the
  * person closes a form that is being filled in: new data from disk waits
- * until the form is closed or another one opens.
+ * until the form is closed or another one opens. The filter works around the
+ * form: the list is drawn again and the same form goes back into it.
  */
-function redraw(root: HTMLElement, draw: () => void) {
-  const form = JSON.stringify([state.session, state.project, state.logFor, state.seoForm, state.editing, state.cardForm]);
-  if (form === drawnForm.get(root) && root.querySelector("form")) return;
-  drawnForm.set(root, form);
+function redraw(root: HTMLElement, draw: () => void, around = false) {
+  const key = JSON.stringify([state.session, state.project, state.logFor, state.seoForm, state.editing, state.cardForm]);
+  const was = drawn.get(root);
+  const form = was?.key === key ? (root.querySelector("form") ?? was.held) : null;
+  if (form?.isConnected && !around) return;
   const active = document.activeElement;
   const focused = active instanceof HTMLElement && root.contains(active) ? active.dataset.focus : undefined;
   draw();
+  const fresh = form && root.querySelector("form");
+  if (form) fresh?.replaceWith(form);
+  drawn.set(root, { key, held: fresh ? null : form });
   if (focused) focusIn(root, focused);
 }
 
@@ -71,11 +77,13 @@ document.addEventListener("keydown", (e) => {
     if (state.project) closeProject();
     else closeCardForm();
   } else if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
-    if (state.logFor) {
-      const site = state.logFor;
-      set({ logFor: null });
-      focusIn(document, state.project ? "log" : `log|${site}`);
-    } else if (state.seoForm) closeSeoForm();
+    if (e.target instanceof HTMLInputElement && e.target.classList.contains("filter")) {
+      // In the filter it clears the filter, and then leaves it. Nothing else closes.
+      e.preventDefault();
+      if (state.filter) set({ filter: "" });
+      else focusView();
+    } else if (state.logFor) closeLogForm();
+    else if (state.seoForm) closeSeoForm();
     else if (state.editing) closeEntryForm();
     else if (state.cardForm) closeCardForm();
     else if (state.project) closeProject();
@@ -83,7 +91,11 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-window.addEventListener("focus", () => void api.git().then((git) => set({ git })));
+window.addEventListener("focus", () => {
+  // Without a watcher this is when changes from outside come in.
+  if (state.session?.dataDir && state.session.error) void refresh();
+  else void api.git().then((git) => set({ git }));
+});
 
 // ---------- Start ----------
 

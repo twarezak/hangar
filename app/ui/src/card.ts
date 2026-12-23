@@ -1,7 +1,8 @@
 // The project card form: adding a project and editing its details.
 import { api } from "./api";
 import { closeCardForm, openProject, saved } from "./data";
-import { focusIn, h, icon } from "./dom";
+import { draftNote, dropDraft, keepDraft, restore } from "./drafts";
+import { focusFirst, h, icon } from "./dom";
 import { runner } from "./entries";
 import { set, track } from "./store";
 import type { CardValues, SiteDoc, Tier } from "./types";
@@ -41,7 +42,7 @@ function fields(start: CardValues) {
   const name = text(start.name, { required: true, placeholder: "example.com" });
   const tier = choice(start.tier, Object.entries(TIER_LABEL));
   const kind = choice(start.kind, [["site", "Site"], ["app", "App"], ["tool", "Tool"]]);
-  const cadence = h("input", { type: "number", min: 0, step: "any", required: true, value: start.cadence });
+  const cadence = h("input", { type: "number", min: 0, step: "any", required: true, value: Number.isNaN(start.cadence) ? "" : start.cadence });
   const note = h("textarea", { rows: 3 });
   note.value = start.note;
   const url = text(start.url, { inputmode: "url", placeholder: "https://example.com" });
@@ -54,20 +55,22 @@ function fields(start: CardValues) {
     const v = url.value.trim();
     return !v || v === start.url || /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `https://${v}`;
   };
+  const typed = (): CardValues => ({
+    name: name.value.trim(),
+    cadence: cadence.valueAsNumber,
+    tier: tier.select.value as Tier,
+    kind: kind.select.value,
+    note: note.value.trim(),
+    url: url.value.trim(),
+    github: github.value.trim(),
+    repo: repo.value.trim(),
+    stack: stack.value.trim(),
+    hosting: hosting.value.trim(),
+  });
   return {
     name,
-    values: (): CardValues => ({
-      name: name.value.trim(),
-      cadence: cadence.valueAsNumber,
-      tier: tier.select.value as Tier,
-      kind: kind.select.value,
-      note: note.value.trim(),
-      url: address(),
-      github: github.value.trim(),
-      repo: repo.value.trim(),
-      stack: stack.value.trim(),
-      hosting: hosting.value.trim(),
-    }),
+    typed,
+    values: (): CardValues => ({ ...typed(), url: address() }),
     planning: h(
       "div.trio",
       null,
@@ -85,7 +88,9 @@ function fields(start: CardValues) {
 
 export function editCardForm(site: string, doc: SiteDoc): HTMLElement {
   const seen = valuesOf(doc);
-  const f = fields(seen);
+  const key = `card|${site}`;
+  const draft = restore(key, seen);
+  const f = fields(draft.values);
   const out = h("output.form-msg.err", { "aria-live": "polite" });
   const save = h("button.primary", { type: "submit" }, "Save details");
   const run = runner(save, out);
@@ -97,25 +102,32 @@ export function editCardForm(site: string, doc: SiteDoc): HTMLElement {
         e.preventDefault();
         void run(async () => {
           const file = await api.editSite(site, seen, f.values());
+          dropDraft(key);
           set({ cardForm: null });
           await saved(`Updated ${file}`, [file]);
-          focusIn(document, "details");
+          focusFirst("details");
         });
       },
     },
+    draftNote(key, draft, () => editCardForm(site, doc)),
     field("Name", f.name),
     f.planning,
     ...f.about,
-    h("div.form-actions", null, save, h("button.ghost", { type: "button", onclick: closeCardForm }, "Cancel"), out),
+    h("div.form-actions", null, save, h("button.ghost", { type: "button", onclick: () => (dropDraft(key), closeCardForm()) }, "Cancel"), out),
   );
+  keepDraft(form, key, seen, f.typed);
   queueMicrotask(() => f.name.focus());
   return form;
 }
 
 export function newCardForm(): HTMLElement {
-  const f = fields(BLANK);
-  const id = text("", { required: true, maxlength: "100", placeholder: "example.com" });
-  let own = false;
+  // No project id has a slash, so this never meets the draft of a card.
+  const key = "card/new";
+  const start = { ...BLANK, id: "" };
+  const draft = restore(key, start);
+  const f = fields(draft.values);
+  const id = text(draft.values.id, { required: true, maxlength: "100", placeholder: "example.com" });
+  let own = id.value !== "" && id.value !== suggestId(f.name.value);
   id.addEventListener("input", () => (own = id.value !== ""));
   f.name.addEventListener("input", () => {
     if (!own) id.value = suggestId(f.name.value);
@@ -132,6 +144,7 @@ export function newCardForm(): HTMLElement {
         const site = id.value.trim();
         void run(async () => {
           const file = await api.createSite(site, f.values());
+          dropDraft(key);
           await saved(`Created ${file}`, [file]);
           // The browser preview writes nothing, so there is no project to open.
           if (track(site)) openProject(site);
@@ -139,11 +152,13 @@ export function newCardForm(): HTMLElement {
         });
       },
     },
+    draftNote(key, draft, newCardForm),
     h("div.duo", null, field("Name", f.name), field("Id", id, "The card's file name in sites/. You can't change it here later.")),
     f.planning,
     ...f.about,
-    h("div.form-actions", null, save, h("button.ghost", { type: "button", onclick: closeCardForm }, "Cancel"), out),
+    h("div.form-actions", null, save, h("button.ghost", { type: "button", onclick: () => (dropDraft(key), closeCardForm()) }, "Cancel"), out),
   );
+  keepDraft(form, key, start, () => ({ ...f.typed(), id: id.value.trim() }));
   queueMicrotask(() => f.name.focus());
   return form;
 }

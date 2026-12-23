@@ -31,11 +31,14 @@ struct AppState {
 #[serde(rename_all = "camelCase")]
 struct Session {
     data_dir: Option<String>,
-    /// A folder was saved but cannot be opened any more.
+    /// With a folder: it is open but not watched. Without one: the saved
+    /// folder cannot be opened any more.
     error: Option<String>,
 }
 
 fn start_watching(app: &AppHandle, state: &AppState, root: &Path) -> Result<(), String> {
+    // Drop the old watcher first, so a failure never leaves the last folder watched.
+    *state.watcher.lock().expect("watcher lock") = None;
     let handle = app.clone();
     let w = watch::watch(root, move |files| {
         let _ = handle.emit("data-changed", files);
@@ -53,6 +56,16 @@ fn current_dir(state: &AppState) -> Result<PathBuf, String> {
         .ok_or_else(|| "No data folder chosen yet".to_string())
 }
 
+/// Makes `root` the open folder. It stays open when watching it fails.
+fn open_folder(app: &AppHandle, state: &AppState, root: PathBuf) -> Session {
+    *state.data_dir.lock().expect("data dir lock") = Some(root.clone());
+    Session {
+        error: start_watching(app, state, &root).err(),
+        data_dir: Some(root.to_string_lossy().into_owned()),
+    }
+}
+
+/// Also called again to retry watching.
 #[tauri::command]
 fn session(app: AppHandle, state: State<'_, AppState>) -> Session {
     let saved = settings::load(&state.config_dir).data_dir;
@@ -63,14 +76,7 @@ fn session(app: AppHandle, state: State<'_, AppState>) -> Session {
         };
     };
     match resolve_data_dir(&dir) {
-        Ok(root) => {
-            *state.data_dir.lock().expect("data dir lock") = Some(root.clone());
-            let error = start_watching(&app, &state, &root).err();
-            Session {
-                data_dir: Some(root.to_string_lossy().into_owned()),
-                error,
-            }
-        }
+        Ok(root) => open_folder(&app, &state, root),
         Err(e) => Session {
             data_dir: None,
             error: Some(e.to_string()),
@@ -83,7 +89,7 @@ fn set_data_dir(
     app: AppHandle,
     state: State<'_, AppState>,
     path: String,
-) -> Result<String, String> {
+) -> Result<Session, String> {
     let root = resolve_data_dir(&PathBuf::from(&path)).map_err(|e| e.to_string())?;
     settings::save(
         &state.config_dir,
@@ -91,9 +97,7 @@ fn set_data_dir(
             data_dir: Some(PathBuf::from(&path)),
         },
     )?;
-    *state.data_dir.lock().expect("data dir lock") = Some(root.clone());
-    start_watching(&app, &state, &root)?;
-    Ok(root.to_string_lossy().into_owned())
+    Ok(open_folder(&app, &state, root))
 }
 
 #[tauri::command]

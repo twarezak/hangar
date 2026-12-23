@@ -26,7 +26,8 @@ export const api = {
     return invoke("snapshot", { back, ahead });
   },
 
-  async chooseFolder(): Promise<string | null> {
+  /** Null when no folder was picked. */
+  async chooseFolder(): Promise<Session | null> {
     if (!inTauri) return null;
     const { open } = await import("@tauri-apps/plugin-dialog");
     const picked = await open({ directory: true, multiple: false, title: "Choose the Hangar data folder" });

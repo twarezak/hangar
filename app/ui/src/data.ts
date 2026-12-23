@@ -1,6 +1,6 @@
 // Loading and changing data: every write goes through here back to the screen.
 import { api } from "./api";
-import { focusIn } from "./dom";
+import { focusFirst, focusIn, focusLost } from "./dom";
 import { colOf } from "./weeks";
 import { set, state } from "./store";
 
@@ -34,13 +34,21 @@ export async function saved(toast: string, files: string[]) {
 
 export async function chooseFolder() {
   try {
-    const dir = await api.chooseFolder();
-    if (!dir) return;
-    set({ session: { dataDir: dir, error: null }, cursor: null });
+    const session = await api.chooseFolder();
+    if (!session) return;
+    set({ session, folderError: null, cursor: null });
     await refresh();
   } catch (err) {
-    set({ session: { dataDir: state.session?.dataDir ?? null, error: String(err) } });
+    set({ folderError: String(err) });
   }
+}
+
+/** Opens the same folder again and tries to watch it. */
+export async function retryWatching() {
+  const session = await api.session();
+  set({ session, ...(session.error ? {} : { toast: "Watching for changes again" }) });
+  if (session.dataDir) await refresh();
+  if (focusLost()) focusFirst("retry-watching");
 }
 
 /** Shows one project over the current view; `week` is a Monday to highlight. */
@@ -60,12 +68,13 @@ export function newProject() {
 export function closeCardForm() {
   const was = state.cardForm;
   set({ cardForm: null });
-  focusIn(document, was === "new" ? "new-project" : "details");
+  focusFirst(was === "new" ? "new-project" : "details");
 }
 
 /** Back to the view the project was opened from, at the same place. */
 export function closeProject() {
   const site = state.project;
   set({ project: null, selectedCol: null });
-  if (site) focusIn(document, `proj|${site}`);
+  // On the map the cursor takes the focus back, if it was on this project.
+  if (site && !(state.view === "map" && state.cursor?.track === site)) focusFirst(`proj|${site}`);
 }

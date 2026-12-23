@@ -84,3 +84,19 @@ The thresholds are constants in `crates/hangar-core/src/attention.rs` and can be
 **Decision.** The app and `hangar project` add and edit cards through the same core code. The id is chosen once, when the project is added, and an edit changes only the card. An edit writes only the fields that differ, so it adds no defaults the card left out. The app sends what the form showed, and the write is refused if the file has changed since. Adding never replaces an existing file, even an invalid one.
 
 **Consequences.** Renaming an id or deleting a project is still done by hand in the files. The form leaves out `analytics`, `schedule`, `tags`, `startedAt` and `stores`, and keeps them when it saves.
+
+## 2026-12-23: Unsaved changes stay with the form
+
+**Context.** Escape, the filter or a change of view closed a form and lost what was typed. Agents write to the same files, so the entry or card behind a form can change while it is open.
+
+**Decision.** A form that closes without saving keeps its values in memory and shows them when it opens again. Save, Cancel and "Start over" forget them. On reopening, only the fields the user changed come from the draft and the rest follow the file. If the same field changed in both places, the form shows the user's version and says so. The core still refuses a write when the file differs from what the form showed.
+
+**Consequences.** Drafts are lost when the app quits, and nothing unsaved is written to the data folder.
+
+## 2026-12-23: One meaning of late
+
+**Context.** The map counted a project with no new content as late, while Up next did not.
+
+**Decision.** Late is only the `overdue` status from the core: past due, with nothing new scheduled in time. A project that never had new content has no due date to miss, so "No new content yet" is a status of its own. The project header also names overdue SEO work, and does not say "On rhythm" beside it.
+
+**Consequences.** The app and `hangar next` agree, because both take the status from the core.
