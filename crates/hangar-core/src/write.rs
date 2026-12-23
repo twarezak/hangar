@@ -69,10 +69,45 @@ pub fn write_doc(
     Ok(path)
 }
 
+/// Reads one document for editing. `None` when the file does not exist; a file
+/// that is not a JSON object is an error, so it is never overwritten.
+pub fn read_doc(
+    root: &Path,
+    collection: Collection,
+    id: &str,
+) -> Result<Option<Map<String, Value>>, WriteError> {
+    let path = root.join(collection.dir_name()).join(format!("{id}.json"));
+    let text = match fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(WriteError::Io(path, e)),
+    };
+    let corrupt = |why: String| WriteError::Corrupt(relative_file(collection, id), why);
+    match serde_json::from_str(&text) {
+        Ok(Value::Object(doc)) => Ok(Some(doc)),
+        Ok(_) => Err(corrupt("the file is not a JSON object".into())),
+        Err(e) => Err(corrupt(e.to_string())),
+    }
+}
+
 #[derive(Debug)]
 pub enum WriteError {
     UnknownProject(String),
     NothingToLog,
+    /// `done` tells whether a done or an open check was looked for.
+    NoSuchCheck {
+        file: String,
+        what: String,
+        done: bool,
+    },
+    AuditOrder {
+        date: NaiveDate,
+        next: NaiveDate,
+    },
+    OlderAudit {
+        date: NaiveDate,
+        last: NaiveDate,
+    },
     Io(PathBuf, io::Error),
     Corrupt(String, String),
 }
@@ -88,9 +123,22 @@ impl fmt::Display for WriteError {
             WriteError::NothingToLog => {
                 write!(f, "nothing to log: give at least one count or a note")
             }
-            WriteError::Io(path, e) => write!(f, "cannot write {}: {e}", path.display()),
+            WriteError::NoSuchCheck { file, what, done } => write!(
+                f,
+                "{file}: no {} check \"{what}\"; it may have changed on disk",
+                if *done { "done" } else { "open" }
+            ),
+            WriteError::AuditOrder { date, next } => write!(
+                f,
+                "the next audit ({next}) must be later than this one ({date})"
+            ),
+            WriteError::OlderAudit { date, last } => write!(
+                f,
+                "a newer audit is already recorded ({last}); {date} would replace it"
+            ),
+            WriteError::Io(path, e) => write!(f, "cannot read or write {}: {e}", path.display()),
             WriteError::Corrupt(file, why) => {
-                write!(f, "{file}: {why}; fix it before logging to it")
+                write!(f, "{file}: {why}; fix it first")
             }
         }
     }
@@ -142,14 +190,12 @@ pub fn log_entry(ws: &Workspace, req: &LogRequest) -> Result<LogOutcome, WriteEr
 
     let (id, mut doc, outcome) = match existing {
         Some(id) => {
-            let rel = relative_file(Collection::Entries, &id);
-            let path = ws
-                .root
-                .join(Collection::Entries.dir_name())
-                .join(format!("{id}.json"));
-            let text = fs::read_to_string(&path).map_err(|e| WriteError::Io(path.clone(), e))?;
-            let doc: Value =
-                serde_json::from_str(&text).map_err(|e| WriteError::Corrupt(rel, e.to_string()))?;
+            let doc = read_doc(&ws.root, Collection::Entries, &id)?.ok_or_else(|| {
+                WriteError::Io(
+                    ws.root.join(relative_file(Collection::Entries, &id)),
+                    io::ErrorKind::NotFound.into(),
+                )
+            })?;
             (id.clone(), doc, LogOutcome::Updated(id))
         }
         None => {
@@ -159,38 +205,32 @@ pub fn log_entry(ws: &Workspace, req: &LogRequest) -> Result<LogOutcome, WriteEr
             doc.insert("date".into(), Value::from(date.clone()));
             doc.insert("source".into(), Value::from(req.source.clone()));
             doc.insert("createdAt".into(), Value::from(req.now_ms));
-            (id.clone(), Value::Object(doc), LogOutcome::Created(id))
+            (id.clone(), doc, LogOutcome::Created(id))
         }
     };
 
-    let obj = doc.as_object_mut().ok_or_else(|| {
-        WriteError::Corrupt(
-            relative_file(Collection::Entries, &id),
-            "the file is not a JSON object".into(),
-        )
-    })?;
     for (key, add) in [
         ("new", req.counts.new),
         ("fix", req.counts.fix),
         ("tech", req.counts.tech),
         ("sponsored", req.counts.sponsored),
     ] {
-        let current = obj.get(key).and_then(Value::as_u64).unwrap_or(0);
+        let current = doc.get(key).and_then(Value::as_u64).unwrap_or(0);
         let total = current + u64::from(add);
         if total > 0 {
-            obj.insert(key.into(), Value::from(total));
+            doc.insert(key.into(), Value::from(total));
         }
     }
     if let Some(note) = note {
-        let merged = match obj.get("note").and_then(Value::as_str).map(str::trim) {
+        let merged = match doc.get("note").and_then(Value::as_str).map(str::trim) {
             Some(old) if !old.is_empty() && old.contains(note) => old.to_string(),
             Some(old) if !old.is_empty() => format!("{old}; {note}"),
             _ => note.to_string(),
         };
-        obj.insert("note".into(), Value::from(merged));
+        doc.insert("note".into(), Value::from(merged));
     }
 
-    write_doc(&ws.root, Collection::Entries, &id, &doc)
+    write_doc(&ws.root, Collection::Entries, &id, &Value::Object(doc))
         .map_err(|e| WriteError::Io(ws.root.join(relative_file(Collection::Entries, &id)), e))?;
     Ok(outcome)
 }

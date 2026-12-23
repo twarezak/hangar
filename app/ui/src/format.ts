@@ -18,6 +18,16 @@ export function addDays(d: string, n: number): string {
   return iso(x);
 }
 
+/** Same day `n` months later, or the last day of a shorter month. */
+export function addMonths(d: string, n: number): string {
+  const x = parse(d);
+  const day = x.getUTCDate();
+  x.setUTCDate(1);
+  x.setUTCMonth(x.getUTCMonth() + n + 1, 0);
+  x.setUTCDate(Math.min(day, x.getUTCDate()));
+  return iso(x);
+}
+
 export function daysBetween(a: string, b: string): number {
   return Math.round((parse(b).getTime() - parse(a).getTime()) / 86_400_000);
 }

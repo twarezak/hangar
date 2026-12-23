@@ -56,6 +56,8 @@ The `<id>` of a project is its card's file name without `.json`, for example `ex
 
 `{site, lastAudit, nextAudit, auditDoc, note, checks: [{date, what, source, done, doneAt}]}`. A check with `done: false` and a date on or before today shows up in "What's next". Mark a finished check `done: true` with `doneAt`; don't delete it.
 
+`hangar seo` makes these changes from the command line: `list`, `done`, `reopen`, `move` and `audit`. It finds a check by part of its text or by its date. `audit` sets `lastAudit` and `nextAudit`, 6 months later unless you pass `--next`.
+
 ## Weeks
 
 ISO 8601: weeks run Monday to Sunday and are numbered as in the calendar, so 30 November 2026 is in week 49.

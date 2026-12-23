@@ -1,4 +1,4 @@
-import type { GitStatus, Session, Snapshot, Track } from "./types";
+import type { GitStatus, SeoForm, Session, Snapshot, Track } from "./types";
 
 export interface Cursor {
   track: string;
@@ -24,6 +24,8 @@ export interface State {
   /** Pads that just changed on disk: "trackId|col". */
   hits: Set<string>;
   logFor: string | null;
+  /** Open SEO form on the project card. */
+  seoForm: SeoForm | null;
   toast: string | null;
 }
 
@@ -43,6 +45,7 @@ export const state: State = {
   git: null,
   hits: new Set(),
   logFor: null,
+  seoForm: null,
   toast: null,
 };
 
@@ -54,6 +57,8 @@ export function subscribe(fn: Listener) {
 }
 
 export function set(patch: Partial<State>) {
+  // Leaving a project closes its SEO form.
+  if ("selected" in patch && patch.selected !== state.selected && !patch.seoForm) patch = { ...patch, seoForm: null };
   Object.assign(state, patch);
   const keys = Object.keys(patch) as (keyof State)[];
   for (const fn of listeners) fn(keys);

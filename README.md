@@ -25,6 +25,10 @@ cargo run -p hangar -- --data fixtures check        # validate every file
 cargo run -p hangar -- --data fixtures next         # what to come back to
 cargo run -p hangar -- --data fixtures next --scheduled
 cargo run -p hangar -- --data fixtures log example.com --new 1 --note "New page"
+cargo run -p hangar -- --data fixtures seo list     # SEO checks and audits that are due
+cargo run -p hangar -- --data fixtures seo done bakery.example "refreshed recipes"
+cargo run -p hangar -- --data fixtures seo move bakery.example 2026-12-10 --to 2027-01-20
+cargo run -p hangar -- --data fixtures seo audit bakery.example --doc docs/seo-audit.md
 cargo run -p hangar -- --data fixtures fmt --check  # files not in the canonical format
 ```
 

@@ -280,7 +280,7 @@ Corners are small and mechanical: 1px meter segments, 3px pads and kind tags, 4p
 
 ### Buttons
 Tactile keys rather than flat links.
-- **Shape:** gently squared (5px), 32px tall; small variant 26px.
+- **Shape:** gently squared (5px), 32px tall; small variant 26px at 12px text, for both primary and ghost.
 - **Primary:** key pair (`key` / `key-ink`), 650 weight, 0 14px padding, bottom key shade.
 - **Hover / Focus:** brightness 1.08 on hover; pressed moves down 1px with an inset top shade; focus is the global 2px `ink` outline at 2px offset.
 - **Ghost:** transparent with a 1px `rule-strong` border and `ink-2` text, going to `ink` on hover.
@@ -299,6 +299,11 @@ Tactile keys rather than flat links.
 - **Style:** text fields are `enclosure` wells with a 1px `rule-strong` border, 5px radius and 6px 8px padding. The search field is a 28px `panel` box with a 1px `rule` border and a drawn search icon.
 - **Focus:** fields take a 2px outline of 60% ink at 0 offset. The search box strengthens its border to `rule-strong` and lifts its icon to `ink-2`.
 - **Error:** form messages in clip red.
+
+### SEO checks
+- **Row:** a native 14px checkbox in a 24px hit area (accent `key`), the date, then the full text at 12px. Due dates are `ink` at 650 weight.
+- **Date:** a button with a `rule-strong` underline that opens the move form in place of the row.
+- **Done today:** the row stays, struck through in `ink-3`, so a wrong tick can be taken back.
 
 ### Navigation
 - **Transport bar:** wordmark and "Shiplog" plate, the LCD (flexible, 260 to 660px), the "Weeks" range keys (13 / 26 / 52), search, a ⌘K key cap, the folder indicator (green live dot, folder icon, folder name) and git state. On macOS the bar leaves 88px for the window controls and doubles as the drag region.

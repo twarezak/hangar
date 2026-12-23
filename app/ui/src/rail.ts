@@ -1,9 +1,10 @@
 // The right rail: "Up next" and "Scheduled" across projects, or one
 // project's card and Shiplog when a track is selected.
 import { api } from "./api";
-import { h, icon } from "./dom";
+import { fact, h, icon } from "./dom";
 import { addDays, cadence, pct, relative, short, total, weekSpan, withDay } from "./format";
 import { colOf } from "./sequencer";
+import { focusIn, seoSection } from "./seo";
 import { set, state, track } from "./store";
 import type { Counts, EntryDoc, Kind, NextItem, Reason, Snapshot, Track } from "./types";
 import { KIND_LABEL, KINDS } from "./types";
@@ -129,10 +130,6 @@ function mondayOf(d: string): string {
   const x = new Date(`${d}T00:00:00Z`);
   const wd = (x.getUTCDay() + 6) % 7;
   return addDays(d, -wd);
-}
-
-function fact(label: string, value: string | HTMLElement, tone = ""): HTMLElement {
-  return h("div.fact", { class: tone }, h("dt", null, label), h("dd", null, value));
 }
 
 interface LogLine {
@@ -264,8 +261,6 @@ function detail(snap: Snapshot, t: Track): HTMLElement {
     site?.github ? { label: "GitHub", href: site.github.startsWith("http") ? site.github : `https://github.com/${site.github}` } : null,
   ].filter(Boolean) as { label: string; href: string }[];
 
-  const openChecks = (seo?.checks ?? []).filter((c) => !c.done).sort((a, b) => (a.date < b.date ? -1 : 1));
-
   return h(
     "section.detail",
     { "aria-labelledby": "detail-h" },
@@ -273,7 +268,7 @@ function detail(snap: Snapshot, t: Track): HTMLElement {
       "div.detail-top",
       null,
       h("button.back", { type: "button", onclick: () => set({ selected: null, selectedCol: null, logFor: null }) }, icon("back"), "All projects"),
-      h("button.primary.small", { type: "button", onclick: () => set({ logFor: t.id }) }, "Log work"),
+      h("button.primary.small", { type: "button", onclick: () => set({ logFor: t.id, seoForm: null }) }, "Log work"),
     ),
     h("h2#detail-h.detail-h", null, t.name),
     h("p.detail-sub", null, [t.tier === "maint" ? "Maintenance" : t.tier[0].toUpperCase() + t.tier.slice(1), t.kind, t.cadence > 0 ? `new content every ${t.cadence} weeks` : "no cadence"].join(" · ")),
@@ -297,26 +292,7 @@ function detail(snap: Snapshot, t: Track): HTMLElement {
       fact("Planned entries", String(t.plannedCount)),
     ),
     site?.note ? h("p.card-note", null, site.note) : null,
-    seo
-      ? h(
-          "div.seo",
-          null,
-          h("h3.sub-h", null, "SEO"),
-          h(
-            "dl.facts",
-            null,
-            fact("Last audit", seo.lastAudit ? short(seo.lastAudit) : "—"),
-            fact("Next audit", seo.nextAudit ? short(seo.nextAudit) : "—", seo.nextAudit && seo.nextAudit <= today ? "late" : ""),
-          ),
-          openChecks.length
-            ? h(
-                "ul.checks",
-                null,
-                openChecks.map((c) => h("li", { class: c.date <= today ? "late" : "" }, h("span.day", null, short(c.date)), h("span", null, c.what))),
-              )
-            : h("p.quiet.small", null, "No open checks."),
-        )
-      : null,
+    seo || t.kind === "site" ? seoSection(t.id, seo, today) : null,
     h(
       "div.log-list",
       null,
@@ -346,9 +322,12 @@ export function renderRail(root: HTMLElement) {
   const snap = state.snap;
   if (!snap) return;
   const t = track(state.selected);
+  const active = document.activeElement;
+  const focused = active instanceof HTMLElement && root.contains(active) ? active.dataset.focus : undefined;
   if (t) {
     root.replaceChildren(detail(snap, t));
   } else {
     root.replaceChildren(nextList(snap), scheduledList(snap));
   }
+  if (focused) focusIn(root, focused);
 }

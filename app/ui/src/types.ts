@@ -93,12 +93,22 @@ export interface EntryDoc extends Counts {
   [key: string]: unknown;
 }
 
+/** Checks have no id: date and text identify one within a project. */
+export interface CheckRef {
+  date: string;
+  what: string;
+}
+
+export type CheckChange = { action: "done" } | { action: "reopen" } | { action: "move"; to: string };
+
+export type SeoForm = { kind: "audit"; site: string } | { kind: "move"; site: string; check: CheckRef };
+
 export interface SeoDoc {
   site: string;
   lastAudit?: string | null;
   nextAudit?: string | null;
   auditDoc?: string | null;
-  checks?: { date: string; what: string; done?: boolean; doneAt?: string; source?: string }[];
+  checks?: (CheckRef & { done?: boolean; doneAt?: string; source?: string })[];
   [key: string]: unknown;
 }
 

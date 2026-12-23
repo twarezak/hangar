@@ -6,6 +6,7 @@ import { h, icon } from "./dom";
 import { cadence, pct, relative, short, weekSpan } from "./format";
 import { openPalette } from "./palette";
 import { renderRail } from "./rail";
+import { closeSeoForm } from "./seo";
 import { colOf, describeCell, fitSteps, markFocus, renderSequencer, scrollToNow } from "./sequencer";
 import { currentCol, set, state, subscribe, track, visibleTracks } from "./store";
 import type { State } from "./store";
@@ -276,7 +277,10 @@ function render(keys: (keyof State)[]) {
     if (hadPad) focusCursor();
     renderLcd();
   }
-  if (all || keys.some((k) => ["selected", "selectedCol", "logFor"].includes(k))) renderRail(railRoot);
+  // New data from disk must not wipe a form that is being filled in. The rail
+  // catches up when the form closes.
+  const typing = railRoot.querySelector("form") !== null && !keys.includes("session");
+  if ((all && !typing) || keys.some((k) => ["selected", "selectedCol", "logFor", "seoForm"].includes(k))) renderRail(railRoot);
   if (all || keys.some((k) => ["cursor", "hover", "selected"].includes(k))) renderLcd();
   if (keys.includes("toast")) {
     toastSlot.replaceChildren(state.toast ? h("div.toast", null, state.toast) : "");
@@ -376,6 +380,7 @@ document.addEventListener("keydown", (e) => {
     transportSlot.querySelector<HTMLInputElement>(".filter")?.focus();
   } else if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
     if (state.logFor) set({ logFor: null });
+    else if (state.seoForm) closeSeoForm();
     else if (state.selected) set({ selected: null, selectedCol: null });
     else if (state.filter) set({ filter: "" });
   }

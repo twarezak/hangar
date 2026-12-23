@@ -6,8 +6,9 @@ mod platform;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use chrono::Local;
+use chrono::{Local, NaiveDate};
 use hangar_core::model::{parse_date, Counts};
+use hangar_core::seo::{change_check, record_audit, CheckChange, CheckRef};
 use hangar_core::snapshot::Snapshot;
 use hangar_core::store::{relative_file, resolve_data_dir, Collection};
 use hangar_core::write::{LogOutcome, LogRequest};
@@ -105,6 +106,10 @@ fn snapshot(state: State<'_, AppState>, back: u32, ahead: u32) -> Result<Snapsho
     ))
 }
 
+fn parse_day(s: &str) -> Result<NaiveDate, String> {
+    parse_date(s).ok_or_else(|| format!("\"{s}\" is not a date (YYYY-MM-DD)"))
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct LogInput {
@@ -126,8 +131,7 @@ struct LogResult {
 fn log_entry(state: State<'_, AppState>, input: LogInput) -> Result<LogResult, String> {
     let dir = current_dir(&state)?;
     let ws = hangar_core::load(&dir).map_err(|e| e.to_string())?;
-    let date = parse_date(&input.date)
-        .ok_or_else(|| format!("\"{}\" is not a date (YYYY-MM-DD)", input.date))?;
+    let date = parse_day(&input.date)?;
     let req = LogRequest {
         site: input.site,
         date,
@@ -141,6 +145,54 @@ fn log_entry(state: State<'_, AppState>, input: LogInput) -> Result<LogResult, S
         created: matches!(out, LogOutcome::Created(_)),
         file: relative_file(Collection::Entries, out.id()),
     })
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", tag = "action")]
+enum CheckAction {
+    Done,
+    Reopen,
+    Move { to: String },
+}
+
+/// Changes one SEO check and returns the changed file.
+#[tauri::command]
+fn seo_check(
+    state: State<'_, AppState>,
+    site: String,
+    date: String,
+    what: String,
+    change: CheckAction,
+) -> Result<String, String> {
+    let ws = hangar_core::load(&current_dir(&state)?).map_err(|e| e.to_string())?;
+    let change = match change {
+        CheckAction::Done => CheckChange::Done(Local::now().date_naive()),
+        CheckAction::Reopen => CheckChange::Reopen,
+        CheckAction::Move { to } => CheckChange::Move(parse_day(&to)?),
+    };
+    change_check(&ws, &site, &CheckRef { date, what }, change).map_err(|e| e.to_string())?;
+    Ok(relative_file(Collection::Seo, &site))
+}
+
+/// Records an SEO audit and returns the changed file.
+#[tauri::command]
+fn seo_audit(
+    state: State<'_, AppState>,
+    site: String,
+    date: String,
+    next: String,
+    doc: Option<String>,
+) -> Result<String, String> {
+    let ws = hangar_core::load(&current_dir(&state)?).map_err(|e| e.to_string())?;
+    record_audit(
+        &ws,
+        &site,
+        parse_day(&date)?,
+        parse_day(&next)?,
+        doc.as_deref(),
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(relative_file(Collection::Seo, &site))
 }
 
 #[tauri::command]
@@ -167,8 +219,33 @@ pub fn run() {
             set_data_dir,
             snapshot,
             log_entry,
+            seo_check,
+            seo_audit,
             git_status
         ])
         .run(tauri::generate_context!())
         .expect("error while running Hangar");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The shapes `app/ui/src/api.ts` sends.
+    #[test]
+    fn check_actions_match_the_ui() {
+        let parse = |s: &str| serde_json::from_str::<CheckAction>(s);
+        assert!(matches!(
+            parse(r#"{"action":"done"}"#),
+            Ok(CheckAction::Done)
+        ));
+        assert!(matches!(
+            parse(r#"{"action":"reopen"}"#),
+            Ok(CheckAction::Reopen)
+        ));
+        assert!(matches!(
+            parse(r#"{"action":"move","to":"2027-01-20"}"#),
+            Ok(CheckAction::Move { to }) if to == "2027-01-20"
+        ));
+    }
 }
