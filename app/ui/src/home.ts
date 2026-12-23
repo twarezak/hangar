@@ -1,5 +1,5 @@
 // The main window: the bar with the views, data problems, and one view at a time.
-import { api } from "./api";
+import { renderFirstRun, renderWelcome } from "./welcome";
 import { chooseFolder, newProject, openProject, openSettings, retryWatching } from "./data";
 import { focusLost, focusView, h, icon, keepFocus } from "./dom";
 import { focusCursor, mapRoot, renderLcd, renderMap, seqRoot } from "./map";
@@ -11,11 +11,12 @@ import { renderSchedule } from "./schedule";
 import { covering, set, state, track } from "./store";
 import type { State, View } from "./store";
 
+const welcomeRoot = h("main.view.greeting", { "aria-label": "Welcome" });
 const projectsRoot = h("main.view", { "aria-label": "Projects" });
 const nextRoot = h("main.view", { "aria-label": "Up next" });
 const scheduleRoot = h("main.view", { "aria-label": "Schedule" });
 const projectRoot = h("main.view.project", { "aria-label": "Project", hidden: true });
-const views: Record<View, HTMLElement> = { projects: projectsRoot, next: nextRoot, schedule: scheduleRoot, map: mapRoot };
+const views: Record<View, HTMLElement> = { welcome: welcomeRoot, projects: projectsRoot, next: nextRoot, schedule: scheduleRoot, map: mapRoot };
 const barSlot = h("div");
 const noticeSlot = h("div");
 const dataSlot = h("div");
@@ -96,7 +97,11 @@ function settingsButton(): HTMLElement | null {
   return h("button.theme", { type: "button", title: "Settings (⌘,)", "aria-label": "Settings", "data-focus": "settings", onclick: openSettings }, icon("settings"));
 }
 
+/** The welcome screen has the name and the views in it, so the bar only drags the window. */
+const greeting = () => !state.session?.dataDir || (state.snap !== null && state.view === "welcome" && !state.project && !covering());
+
 function bar(): HTMLElement {
+  if (greeting()) return h("header.transport.bare", { "data-tauri-drag-region": true });
   const search = h("input.filter", {
     type: "search",
     placeholder: "Filter projects",
@@ -109,13 +114,15 @@ function bar(): HTMLElement {
   return h(
     "header.transport",
     { "data-tauri-drag-region": true },
-    h("span.wordmark", { "data-tauri-drag-region": true }, "Hangar"),
+    state.snap ? h("button.wordmark", { type: "button", title: "Welcome screen", "data-focus": "wordmark", onclick: () => set({ view: "welcome" }) }, "Hangar") : h("span.wordmark", { "data-tauri-drag-region": true }, "Hangar"),
     state.snap ? viewKeys() : null,
     h("div.controls", null, newButton(), state.snap ? h("label.search", null, icon("search"), search) : null, h("button.k", { type: "button", "data-focus": "palette", onclick: openPalette, "aria-label": "Command palette" }, h("kbd", null, "⌘K")), settingsButton(), folderBadge(), gitBadge()),
   );
 }
 
 export function focusFilter() {
+  // The welcome screen has nothing to filter.
+  if (greeting() && state.snap) set({ view: "projects" });
   barSlot.querySelector<HTMLInputElement>(".filter")?.focus();
 }
 
@@ -241,31 +248,6 @@ function unreadable(): HTMLElement {
   );
 }
 
-// ---------- Onboarding ----------
-
-function welcome(): HTMLElement {
-  const err = state.folderError ?? state.session?.error;
-  return h(
-    "main.welcome",
-    { "data-tauri-drag-region": true },
-    h(
-      "div.welcome-card",
-      null,
-      h("div.welcome-pads", { "aria-hidden": "true" }, ...Array.from({ length: 16 }, (_, i) => h("i", { "data-on": [2, 5, 8, 11, 15].includes(i) ? "1" : null }))),
-      h("h1", null, "Hangar"),
-      h("p.lede", null, "One view of every project: when work happened, what is scheduled, and where to go back next."),
-      h(
-        "p",
-        null,
-        "Your projects are kept as plain files in a folder of your own, ideally a git repository. Choose that folder. Hangar has no database of its own and never commits for you.",
-      ),
-      err ? h("p.form-msg.err", null, err) : null,
-      h("button.primary", { type: "button", onclick: () => void chooseFolder() }, icon("folder"), "Choose data folder…"),
-      api.inTauri ? null : h("p.quiet.small", null, "Browser preview: start the app with npm run tauri dev to open real folders."),
-    ),
-  );
-}
-
 // ---------- Drawing ----------
 
 export function drawBar() {
@@ -276,6 +258,9 @@ export function drawBar() {
   el?.focus();
   if (el instanceof HTMLInputElement) el.setSelectionRange(el.value.length, el.value.length);
 }
+
+/** The welcome screen has been on since it was last opened. */
+let greeted = false;
 
 /** The shift the project was last drawn with. */
 let shownShift = 0;
@@ -292,7 +277,10 @@ export function renderHome(app: HTMLElement, keys: (keyof State)[], redraw: Redr
   const all = has("snap", "session");
   if (all || has("git", "filter", "view", "project", "cardForm", "loadError")) drawBar();
   if (!state.session?.dataDir) {
-    app.replaceChildren(barSlot, welcome());
+    const enter = !app.contains(welcomeRoot);
+    if (enter || has("session", "folderError")) keepFocus(welcomeRoot, () => renderFirstRun(welcomeRoot, state.folderError ?? state.session?.error, enter));
+    welcomeRoot.hidden = false;
+    if (enter) app.replaceChildren(barSlot, welcomeRoot);
     return;
   }
   if (has("session", "folderError")) keepFocus(noticeSlot, () => noticeSlot.replaceChildren(...folderNotices()));
@@ -301,10 +289,14 @@ export function renderHome(app: HTMLElement, keys: (keyof State)[], redraw: Redr
     if (all || has("loadError")) app.replaceChildren(barSlot, problemsSlot, state.loadError ? unreadable() : h("main.view"));
     return;
   }
-  if (!app.contains(viewSlot)) app.replaceChildren(barSlot, problemsSlot, viewSlot);
+  if (!app.contains(viewSlot)) {
+    viewSlot.prepend(welcomeRoot);
+    app.replaceChildren(barSlot, problemsSlot, viewSlot);
+  }
   if (all || has("showProblems", "loadError")) keepFocus(dataSlot, () => dataSlot.replaceChildren(problemsStrip() ?? ""));
   // The strips are apart, so new data does not announce all of them again.
   if (has("changes", "showChanges", "waiting")) keepFocus(changesSlot, () => changesSlot.replaceChildren(changesStrip() ?? ""));
+  if (state.view !== "welcome") greeted = false;
   const scrollers = [projectsRoot, nextRoot, scheduleRoot, seqRoot];
   // A project, or the form for a new one, covers the view.
   const cover = covering();
@@ -337,7 +329,11 @@ export function renderHome(app: HTMLElement, keys: (keyof State)[], redraw: Redr
 }
 
 function drawView(has: (...k: (keyof State)[]) => boolean, all: boolean, redraw: Redraw) {
-  if (state.view === "projects") {
+  if (state.view === "welcome") {
+    // The entrance is for coming in, not for new data or a closed project.
+    if (all || has("view", "project", "cardForm")) keepFocus(welcomeRoot, () => renderWelcome(welcomeRoot, !greeted));
+    greeted = true;
+  } else if (state.view === "projects") {
     if (all || has("view", "project", "cardForm", "filter", "showHold")) redraw(projectsRoot, () => renderProjects(projectsRoot));
   } else if (state.view === "map") {
     if (all || has("view", "project", "cardForm", "filter", "back", "showHold", "hits")) renderMap(has("session", "view"));

@@ -192,7 +192,7 @@ export function settingsView(): HTMLElement {
       { "aria-labelledby": "this-computer" },
       h("h2#this-computer", null, "This computer"),
       choice<Theme>("Theme", [["system", "Same as system"], ["light", "Light"], ["dark", "Dark"]], theme(), setTheme),
-      choice<View>("Open on", [["projects", "Projects"], ["next", "Up next"], ["schedule", "Schedule"], ["map", "Map"]], startView(), setStartView),
+      choice<View>("Open on", [["welcome", "Welcome"], ["projects", "Projects"], ["next", "Up next"], ["schedule", "Schedule"], ["map", "Map"]], startView(), setStartView),
       h("div.setting", null, h("span.setting-name", null, "Data folder"), h("code", null, snap?.dataDir ?? state.session?.dataDir ?? ""), h("button.ghost.small", { type: "button", "data-focus": "choose-folder", onclick: () => void chooseFolder() }, "Choose another folder…")),
     ),
   );

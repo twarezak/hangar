@@ -184,7 +184,7 @@ Hangar is a drum-machine front panel. Every project is a track, every ISO week a
 
 The panel is dense and quiet. Most of it is unlit hardware in two or three greys, and colour shows up only where something happened (a lit pad), is scheduled (a lit ring), or needs attention now (the one signal orange). Depth is physical but shallow: pads and segment keys carry a one-pixel bevel and sit in the panel rather than floating above it. Only things that are summoned, the command palette and the toast, cast a shadow.
 
-Motion is a step hit. When data changes on disk, the new pads flash and settle the way a sequencer step fires. Nothing else animates on its own.
+Motion is a step hit. When data changes on disk, the new pads flash and settle the way a sequencer step fires. The welcome screen has one entrance: the hand goes round once in 1500ms and each week lights as it passes. Nothing else animates on its own.
 
 **Key Characteristics:**
 - Fixed 19px step cells on a week grid, with sticky track names at left and a level meter at right.
@@ -199,7 +199,7 @@ Motion is a step hit. When data changes on disk, the new pads flash and settle t
 A two-finish hardware palette: neutral enclosure greys, four category lamps, one orange for "now", a red for overload and a fixed green LCD.
 
 ### Primary
-- **Signal Orange** (`signal`, light finish `signal-light`): the playhead line and its triangle, the current week number in the ruler, and the dot before the single next project, in Up next and in the map. Nothing else.
+- **Signal Orange** (`signal`, light finish `signal-light`): the playhead line and its triangle, the hand of the welcome dial, the current week number in the ruler, and the dot before the single next project, in Up next and in the map. Nothing else.
 
 ### Secondary
 - **Lamp Amber** (`new`): new content. Pad fill, programmed ring, the "due soon" marker, meter segments in the normal band, caret and selection tint.
@@ -236,7 +236,7 @@ A two-finish hardware palette: neutral enclosure greys, four category lamps, one
 **Character:** One family carries the whole panel by changing width. It is wide and heavy for the printed name plate, wide caps for silkscreen, normal for reading, and slightly condensed for the LCD so more fits on two lines.
 
 ### Hierarchy
-- **Display** (800, 34px, 0.14em, uppercase, width 125%): the welcome screen title only.
+- **Display** (800, uppercase, width 125%, 0.08em): the name on the welcome screen only. It is 5.8% of the shorter side of the window, 52px at 900px.
 - **Wordmark** (800, 15px, 0.16em, uppercase, width 125%): "Hangar" in the transport.
 - **Headline** (700, 30px, 1.15, -0.015em): the project to go back to. The project view's title is the same at 26px.
 - **Title** (700, 16px, 1.3): section headings, with a plain count after them.
@@ -258,6 +258,8 @@ A two-finish hardware palette: neutral enclosure greys, four category lamps, one
 
 The main window is a three-row grid: a 62px transport bar, an optional problems strip, then one view at full width. The views are Projects (the start view), Up next, Schedule and Map, on ⌘1 to ⌘4.
 
+The welcome screen opens on the first start, from the wordmark, and on every start if chosen in the settings. It has no bar. A dial as tall as the window turns the last 52 weeks into a ring around the name: one column of up to nine pads per week, in the colours and shares of its work, on a logarithmic scale. Today is at the top under the signal hand. One sentence under the name sums up the year, and a second one changes with each visit. Pointing at a week, or the left and right arrows, outlines that week in `ink` and reads it there instead. The dial gives way to the block in the lower left corner, so it is smaller in square windows. The view keys are in the lower left corner. Before a folder is chosen, the dial shows a sample year and the corner has the first step.
+
 Projects gives every project a fixed place by tier, and the tier sets the size. Core tiles are 154px tall with an 18px name, the last work in two lines and the next publication. Growth tiles say the same in short lines. New and Maintenance are 31px rows with the name and when something was last done, and On hold is folded. Tiles fill the width up to 1600px, at least 250px each (280px for rows). A project with no work for longer than its cadence, or for 8 weeks without one, has its date in `ink` at 650 weight. Every tile says all of it on hover and to a screen reader.
 
 Up next and Schedule are one 1080px column with 36px/32px padding. Up next opens with the lead project, then lists every other project once under its most urgent reason. A row is a 250px name column, the reasons, and "Log work" as a text button. A section with more than four projects shows the first three in full and the rest on one 33px line each: the name, the first reason and what else applies, cut with an ellipsis. "Keep in mind" folds away with its heading, and this computer remembers it. Sections are 36px apart and rows are split by one-pixel rules.
@@ -273,7 +275,7 @@ Spacing is small and even (2, 4, 6, 7, 8, 10, 12, 14, 16, 18, 20px). The horizon
 Depth is mostly tonal: enclosure, panel and panel 2 are three adjacent greys separated by one-pixel rules. Controls are recessed hardware, with a one-pixel top highlight (`pad-hi`) and bottom shade (`pad-lo`) drawn as inset shadows. A lit pad adds a soft top sheen (a white 22% to transparent gradient over the top 55%). The LCD is sunk into the transport with an inner shadow. Only summoned surfaces float.
 
 ### Shadow Vocabulary
-- **Key bevel** (`box-shadow: inset 0 1px 0 var(--pad-hi), inset 0 -1px 0 var(--pad-lo)`): unlit pads, segment keys, steppers, welcome pads.
+- **Key bevel** (`box-shadow: inset 0 1px 0 var(--pad-hi), inset 0 -1px 0 var(--pad-lo)`): unlit pads, segment keys, steppers, the pads of the welcome dial.
 - **Lit bevel** (`box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 -1px 0 rgb(0 0 0 / 0.25)`): pads with a level.
 - **LCD well** (`box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 0 var(--pad-hi)`): the readout.
 - **Key press** (`box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.18)`, active `inset 0 1px 0 rgb(0 0 0 / 0.2)` plus 1px drop): the primary button.

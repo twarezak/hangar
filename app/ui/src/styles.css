@@ -2042,13 +2042,248 @@ h2 {
 
 /* ---------- Welcome ---------- */
 
+/* The bar over the welcome screen: nothing to see, but it drags the window. */
+.transport.bare {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 40px;
+  border: 0;
+  background: none;
+}
+button.wordmark {
+  padding: 6px 4px;
+  margin: 0 -4px;
+  border-radius: 4px;
+}
+button.wordmark:hover {
+  color: var(--ink-2);
+}
+/* A strip on this screen is above that bar, or it could not be clicked. */
+#app:has(.transport.bare) .problems-slot {
+  position: relative;
+  z-index: 2;
+}
+html.tauri #app:has(.transport.bare) .problems-toggle {
+  padding-left: 88px;
+}
+.greeting:focus {
+  outline: none;
+}
+.greeting {
+  background: var(--enclosure);
+  overflow: hidden;
+}
+#app > .greeting {
+  grid-row: 1 / -1;
+}
+.hello {
+  container-type: size;
+  position: relative;
+  height: 100%;
+  min-height: 100%;
+}
+/* welcome.ts sets --d, the size of the dial, and --x, its centre. */
+.dial {
+  position: absolute;
+  top: 50%;
+  left: var(--x);
+  width: var(--d);
+  height: var(--d);
+  translate: -50% -50%;
+}
+.dial rect {
+  fill: color-mix(in oklab, var(--ink) 6%, var(--enclosure));
+}
+.dial .lit {
+  fill: color-mix(in oklab, var(--k) 90%, var(--pad-off));
+}
+.dial .wedge {
+  fill: transparent;
+}
+.dial .sheen {
+  fill: url(#pad-sheen);
+}
+.dial .hi,
+.dial .lo {
+  fill: none;
+  stroke: var(--pad-hi);
+  pointer-events: none;
+}
+.dial .lo {
+  stroke: var(--pad-lo);
+}
+/* The week being read, outlined like the cursor on the map. */
+.dial .mark {
+  fill: none;
+  stroke: none;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.dial .mark.on {
+  stroke: var(--ink);
+}
+.dial text {
+  fill: var(--ink-3);
+  font-size: 13px;
+}
+.dial .hand {
+  fill: var(--signal);
+  pointer-events: none;
+}
+.dial .needle {
+  stroke: var(--signal);
+  stroke-width: 3;
+}
+.hub {
+  position: absolute;
+  top: 50%;
+  left: var(--x);
+  translate: -50% -50%;
+  width: calc(var(--d) * 0.43);
+  text-align: center;
+  pointer-events: none;
+}
+.hub h1 {
+  margin: 0;
+  /* The tracking adds a gap after the last letter; this centres the word. */
+  padding-left: 0.08em;
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: calc(var(--d) * 0.058);
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.year {
+  display: grid;
+  margin: calc(var(--d) * 0.016) 0 0;
+  font-size: max(14px, calc(var(--d) * 0.021));
+  line-height: 1.35;
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+.year strong {
+  font-weight: 650;
+  color: var(--ink);
+}
+.go {
+  position: absolute;
+  left: 44px;
+  bottom: 44px;
+  display: grid;
+  gap: 8px;
+  width: 220px;
+}
+.go-key {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 5px;
+  font-weight: 650;
+  font-size: 15px;
+  background: var(--panel-2);
+  box-shadow: inset 0 1px 0 var(--pad-hi), inset 0 -2px 0 var(--pad-lo);
+}
+.go-key:hover {
+  background: var(--raised);
+}
+.go-key:active {
+  transform: translateY(1px);
+}
+.go-key .count {
+  color: var(--ink-2);
+}
+.go-key:first-child {
+  background: var(--key);
+  color: var(--key-ink);
+}
+.go-key:first-child .count {
+  color: inherit;
+}
+.begin {
+  position: absolute;
+  left: 44px;
+  bottom: 44px;
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  width: 260px;
+  color: var(--ink-2);
+}
+.begin p {
+  margin: 0;
+}
+@container (max-width: 1180px) {
+  .go {
+    left: 24px;
+    bottom: 24px;
+    gap: 6px;
+    width: 156px;
+  }
+  .go-key {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+  .begin {
+    left: 24px;
+    bottom: 24px;
+    width: 240px;
+  }
+}
+@container (max-height: 760px) {
+  .dial text {
+    font-size: 18px;
+  }
+}
+
+/* The entrance: the hand goes round once and lights each week as it passes. */
+@media (prefers-reduced-motion: no-preference) {
+  .enter .hand {
+    animation: sweep 1500ms cubic-bezier(0.45, 0, 0.25, 1);
+  }
+  .enter .week .lit {
+    animation: light 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: var(--at);
+  }
+  .enter .week .sheen {
+    animation: appear 200ms linear backwards;
+    animation-delay: var(--at);
+  }
+  .enter .hub,
+  .enter .dial text {
+    animation: appear 500ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+}
+@keyframes sweep {
+  from {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes light {
+  from {
+    fill: color-mix(in oklab, var(--ink) 6%, var(--enclosure));
+  }
+  35% {
+    fill: color-mix(in oklab, var(--k) 70%, white);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The folder could not be read. */
 .welcome {
   display: grid;
   place-items: center;
   padding: 40px;
-  background:
-    radial-gradient(1200px 600px at 50% 120%, color-mix(in oklab, var(--ink) 4%, transparent), transparent),
-    var(--enclosure);
+  background: var(--enclosure);
 }
 .welcome-card {
   max-width: 560px;
@@ -2056,16 +2291,8 @@ h2 {
   gap: 14px;
   justify-items: start;
 }
-.welcome-card h1 {
-  margin: 6px 0 0;
-  font-stretch: 125%;
-  font-weight: 800;
-  font-size: 34px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-/* A problem, not a name plate. */
 .unreadable h1 {
+  margin: 6px 0 0;
   font-stretch: 100%;
   font-weight: 700;
   font-size: 26px;
@@ -2075,28 +2302,7 @@ h2 {
 .welcome-card p {
   margin: 0;
   color: var(--ink-2);
-  font-size: 14px;
-  line-height: 1.55;
   max-width: 62ch;
-}
-.welcome-card .lede {
-  color: var(--ink);
-  font-size: 17px;
-  line-height: 1.45;
-}
-.welcome-pads {
-  display: grid;
-  grid-template-columns: repeat(8, 22px);
-  gap: 5px;
-}
-.welcome-pads i {
-  height: 22px;
-  border-radius: 4px;
-  background: var(--pad-off);
-  box-shadow: inset 0 1px 0 var(--pad-hi), inset 0 -1px 0 var(--pad-lo);
-}
-.welcome-pads i[data-on] {
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.22), transparent 55%), var(--new);
 }
 
 /* ---------- Palette ---------- */
