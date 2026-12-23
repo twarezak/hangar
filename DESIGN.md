@@ -34,7 +34,7 @@ colors:
   rule-strong-light: "rgb(23 25 28 / 0.22)"
   ink-light: "#16181b"
   ink-2-light: "#464a50"
-  ink-3-light: "#5c6168"
+  ink-3-light: "#555a61"
   pad-off-light: "#d9dce0"
   pad-off-fut-light: "#e0e2e5"
   pad-hi-light: "rgb(255 255 255 / 0.55)"
@@ -65,22 +65,26 @@ typography:
     fontVariation: "'wdth' 125"
   headline:
     fontFamily: "Archivo Variable, Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "21px"
+    fontSize: "30px"
     fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: "-0.01em"
-    fontVariation: "'wdth' 104"
+    lineHeight: 1.15
+    letterSpacing: "-0.015em"
+  title:
+    fontFamily: "Archivo Variable, Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 700
+    lineHeight: 1.3
   body:
     fontFamily: "Archivo Variable, Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "13px"
+    fontSize: "14px"
     fontWeight: 400
-    lineHeight: 1.4
+    lineHeight: 1.45
     fontFeature: "'tnum'"
   body-small:
     fontFamily: "Archivo Variable, Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "12px"
+    fontSize: "13px"
     fontWeight: 400
-    lineHeight: 1.4
+    lineHeight: 1.45
     fontFeature: "'tnum'"
   label:
     fontFamily: "Archivo Variable, Archivo, ui-sans-serif, system-ui, sans-serif"
@@ -107,8 +111,8 @@ spacing:
   row: "26px"
   names: "256px"
   meter: "96px"
-  rail: "372px"
-  rail-narrow: "320px"
+  page: "1080px"
+  whose: "250px"
   transport: "62px"
   gutter: "20px"
 components:
@@ -176,7 +180,7 @@ components:
 
 **Creative North Star: "The Step Sequencer"**
 
-Hangar is a drum-machine front panel. Every project is a track, every ISO week a step, today is the playhead, and planned work is programmed steps waiting ahead of it. The enclosure is charcoal in dark mode and pale anodised aluminium in light mode. Labels are silkscreened in wide caps, step pads are small square recessed keys in fixed cells, and one reflective green LCD reads out whatever the cursor is on. All of it is built to be scanned in a glance, several times a day, between terminal sessions.
+Hangar is a drum-machine front panel. Every project is a track, every ISO week a step, today is the playhead, and planned work is programmed steps waiting ahead of it. The enclosure is charcoal in dark mode and pale anodised aluminium in light mode. Labels are silkscreened in wide caps, step pads are small square recessed keys in fixed cells, and one reflective green LCD reads out whatever the cursor is on. The home screen is calmer than the map: one column of plain text that says which project to go back to and why.
 
 The panel is dense and quiet. Most of it is unlit hardware in two or three greys, and colour shows up only where something happened (a lit pad), is scheduled (a lit ring), or needs attention now (the one signal orange). Depth is physical but shallow: pads and segment keys carry a one-pixel bevel and sit in the panel rather than floating above it. Only things that are summoned, the command palette and the toast, cast a shadow.
 
@@ -186,7 +190,7 @@ Motion is a step hit. When data changes on disk, the new pads flash and settle t
 - Fixed 19px step cells on a week grid, with sticky track names at left and a level meter at right.
 - Category colour lives in pad fills; planned work is the same hue drawn as a ring.
 - One signal orange, used only for "now" and for the one project to go back to next.
-- Silkscreen labels in Archivo at 118% width, uppercase, 10px.
+- Reading views use sentence case at 14px. Silkscreen capitals stay on the wordmark and the map's printed labels.
 - Rules are one pixel, drawn in translucent ink.
 - Dark and light are two finishes of the same device, switched by `prefers-color-scheme`.
 
@@ -195,7 +199,7 @@ Motion is a step hit. When data changes on disk, the new pads flash and settle t
 A two-finish hardware palette: neutral enclosure greys, four category lamps, one orange for "now", a red for overload and a fixed green LCD.
 
 ### Primary
-- **Signal Orange** (`signal`, light finish `signal-light`): the playhead line and its triangle, the current week number in the ruler, the dot before the single "next" track's name, and the 9% tint behind the first "Up next" row. Nothing else.
+- **Signal Orange** (`signal`, light finish `signal-light`): the playhead line and its triangle, the current week number in the ruler, and the dot before the single next project, on the home screen and in the map. Nothing else.
 
 ### Secondary
 - **Lamp Amber** (`new`): new content. Pad fill, programmed ring, the "due soon" marker, meter segments in the normal band, caret and selection tint.
@@ -209,7 +213,7 @@ A two-finish hardware palette: neutral enclosure greys, four category lamps, one
 
 ### Neutral
 - **Enclosure** (`enclosure`): the outer body, the transport bar, the welcome screen and the inside of text fields.
-- **Panel** (`panel`): the sequencer area. **Panel 2** (`panel-2`): the right rail and the command palette. **Raised** (`raised`): the lightest layer.
+- **Panel** (`panel`): the three views and the project window. **Panel 2** (`panel-2`): forms, the week strip and the command palette. **Raised** (`raised`): the lightest layer.
 - **Ink** (`ink`, `ink-2`, `ink-3`): primary text, secondary text, and printed labels/metadata.
 - **Rule** (`rule`, `rule-strong`): one-pixel dividers and control borders, as translucent ink rather than solid grey.
 - **Unlit Pad** (`pad-off`, `pad-off-fut`, with `pad-hi`/`pad-lo` bevel): pads, segment keys, steppers and meter segments when unlit. The future side of the playhead is one step darker in dark mode and lighter in light mode.
@@ -232,15 +236,18 @@ A two-finish hardware palette: neutral enclosure greys, four category lamps, one
 
 ### Hierarchy
 - **Display** (800, 34px, 0.14em, uppercase, width 125%): the welcome screen title only.
-- **Wordmark** (800, 15px, 0.16em, uppercase, width 125%): "Hangar" in the transport. The "Shiplog" plate next to it is plain printed text (600, 9px, 0.14em, uppercase, width 118%, `ink-3`).
-- **Headline** (700, 21px, 1.2, -0.01em, width 104%): the project name in the detail view.
-- **Body** (400, 13px, 1.4, tabular figures): track names (500; 650 when selected), rail rows and form text. Welcome prose is 14px/1.55 with a 62ch limit.
-- **Body small** (12px): secondary lines, links and form messages. Metadata such as cadence and status is 11px.
-- **Label** (600, 10px, 0.09em, uppercase, width 118%): silkscreen. Panel and section headings ("Up next", "Scheduled", "Shiplog"), tier bank names, ruler months, column heads, reason tags and fact terms. Kind tags on tracks use the same treatment at 9px, width 112%, inside a 1px box.
+- **Wordmark** (800, 15px, 0.16em, uppercase, width 125%): "Hangar" in the transport.
+- **Headline** (700, 30px, 1.15, -0.015em): the project to go back to. The project window's title is the same at 26px.
+- **Title** (700, 16px, 1.3): section headings, with a plain count after them.
+- **Body** (400, 14px, 1.45, tabular figures): everything meant to be read. Project names are 15px/650, the lead project's reasons 15px, and long texts stop at 72ch. Welcome prose is 14px/1.55 with a 62ch limit.
+- **Body small** (13px): metadata, field labels, text buttons and form messages. Only the map goes smaller.
+- **Label** (600, 10px, 0.09em, uppercase, width 118%): silkscreen, in the map only: tier bank names, ruler months and column heads. Kind tags on tracks use the same treatment at 9px, width 112%, inside a 1px box.
 - **LCD** (650, 12px over 10.5px, width 92%): the two readout lines.
 
 ### Named Rules
-**The Width Axis Rule.** Hierarchy comes from width and case before size. Use the `wdth` axis (92, 104, 112, 118, 125) instead of adding families or large sizes.
+**The Reading Rule.** Anything that is a sentence, a name or a decision is at least 13px, in sentence case, at normal width. Long notes show two lines with "Show all" (four in the Shiplog).
+
+**The Width Axis Rule.** On the map, hierarchy comes from width and case before size. Use the `wdth` axis (92, 104, 112, 118, 125) instead of adding families or large sizes.
 
 **The Silkscreen Rule.** A silkscreen label is the heading or the control name itself, printed on the panel. It never sits above another heading as a kicker.
 
@@ -248,17 +255,19 @@ A two-finish hardware palette: neutral enclosure greys, four category lamps, one
 
 ## Layout
 
-The window is a three-row grid: a 62px transport bar, an optional problems strip, then the body. The body is two columns: the sequencer (`1fr`) and the right rail (372px, narrowing to 320px below 1180px wide, where the range label and git text also hide).
+The main window is a three-row grid: a 62px transport bar, an optional problems strip, then one view at full width. The views are Up next (the start view), Schedule and Map, on ⌘1 to ⌘3.
+
+Up next and Schedule are one 1080px column with 36px/32px padding. Up next opens with the lead project, then lists every other project once under its most urgent reason. A row is a 250px name column, the reasons, and "Log work" as a text button. Sections are 36px apart and rows are split by one-pixel rules.
+
+A project opens in its own window (1080 by 820px, at least 720 by 520). Its header stays in place with the name, the status and "Log work". Below it come the facts, the project's week strip, then two columns: SEO and Scheduled at 5 parts, the Shiplog at 6. Below 860px they stack.
 
 The sequencer is a fixed-cell grid. Each row is a 256px name column, one 19px column per week, and a 96px meter column. Tracks are 26px tall. Pads are 15px squares with 2px side margins. The week ruler (a 22px month row over a 20px week-number row) and the name column are sticky, so the grid scrolls in both directions under fixed labels. Tracks are grouped into tier banks, each with a 30px silkscreen header followed by a one-pixel rule that runs to the end of the grid. The playhead is an absolutely positioned 2px line placed at the fractional position of today inside the current week. Everything to its right sits on a faint 135-degree hatch, marking the programmed field.
-
-The rail is a vertical list with 16px/18px padding and 26px between panels. Rows use a 68px reason column and a text column, and their hover backgrounds bleed 8px past the content edge.
 
 Spacing is small and even (2, 4, 6, 7, 8, 10, 12, 14, 16, 18, 20px). The horizontal gutter for the transport and sequencer is 20px.
 
 ## Elevation & Depth
 
-Depth is mostly tonal: enclosure, panel and rail are three adjacent greys separated by one-pixel rules. Controls are recessed hardware, with a one-pixel top highlight (`pad-hi`) and bottom shade (`pad-lo`) drawn as inset shadows. A lit pad adds a soft top sheen (a white 22% to transparent gradient over the top 55%). The LCD is sunk into the transport with an inner shadow. Only summoned surfaces float.
+Depth is mostly tonal: enclosure, panel and panel 2 are three adjacent greys separated by one-pixel rules. Controls are recessed hardware, with a one-pixel top highlight (`pad-hi`) and bottom shade (`pad-lo`) drawn as inset shadows. A lit pad adds a soft top sheen (a white 22% to transparent gradient over the top 55%). The LCD is sunk into the transport with an inner shadow. Only summoned surfaces float.
 
 ### Shadow Vocabulary
 - **Key bevel** (`box-shadow: inset 0 1px 0 var(--pad-hi), inset 0 -1px 0 var(--pad-lo)`): unlit pads, segment keys, steppers, welcome pads.
@@ -274,7 +283,7 @@ Depth is mostly tonal: enclosure, panel and rail are three adjacent greys separa
 
 ## Shapes
 
-Corners are small and mechanical: 1px meter segments, 3px pads and kind tags, 4px segment keys, tracks and the LCD, 5px buttons, fields and rail rows, 6px palette items and toast, 7px log well, 10px for the palette dialog. Nothing is pill-shaped except the 6px status dots. Programmed steps are rings: an inset 2px ring in the pad's own outline, or, when the pad is also lit, a 1.5px ring 3px outside it with a 5px radius. Markers are drawn in CSS: a downward triangle on the playhead, a small upward triangle under the pad where new content is due, a 2px band under late pads, and 1px by 3px ticks above pads on the cadence loop.
+Corners are small and mechanical: 1px meter segments, 3px pads and kind tags, 4px segment keys, tracks and the LCD, 5px buttons, view keys and fields, 6px palette items and toast, 7px log well, 10px for the palette dialog. Nothing is pill-shaped except the 6px status dots. Programmed steps are rings: an inset 2px ring in the pad's own outline, or, when the pad is also lit, a 1.5px ring 3px outside it with a 5px radius. Markers are drawn in CSS: a downward triangle on the playhead, a small upward triangle under the pad where new content is due, a 2px band under late pads, and 1px by 3px ticks above pads on the cadence loop.
 
 ## Components
 
@@ -290,8 +299,8 @@ Tactile keys rather than flat links.
 - **Style:** legend and count chips are 11.5px/600 `ink-2` text after a 9px square swatch (2px radius) in the lamp colour. A planned chip is the same square drawn as a 2px inset ring.
 
 ### Cards / Containers
-- **Corner Style:** 5px rows, 7px wells.
-- **Background:** rows are transparent with a 5% ink hover; the log well is `panel` with a 1px `rule` border and 14px padding.
+- **Corner Style:** 7px wells.
+- **Background:** rows sit on the view with no box. The log well is `panel-2` with a 1px `rule` border, 16px padding and a 640px limit.
 - **Shadow Strategy:** none (see The Recessed Rule).
 - **Status line:** a 5px block with a 6% ink tint. When late it is `ink` text on a 9% tint with a 1px `rule-strong` inset. When due soon it is `new-text` on an 11% `new` tint.
 
@@ -306,12 +315,14 @@ Tactile keys rather than flat links.
 - **Delete:** a ghost button at the right end that asks once, in place of the other buttons, with the focus on "Keep it".
 
 ### SEO checks
-- **Row:** a native 14px checkbox in a 24px hit area (accent `key`), the date, then the full text at 12px. Due dates are `ink` at 650 weight.
+- **Row:** a native 16px checkbox in a 24px hit area (accent `key`), the date, then the text. Due dates are `ink` at 650 weight.
 - **Date:** a button with a `rule-strong` underline that opens the move form in place of the row.
-- **Done today:** the row stays, struck through in `ink-3`, so a wrong tick can be taken back.
+- **Done today:** the row stays, struck through in `ink-3`, so a wrong tick can be taken back. On the home screen it moves to "SEO checks done today" at the end.
 
 ### Navigation
-- **Transport bar:** wordmark and "Shiplog" plate, the LCD (flexible, 260 to 660px), the "Weeks" range keys (13 / 26 / 52), search, a ⌘K key cap, the folder indicator (green live dot, folder icon, folder name) and git state. On macOS the bar leaves 88px for the window controls and doubles as the drag region.
+- **Transport bar:** wordmark, view keys, search, a ⌘K key cap, the folder indicator (green live dot, folder icon, folder name) and git state. On macOS the bar leaves 88px for the window controls and doubles as the drag region.
+- **View keys:** 32px unlit pads with a count. The current view uses the key pair.
+- **Map tools:** the LCD (up to 720px) and the "Weeks" range keys (13 / 26 / 52), above the map only.
 - **Command palette:** a 600px max dialog at 14vh from the top, `panel-2` with a 10px radius, `rule-strong` border and float shadow over a 38% black backdrop. It has a 15px input, silkscreen group labels at 9.5px, and the selected item in the key pair.
 - **Toast:** the key pair at 12.5px/600, rising 8px into place over 220ms.
 
@@ -324,7 +335,7 @@ The unit of the whole interface.
 - **Hit:** when data arrives from disk, new pads scale from 1.45 and brightness 1.9 back to rest over 700ms on `cubic-bezier(0.16, 1, 0.3, 1)`. With reduced motion the hit is a static brightness 1.6 / saturate 1.2, without scale or outline.
 
 ### LCD Readout (signature)
-A two-line, 40px reflective green display in the transport, the same in both finishes. Line 1 is 12px; line 2 is 10.5px at 82% opacity with 0.03em tracking. It is one stable `aria-hidden` node. A separate polite live region announces the keyboard cursor, so pointer hovering never speaks.
+A two-line, 40px reflective green display above the map, the same in both finishes. Line 1 is 12px; line 2 is 10.5px at 82% opacity with 0.03em tracking. It is one stable `aria-hidden` node. A separate polite live region announces the keyboard cursor, so pointer hovering never speaks.
 
 ### Level Meter (signature)
 Ten 5px by 10px segments with 2px gaps: `ink-2` in the low band, `new` in the expected band and `clip` past it, plus a 1px `ink` target mark at 70% opacity. A track with no expected share dims the meter to 35%.

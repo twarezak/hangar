@@ -173,3 +173,11 @@ export interface LogInput extends Counts {
   date: string;
   note: string | null;
 }
+
+export const TIER_LABEL: Record<Tier, string> = {
+  core: "Core",
+  growth: "Growth",
+  new: "New",
+  maint: "Maintenance",
+  hold: "On hold",
+};

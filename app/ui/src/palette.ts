@@ -1,8 +1,8 @@
 // ⌘K: jump to a project, log work, search notes, change the range.
 import { h, icon } from "./dom";
-import { short } from "./format";
+import { monday, short } from "./format";
 import { set, state } from "./store";
-import { chooseFolder } from "./main";
+import { chooseFolder, openProject } from "./data";
 
 interface Item {
   label: string;
@@ -19,19 +19,23 @@ function items(q: string): Item[] {
   if (snap) {
     for (const t of snap.map.tracks) {
       if (match(t.name)) {
-        out.push({ label: t.name, hint: t.tier, group: "Projects", run: () => set({ selected: t.id, selectedCol: null, logFor: null }) });
+        out.push({ label: t.name, hint: t.tier, group: "Projects", run: () => openProject(t.id) });
       }
     }
     for (const t of snap.map.tracks) {
       const label = `Log work for ${t.name}`;
-      if (query && match(label)) out.push({ label, hint: "", group: "Actions", run: () => set({ selected: t.id, logFor: t.id }) });
+      if (query && match(label)) out.push({ label, hint: "", group: "Actions", run: () => openProject(t.id, { log: true }) });
     }
   }
-  const actions: Item[] = [
-    { label: "Show 13 weeks", hint: "range", group: "Actions", run: () => set({ back: 13 }) },
-    { label: "Show 26 weeks", hint: "range", group: "Actions", run: () => set({ back: 26 }) },
-    { label: "Show 52 weeks", hint: "range", group: "Actions", run: () => set({ back: 52 }) },
-    { label: state.showHold ? "Hide projects on hold" : "Show projects on hold", hint: "", group: "Actions", run: () => set({ showHold: !state.showHold }) },
+  // A project window has no views, map range or folder of its own.
+  const actions: Item[] = state.project ? [] : [
+    { label: "Go to Up next", hint: "⌘1", group: "Actions", run: () => set({ view: "next" }) },
+    { label: "Go to Schedule", hint: "⌘2", group: "Actions", run: () => set({ view: "schedule" }) },
+    { label: "Go to Map", hint: "⌘3", group: "Actions", run: () => set({ view: "map" }) },
+    { label: "Show 13 weeks", hint: "map", group: "Actions", run: () => set({ back: 13, view: "map" }) },
+    { label: "Show 26 weeks", hint: "map", group: "Actions", run: () => set({ back: 26, view: "map" }) },
+    { label: "Show 52 weeks", hint: "map", group: "Actions", run: () => set({ back: 52, view: "map" }) },
+    { label: state.showHold ? "Hide projects on hold" : "Show projects on hold", hint: "", group: "Actions", run: () => set({ showHold: !state.showHold, view: "map" }) },
     { label: "Choose data folder…", hint: "", group: "Actions", run: () => void chooseFolder() },
   ];
   out.push(...actions.filter((a) => match(a.label)));
@@ -45,20 +49,11 @@ function items(q: string): Item[] {
         label: e.note ?? "",
         hint: `${e.site} · ${short(e.date)}`,
         group: "Notes",
-        run: () => {
-          const col = snap.map.weeks.findIndex((w) => w.monday <= e.date && e.date <= addSix(w.monday));
-          set({ selected: e.site, selectedCol: col >= 0 ? col : null, logFor: null });
-        },
+        run: () => openProject(e.site, { week: monday(e.date) }),
       });
     }
   }
   return out.slice(0, 40);
-}
-
-function addSix(monday: string): string {
-  const d = new Date(`${monday}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 6);
-  return d.toISOString().slice(0, 10);
 }
 
 let openEl: HTMLDialogElement | null = null;

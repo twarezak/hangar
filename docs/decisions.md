@@ -68,3 +68,11 @@ The thresholds are constants in `crates/hangar-core/src/attention.rs` and can be
 **Decision.** Merging adds the counts, joins the notes and lists, and keeps every other field. It stops when two entries have a different value in such a field, for example two release versions. The entry whose id comes from a schedule keeps its file (any id that does not start with `c-`), then the oldest one. The merged file is written before the others are removed. The app sends what the form showed when it was opened, and the write is refused if the file says something else by then. Moving an entry does not rename its file.
 
 **Consequences.** Ids in publishing schedules stay valid. The date in an id can differ from the entry's date, so read the `date` field. An interrupted merge leaves work counted twice, which `hangar check` reports, but loses nothing.
+
+## 2026-12-23: "Up next" is the home screen, projects open in their own windows
+
+**Context.** The week map filled the window, and "Up next" and project details shared a narrow rail beside it. The answer to "what should I do now" was the hardest thing to read.
+
+**Decision.** The app opens on "Up next" at full width. Schedule and Map are separate views. The rail is gone: each project opens in its own system window, one per project, and opening it again brings that window forward. All windows load the same page. The shell tells a project window which project it shows through an initialization script, and every window hears the same `data-changed` event. Visual identity stays, but capitals and small type are limited to the map.
+
+**Consequences.** Several projects can be open side by side. Comparing projects takes a switch to the Map. The window title bar differs by system and is set in `platform/window.rs`.

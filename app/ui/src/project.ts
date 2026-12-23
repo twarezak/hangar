@@ -1,0 +1,140 @@
+// The project window: one project, everything about it.
+import { api } from "./api";
+import { fact, h, icon } from "./dom";
+import { logForm, scheduledSection, shiplogSection } from "./entries";
+import { pct, plural, relative, short, weekSpan, weeksText } from "./format";
+import { seoSection } from "./seo";
+import { describeCell, projectPads } from "./sequencer";
+import { set, state, track } from "./store";
+import type { Snapshot, Track } from "./types";
+import { TIER_LABEL } from "./types";
+import { colOf, weekHeads } from "./weeks";
+
+function status(t: Track, today: string): [string, string] {
+  switch (t.status) {
+    case "overdue":
+      return [`New content is ${plural(t.daysOver ?? 0, "day")} late`, "late"];
+    case "never":
+      return ["No new content yet", "late"];
+    case "dueSoon":
+      return [t.due ? `New content is due ${relative(t.due, today)}` : "New content is due soon", "soon"];
+    case "planned":
+      return ["New content is scheduled in time", "ok"];
+    case "ok":
+      return [t.due ? `On rhythm, next new content due ${relative(t.due, today)}` : "On rhythm", "ok"];
+    case "paused":
+      return ["On hold, skipped in planning", "quiet"];
+    default:
+      return ["No cadence set", "quiet"];
+  }
+}
+
+function head(snap: Snapshot, t: Track): HTMLElement {
+  const [line, tone] = status(t, snap.map.today);
+  const about = [TIER_LABEL[t.tier], t.kind, t.cadence > 0 ? `new content every ${weeksText(t.cadence)}` : "no cadence"].join(", ");
+  return h(
+    "header.project-head",
+    { "data-tauri-drag-region": true },
+    h("div.project-title", { "data-tauri-drag-region": true }, h("h1", null, t.name), h("p.meta", null, about)),
+    h(`p.status-line.${tone}`, null, line),
+    h("button.primary", { type: "button", "aria-expanded": String(state.logFor === t.id), "data-focus": "log", onclick: () => set({ logFor: t.id }) }, "Log work"),
+  );
+}
+
+/** The project's own row of the map, with the picked week spelled out. */
+function strip(snap: Snapshot, t: Track): HTMLElement {
+  const { weeks } = snap.map;
+  const col = state.selectedCol;
+  const w = col !== null ? weeks[col] : undefined;
+  const root = h(
+    "div.strip",
+    { style: `--cols: ${weeks.length}`, role: "grid", "aria-label": `${t.name} by week` },
+    h("div.strip-heads", { "aria-hidden": "true" }, weekHeads(weeks, 1)),
+    h("div.strip-pads", { role: "row" }, projectPads(t, weeks)),
+  );
+  const pick = (el: Element | null | undefined, focus = false) => {
+    if (!(el instanceof HTMLElement) || !el.dataset.col) return;
+    set({ selectedCol: Number(el.dataset.col) });
+    if (focus) document.querySelector<HTMLElement>(`.strip .pad[data-col="${el.dataset.col}"]`)?.focus();
+    else document.querySelector(".entry.picked")?.scrollIntoView({ block: "nearest" });
+  };
+  root.addEventListener("click", (e) => pick((e.target as HTMLElement).closest(".pad")));
+  root.addEventListener("keydown", (e) => {
+    const at = (e.target as HTMLElement).closest(".pad");
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    pick(e.key === "ArrowLeft" ? at?.previousElementSibling : at?.nextElementSibling, true);
+    e.preventDefault();
+  });
+  return h("section.strip-box", null, root, h("p.meta", { "aria-live": "polite" }, w && col !== null ? `${weekSpan(w.monday)}: ${describeCell(t, w, t.cells[col]).split(": ").slice(1).join(": ")}` : "Pick a week to find its entries below."));
+}
+
+function facts(snap: Snapshot, t: Track): HTMLElement {
+  const today = snap.map.today;
+  const site = snap.sites[t.id];
+  const when = (d: string | null) => (d ? `${short(d)}, ${relative(d, today)}` : "None");
+  return h(
+    "dl.facts",
+    null,
+    fact("Last new content", when(t.lastNew)),
+    fact("Next scheduled", when(t.nextPlannedNew)),
+    t.due ? fact("Due by cadence", when(t.due), t.status === "overdue" ? "late" : "") : null,
+    fact("Share of work, 8 weeks", t.balance === "none" ? "Not counted" : `${pct(t.share)}, expected ${pct(t.expectedShare)}`, t.balance),
+    site?.stack ? fact("Stack", String(site.stack)) : null,
+    site?.hosting ? fact("Hosting", String(site.hosting)) : null,
+    site?.repo ? fact("Repository", String(site.repo)) : null,
+  );
+}
+
+function links(snap: Snapshot, t: Track): HTMLElement | null {
+  const site = snap.sites[t.id];
+  const list = [
+    site?.url ? { label: site.url.replace(/^https?:\/\//, ""), href: site.url } : null,
+    site?.github ? { label: "GitHub", href: site.github.startsWith("http") ? site.github : `https://github.com/${site.github}` } : null,
+  ].filter((l) => l !== null);
+  if (!list.length) return null;
+  return h(
+    "p.links",
+    null,
+    list.map((l) => h("a", { href: l.href, onclick: (e: Event) => (e.preventDefault(), void api.openUrl(l.href)) }, l.label, icon("link"))),
+  );
+}
+
+export function renderProject(root: HTMLElement, site: string) {
+  const snap = state.snap;
+  if (!snap) {
+    root.replaceChildren(h("p.none", null, state.loadError ? `Could not read the data folder: ${state.loadError}` : "Loading…"));
+    return;
+  }
+  const t = track(site);
+  if (!t) {
+    root.replaceChildren(h("header.project-head", { "data-tauri-drag-region": true }, h("h1", null, site)), h("p.none", null, `This project has no valid card in the open data folder. Check sites/${site}.json.`));
+    return;
+  }
+  const scroll = root.querySelector(".project-body")?.scrollTop ?? 0;
+  const seo = snap.seo[t.id];
+  const note = snap.sites[t.id]?.note;
+  const body = h(
+    "main.project-body",
+    null,
+    state.logFor === t.id ? logForm(t, snap.map.today) : null,
+    note || links(snap, t) ? h("div.about", null, note ? h("p", null, note) : null, links(snap, t)) : null,
+    facts(snap, t),
+    strip(snap, t),
+    h(
+      "div.columns",
+      null,
+      h("div.side", null, seo || t.kind === "site" ? seoSection(t.id, seo, snap.map.today) : null, scheduledSection(snap, t)),
+      shiplogSection(snap, t),
+    ),
+  );
+  root.replaceChildren(head(snap, t), body);
+  body.scrollTop = scroll;
+}
+
+/** Shows what another window asked for: a week, or the log form. */
+export function showInProject(site: string, view: { week: string | null; log: boolean }) {
+  const weeks = state.snap?.map.weeks ?? [];
+  const col = view.week ? colOf(weeks, view.week) : -1;
+  set({ selectedCol: col >= 0 ? col : state.selectedCol, ...(view.log ? { logFor: site } : {}) });
+  if (col >= 0) document.querySelector(".entry.picked")?.scrollIntoView({ block: "center" });
+}

@@ -2,24 +2,26 @@
 // form that records an audit.
 import { api } from "./api";
 import { fact, focusIn, h } from "./dom";
-import { addDays, addMonths, short } from "./format";
-import { saved } from "./main";
-import { set, state } from "./store";
-import type { CheckRef, SeoDoc } from "./types";
+import { addDays, addMonths, relative, short } from "./format";
+import { saved } from "./data";
+import { prose } from "./prose";
+import { set, state, track } from "./store";
+import type { CheckRef, SeoDoc, Snapshot, Track } from "./types";
 
 /** Matches AUDIT_EVERY_MONTHS in hangar-core. */
 const AUDIT_EVERY_MONTHS = 6;
 
 const sameCheck = (a: CheckRef, b: CheckRef) => a.date === b.date && a.what === b.what;
 /** Lets renderRail put the focus back on the same control after a redraw. */
-const focusKey = (part: "tick" | "move", c: CheckRef) => `${part}|${c.date}|${c.what}`;
+const focusKey = (part: "move", site: string, c: CheckRef) => `${part}|${site}|${c.date}|${c.what}`;
+const auditKey = (site: string) => `audit|${site}`;
 
 /** Closes the open form and returns the focus to the control that opened it. */
 export function closeSeoForm() {
   const form = state.seoForm;
   if (!form) return;
   set({ seoForm: null });
-  focusIn(document, form.kind === "audit" ? "audit" : focusKey("move", form.check));
+  focusIn(document, form.kind === "audit" ? auditKey(form.site) : focusKey("move", form.site, form.check));
 }
 
 function actions(label: string): { row: HTMLElement; start: () => void; fail: (e: unknown) => void } {
@@ -51,7 +53,7 @@ function moveForm(site: string, c: CheckRef, today: string): HTMLElement {
           const file = await api.seoCheck(site, c, { action: "move", to: date.value });
           set({ seoForm: null });
           await saved(`Updated ${file}`, [file]);
-          focusIn(document, focusKey("move", { ...c, date: date.value }));
+          focusIn(document, focusKey("move", site, { ...c, date: date.value }));
         } catch (err) {
           fail(err);
         }
@@ -86,7 +88,7 @@ function auditForm(site: string, seo: SeoDoc | undefined, today: string): HTMLEl
           const file = await api.seoAudit(site, date.value, next.value, doc.value.trim() || null);
           set({ seoForm: null });
           await saved(`Updated ${file}`, [file]);
-          focusIn(document, "audit");
+          focusIn(document, auditKey(site));
         } catch (err) {
           fail(err);
         }
@@ -104,7 +106,7 @@ function auditForm(site: string, seo: SeoDoc | undefined, today: string): HTMLEl
   );
 }
 
-function checkRow(site: string, c: CheckRef & { done?: boolean }, today: string, msg: HTMLElement): HTMLElement {
+function checkRow(site: string, c: CheckRef & { done?: boolean }, today: string, msg: HTMLElement, list = "tick"): HTMLElement {
   const form = state.seoForm;
   if (form?.kind === "move" && form.site === site && sameCheck(form.check, c)) {
     return h("li.editing", null, h("span.check-text", null, c.what), moveForm(site, c, today));
@@ -115,14 +117,18 @@ function checkRow(site: string, c: CheckRef & { done?: boolean }, today: string,
     type: "checkbox",
     checked: c.done === true,
     "aria-label": `Done: ${c.what}`,
-    "data-focus": focusKey("tick", c),
+    "data-focus": `${list}|${site}|${c.date}|${c.what}`,
     onchange: async () => {
       if (busy) return;
       busy = true;
       msg.textContent = "";
       try {
+        // On the home list a done check leaves its row: go on to the next one.
+        const ticks = [...document.querySelectorAll<HTMLElement>(".tick input")];
+        const following = ticks[ticks.indexOf(tick) + 1]?.dataset.focus;
         const file = await api.seoCheck(site, c, { action: c.done ? "reopen" : "done" });
         await saved(`Updated ${file}`, [file]);
+        if (document.activeElement === document.body && following) focusIn(document, following);
       } catch (err) {
         tick.checked = c.done === true;
         msg.textContent = String(err);
@@ -142,19 +148,52 @@ function checkRow(site: string, c: CheckRef & { done?: boolean }, today: string,
             type: "button",
             title: "Move to another date",
             "aria-label": `${short(c.date)}, move to another date: ${c.what}`,
-            "data-focus": focusKey("move", c),
+            "data-focus": focusKey("move", site, c),
             onclick: () => set({ seoForm: { kind: "move", site, check: { date: c.date, what: c.what } } }),
           },
           short(c.date),
         ),
-    h("span.check-text", null, c.what),
+    h("span.check-text", null, prose(`check|${site}|${c.what}`, c.what)),
   );
+}
+
+const byDate = (a: CheckRef, b: CheckRef) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+const isAuditing = (site: string) => state.seoForm?.kind === "audit" && state.seoForm.site === site;
+
+const auditButton = (site: string, cls: string) =>
+  h("button", { type: "button", class: cls, "data-focus": auditKey(site), onclick: () => set({ seoForm: { kind: "audit", site } }) }, "Record audit");
+
+/** Only what is due, for the home list. */
+export function dueSeo(site: string, seo: SeoDoc | undefined, today: string): HTMLElement {
+  const checks = (seo?.checks ?? []).filter((c) => !c.done && c.date <= today).sort(byDate);
+  const msg = h("output.form-msg.err", { "aria-live": "polite" });
+  const audit = seo?.nextAudit && seo.nextAudit <= today ? seo.nextAudit : null;
+  return h(
+    "div.due-seo",
+    null,
+    audit ? h("p.reason", null, h("strong", null, "SEO audit due"), h("span", null, `Planned for ${short(audit)}, ${relative(audit, today)}.`), isAuditing(site) ? null : auditButton(site, "link")) : null,
+    isAuditing(site) ? auditForm(site, seo, today) : null,
+    checks.length ? h("ul.checks", null, checks.map((c) => checkRow(site, c, today, msg))) : null,
+    msg,
+  );
+}
+
+/** Checks ticked today, so a wrong tick can be taken back from the home list. */
+export function doneTodayRows(snap: Snapshot, wanted: (t: Track | undefined) => boolean): HTMLElement[] {
+  const today = snap.map.today;
+  return Object.entries(snap.seo).flatMap(([site, seo]) => {
+    const t = track(site);
+    const done = (seo.checks ?? []).filter((c) => c.done && c.doneAt === today).sort(byDate);
+    if (!done.length || !wanted(t)) return [];
+    const msg = h("output.form-msg.err", { "aria-live": "polite" });
+    return [h("li.todo", null, h("div.whose", null, h("span", null, t?.name ?? site)), h("div.what-to-do", null, h("ul.checks", null, done.map((c) => checkRow(site, c, today, msg, "done"))), msg))];
+  });
 }
 
 export function seoSection(site: string, seo: SeoDoc | undefined, today: string): HTMLElement {
   // Checks done today stay in the list, so a wrong tick can be taken back.
-  const checks = (seo?.checks ?? []).filter((c) => !c.done || c.doneAt === today).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-  const auditing = state.seoForm?.kind === "audit" && state.seoForm.site === site;
+  const checks = (seo?.checks ?? []).filter((c) => !c.done || c.doneAt === today).sort(byDate);
+  const auditing = isAuditing(site);
   const msg = h("output.form-msg.err", { "aria-live": "polite" });
   return h(
     "section.seo",
@@ -162,18 +201,16 @@ export function seoSection(site: string, seo: SeoDoc | undefined, today: string)
     h(
       "div.seo-top",
       null,
-      h("h3#seo-h.sub-h", null, "SEO"),
-      auditing
-        ? null
-        : h("button.ghost.small", { type: "button", "data-focus": "audit", onclick: () => set({ seoForm: { kind: "audit", site } }) }, "Record audit"),
+      h("h2#seo-h", null, "SEO"),
+      auditing ? null : auditButton(site, "ghost small"),
     ),
     auditing ? auditForm(site, seo, today) : null,
     seo
       ? h(
           "dl.facts",
           null,
-          fact("Last audit", seo.lastAudit ? short(seo.lastAudit) : "—"),
-          fact("Next audit", seo.nextAudit ? short(seo.nextAudit) : "—", seo.nextAudit && seo.nextAudit <= today ? "late" : ""),
+          fact("Last audit", seo.lastAudit ? short(seo.lastAudit) : "None"),
+          fact("Next audit", seo.nextAudit ? short(seo.nextAudit) : "None", seo.nextAudit && seo.nextAudit <= today ? "late" : ""),
         )
       : null,
     checks.length

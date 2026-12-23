@@ -3,7 +3,8 @@
 import { api } from "./api";
 import { focusIn, h, icon } from "./dom";
 import { addDays, short, total, weekSpan } from "./format";
-import { saved } from "./main";
+import { saved } from "./data";
+import { prose } from "./prose";
 import { set, state } from "./store";
 import type { ChangeResult, Counts, EntryDoc, EntryValues, Kind, Snapshot, Track } from "./types";
 import { KIND_LABEL, KINDS } from "./types";
@@ -19,7 +20,7 @@ export function chips(c: Counts, planned = false): HTMLElement {
   );
 }
 
-interface LogLine {
+export interface LogLine {
   id: string;
   date: string;
   counts: Counts;
@@ -30,20 +31,24 @@ interface LogLine {
   extra: string | null;
 }
 
+export function toLine(id: string, e: EntryDoc, today: string): LogLine {
+  return {
+    id,
+    date: e.date,
+    counts: { new: e.new, fix: e.fix, tech: e.tech, sponsored: e.sponsored },
+    note: e.note ?? "",
+    source: e.source ?? "",
+    planned: e.date > today,
+    history: false,
+    extra: e.kind === "release" && e.version ? `Release ${e.version}` : null,
+  };
+}
+
+/** Newest first. */
 function lines(snap: Snapshot, t: Track): LogLine[] {
-  const today = snap.map.today;
-  const out: LogLine[] = Object.entries(snap.entries)
+  const out = Object.entries(snap.entries)
     .filter(([, e]) => e.site === t.id)
-    .map(([id, e]: [string, EntryDoc]) => ({
-      id,
-      date: e.date,
-      counts: { new: e.new, fix: e.fix, tech: e.tech, sponsored: e.sponsored },
-      note: e.note ?? "",
-      source: e.source ?? "",
-      planned: e.date > today,
-      history: false,
-      extra: e.kind === "release" && e.version ? `Release ${e.version}` : null,
-    }));
+    .map(([id, e]) => toLine(id, e, snap.map.today));
   for (const [monday, w] of Object.entries(snap.history[t.id]?.weeks ?? {})) {
     out.push({
       id: `history-${monday}`,
@@ -166,7 +171,7 @@ function changed(res: ChangeResult): Promise<void> {
 
 const idOf = (file: string) => file.replace(/^entries[\\/]/, "").replace(/\.json$/, "");
 
-function editForm(l: LogLine): HTMLElement {
+export function editForm(l: LogLine): HTMLElement {
   const seen: EntryValues = { date: l.date, note: l.note || null, ...l.counts };
   const f = fields(seen);
   const hint = f.dateHint.textContent;
@@ -251,35 +256,60 @@ function row(l: LogLine, pickedMonday: string | null | undefined): HTMLElement {
   return h(
     "li.entry",
     { class: [l.planned ? "planned" : "", l.history ? "hist" : "", picked ? "picked" : ""].join(" ") },
-    h("span.day", null, l.history ? `W ${short(l.date)}` : short(l.date)),
+    h("span.day", null, short(l.date)),
     chips(l.counts, l.planned),
-    h("span.what", null, l.extra ? h("strong", null, `${l.extra}. `) : null, l.note || h("span.quiet", null, "No note")),
+    h("span.what", null, l.extra ? h("strong", null, `${l.extra}. `) : null, l.note ? prose(`entry|${l.id}`, l.note, 320) : h("span.quiet", null, "No note")),
     h(
       "span.src",
       null,
-      l.planned ? "scheduled" : l.source,
+      l.planned ? null : l.source,
       l.history
         ? null
-        : h("button.edit", { type: "button", "aria-label": `Edit the entry of ${short(l.date)}`, "data-focus": focusKey(l.id), onclick: () => set({ editing: l.id }) }, "Edit"),
+        : h("button.link", { type: "button", "aria-label": `Edit the entry of ${short(l.date)}`, "data-focus": focusKey(l.id), onclick: () => set({ editing: l.id }) }, "Edit"),
     ),
   );
 }
 
-export function shiplogSection(snap: Snapshot, t: Track): HTMLElement {
-  const all = lines(snap, t);
-  const pickedMonday = state.selectedCol !== null ? snap.map.weeks[state.selectedCol]?.monday : null;
-  const sameDay = (l: LogLine) => (l.history ? 1 : all.filter((x) => !x.history && x.date === l.date).length);
-  const rows = all.flatMap((l, i) => {
-    const n = sameDay(l);
-    const first = all.findIndex((x) => !x.history && x.date === l.date) === i;
-    return n > 1 && first ? [mergeRow(t, l.date, n), row(l, pickedMonday)] : [row(l, pickedMonday)];
+/** Rows for `list`, with an offer to merge above entries that share a day. */
+function rowsOf(t: Track, list: LogLine[], picked: string | null | undefined): HTMLElement[] {
+  return list.flatMap((l, i) => {
+    const same = l.history ? [] : list.filter((x) => !x.history && x.date === l.date);
+    return same.length > 1 && list.indexOf(same[0]) === i ? [mergeRow(t, l.date, same.length), row(l, picked)] : [row(l, picked)];
   });
+}
+
+const pickedWeek = (snap: Snapshot) => (state.selectedCol !== null ? snap.map.weeks[state.selectedCol]?.monday : null);
+
+export function shiplogSection(snap: Snapshot, t: Track): HTMLElement {
+  const past = lines(snap, t).filter((l) => !l.planned);
   return h(
-    "div.log-list",
-    null,
-    h("h3.sub-h", { tabindex: "-1", "data-focus": "shiplog" }, "Shiplog", h("span.count", null, String(all.length))),
-    all.length
-      ? h("ol.entries", null, rows)
-      : h("p.quiet", null, "No entries yet. Log the first piece of work with “Log work”, or run hangar log in a terminal."),
+    "section.log-list",
+    { "aria-labelledby": "log-h" },
+    h("h2#log-h", { tabindex: "-1", "data-focus": "shiplog" }, "Shiplog", h("span.count", null, String(past.length))),
+    past.length
+      ? h("ol.entries", null, rowsOf(t, past, pickedWeek(snap)))
+      : h("p.quiet", null, "No work logged yet. Use “Log work”, or run hangar log in a terminal."),
+  );
+}
+
+const NEAREST = 6;
+let allPlanned = false;
+
+/** Coming publications, nearest first. */
+export function scheduledSection(snap: Snapshot, t: Track): HTMLElement {
+  const planned = lines(snap, t)
+    .filter((l) => l.planned)
+    .reverse();
+  const picked = pickedWeek(snap);
+  const all = allPlanned || planned.slice(NEAREST).some((l) => l.id === state.editing || (picked && l.date >= picked && l.date <= addDays(picked, 6)));
+  const shown = all ? planned : planned.slice(0, NEAREST);
+  return h(
+    "section.scheduled",
+    { "aria-labelledby": "sched-h" },
+    h("h2#sched-h", null, "Scheduled", h("span.count", null, String(planned.length))),
+    planned.length ? h("ol.entries", null, rowsOf(t, shown, picked)) : h("p.quiet", null, "Nothing scheduled. Log work with a future date to plan a publication."),
+    planned.length > shown.length
+      ? h("button.link.more", { type: "button", onclick: () => ((allPlanned = true), set({ selectedCol: state.selectedCol })) }, `Show all ${planned.length}`)
+      : null,
   );
 }

@@ -47,8 +47,8 @@ Folder names and the `site` field stay as they are in version 1, so agents worki
 
 ### Version 1: move over what already works
 
-- **Project list** in the sidebar, grouped by `tier`, with filter and search.
-- **Project card**: card details (editable in a form), the last and next new content, cadence, SEO state (last and next audit, open checks), links (site, repo, Search Console).
+- **Up next** as the main view, with **Schedule** and **Map** (projects grouped by `tier`) as separate views, and a filter for all three.
+- **Project window**: each project in its own window, with card details (editable in a form), the last and next new content, cadence, SEO state (last and next audit, open checks), links (site, repo, Search Console).
 - **Shiplog**: a timeline of a project's entries and an all-projects view by week (ISO 8601 weeks; symbols ⭐ new content, ❇️ fix, 🔷 technical, 🤑 sponsored), including history. Future dates shown as "planned".
 - **Add and edit entries** in a form, keeping the one-entry-per-project-per-day rule.
 - **Add a project** with defaults `cadence: 4` and `tier: maint`.
