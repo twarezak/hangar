@@ -10,6 +10,7 @@ use chrono::{Local, NaiveDate};
 use hangar_core::entry::{delete_entry, edit_entry, merge_day, EntryEdit, Merged, Seen};
 use hangar_core::model::{parse_date, Counts};
 use hangar_core::seo::{change_check, record_audit, CheckChange, CheckRef};
+use hangar_core::site::{create_site, edit_site, Card};
 use hangar_core::snapshot::Snapshot;
 use hangar_core::store::{relative_file, resolve_data_dir, Collection};
 use hangar_core::write::{LogOutcome, LogRequest};
@@ -210,6 +211,27 @@ fn entry_delete(state: State<'_, AppState>, id: String, seen: Seen) -> Result<St
     Ok(relative_file(Collection::Entries, &id))
 }
 
+/// Adds a project card and returns its file.
+#[tauri::command]
+fn site_create(state: State<'_, AppState>, id: String, next: Card) -> Result<String, String> {
+    let ws = hangar_core::load(&current_dir(&state)?).map_err(|e| e.to_string())?;
+    create_site(&ws, &id, &next).map_err(|e| e.to_string())?;
+    Ok(relative_file(Collection::Sites, &id))
+}
+
+/// Changes a project card and returns its file. `seen` is what the form showed.
+#[tauri::command]
+fn site_edit(
+    state: State<'_, AppState>,
+    id: String,
+    seen: Card,
+    next: Card,
+) -> Result<String, String> {
+    let ws = hangar_core::load(&current_dir(&state)?).map_err(|e| e.to_string())?;
+    edit_site(&ws, &id, &next, Some(&seen)).map_err(|e| e.to_string())?;
+    Ok(relative_file(Collection::Sites, &id))
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", tag = "action")]
 enum CheckAction {
@@ -281,6 +303,8 @@ pub fn run() {
             session,
             set_data_dir,
             snapshot,
+            site_create,
+            site_edit,
             log_entry,
             entry_edit,
             entry_merge,
@@ -296,6 +320,15 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cards_match_the_ui() {
+        let sent = r#"{"name":"example.com","cadence":4,"tier":"maint","kind":"site","note":"","url":"","github":"","repo":"","stack":"","hosting":""}"#;
+        assert_eq!(
+            serde_json::from_str::<Card>(sent).unwrap(),
+            Card::new("example.com")
+        );
+    }
 
     /// The shapes `app/ui/src/api.ts` sends.
     #[test]

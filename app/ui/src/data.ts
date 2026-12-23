@@ -51,6 +51,18 @@ export function openProject(site: string, view: { week?: string | null; log?: bo
   if (col >= 0) document.querySelector(".entry.picked")?.scrollIntoView({ block: "center" });
 }
 
+/** Opens the form for a new project over the current view. */
+export function newProject() {
+  if (state.session?.dataDir) set({ project: null, selectedCol: null, cardForm: "new" });
+}
+
+/** Closes the project card form and puts the focus on the button that opened it. */
+export function closeCardForm() {
+  const was = state.cardForm;
+  set({ cardForm: null });
+  focusIn(document, was === "new" ? "new-project" : "details");
+}
+
 /** Back to the view the project was opened from, at the same place. */
 export function closeProject() {
   const site = state.project;

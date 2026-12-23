@@ -314,6 +314,11 @@ Tactile keys rather than flat links.
 - **Same day:** two entries on one day get a row above them with the count and a small ghost "Merge into one".
 - **Delete:** a ghost button at the right end that asks once, in place of the other buttons, with the focus on "Keep it".
 
+### Project card form
+- **Open:** a ghost "Edit details" after "Log work" opens it at the top of the project. The plus key in the bar (⌘N) opens it for a new project, at full width over the current view with the same way back.
+- **Order:** name, then what planning uses (tier, cadence, kind), then the optional details, in the log well. A new project also has an id, suggested from the name until it is typed by hand.
+- **Select:** a field like any other, with the drawn chevron at the right edge.
+
 ### SEO checks
 - **Row:** a native 16px checkbox in a 24px hit area (accent `key`), the date, then the text. Due dates are `ink` at 650 weight.
 - **Date:** a button with a `rule-strong` underline that opens the move form in place of the row.

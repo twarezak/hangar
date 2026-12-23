@@ -1,6 +1,7 @@
 //! `hangar`: the command line for people and agents.
 
 mod entry;
+mod project;
 mod seo;
 
 use std::path::PathBuf;
@@ -62,6 +63,9 @@ enum Command {
         #[arg(long, default_value = "claude")]
         source: String,
     },
+    /// List, add and change project cards.
+    #[command(subcommand)]
+    Project(project::ProjectCommand),
     /// List, change, merge and delete Shiplog entries.
     #[command(subcommand)]
     Entry(entry::EntryCommand),
@@ -235,6 +239,7 @@ fn main() -> ExitCode {
                 }
             }
         }
+        Command::Project(command) => project::run(&ws, command),
         Command::Entry(command) => entry::run(&ws, command),
         Command::Seo(command) => seo::run(&ws, today, command),
         Command::Snapshot { back, ahead } => {

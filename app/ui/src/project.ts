@@ -1,6 +1,7 @@
 // The project view: one project, everything about it.
 import { api } from "./api";
-import { closeProject } from "./data";
+import { editCardForm, newCardForm } from "./card";
+import { closeCardForm, closeProject } from "./data";
 import { fact, h, icon } from "./dom";
 import { logForm, scheduledSection, shiplogSection } from "./entries";
 import { pct, plural, relative, short, weekSpan, weeksText } from "./format";
@@ -32,7 +33,7 @@ function status(t: Track, today: string): [string, string] {
 
 const FROM = { next: "Up next", schedule: "Schedule", map: "Map" };
 
-const backButton = () => h("div.back-row", null, h("button.back", { type: "button", title: "Back (Esc)", "data-focus": "back", onclick: closeProject }, icon("back"), FROM[state.view]));
+const backButton = (onclick = closeProject) => h("div.back-row", null, h("button.back", { type: "button", title: "Back (Esc)", "data-focus": "back", onclick: () => onclick() }, icon("back"), FROM[state.view]));
 
 function head(snap: Snapshot, t: Track): HTMLElement {
   const [line, tone] = status(t, snap.map.today);
@@ -44,6 +45,7 @@ function head(snap: Snapshot, t: Track): HTMLElement {
     h("div.project-title", null, h("h1", null, t.name), h("p.meta", null, about)),
     h(`p.status-line.${tone}`, null, line),
     h("button.primary", { type: "button", "aria-expanded": String(state.logFor === t.id), "data-focus": "log", onclick: () => set({ logFor: t.id }) }, "Log work"),
+    h("button.ghost", { type: "button", "aria-expanded": String(state.cardForm === "edit"), "data-focus": "details", onclick: () => set({ cardForm: "edit" }) }, "Edit details"),
   );
 }
 
@@ -105,6 +107,11 @@ function links(snap: Snapshot, t: Track): HTMLElement | null {
   );
 }
 
+export function renderNewProject(root: HTMLElement) {
+  delete root.dataset.site;
+  root.replaceChildren(h("header.project-head", null, backButton(closeCardForm), h("div.project-title", null, h("h1", null, "New project"))), h("div.project-body", null, newCardForm()));
+}
+
 export function renderProject(root: HTMLElement, site: string) {
   const snap = state.snap;
   if (!snap) return;
@@ -117,11 +124,13 @@ export function renderProject(root: HTMLElement, site: string) {
   const scroll = root.dataset.site === site ? (root.querySelector(".project-body")?.scrollTop ?? 0) : 0;
   root.dataset.site = site;
   const seo = snap.seo[t.id];
-  const note = snap.sites[t.id]?.note;
+  const doc = snap.sites[t.id];
+  const note = doc?.note;
   const body = h(
     "div.project-body",
     null,
     state.logFor === t.id ? logForm(t, snap.map.today) : null,
+    state.cardForm === "edit" && doc ? editCardForm(t.id, doc) : null,
     note || links(snap, t) ? h("div.about", null, note ? h("p", null, note) : null, links(snap, t)) : null,
     facts(snap, t),
     strip(snap, t),

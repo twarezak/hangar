@@ -1,6 +1,6 @@
 // Thin wrapper over the Tauri commands. In a plain browser (vite dev without
 // Tauri) it serves the fixture snapshot so the UI can be developed alone.
-import type { ChangeResult, CheckChange, CheckRef, EntryValues, GitStatus, LogInput, Session, Snapshot } from "./types";
+import type { CardValues, ChangeResult, CheckChange, CheckRef, EntryValues, GitStatus, LogInput, Session, Snapshot } from "./types";
 
 const inTauri = "__TAURI_INTERNALS__" in window;
 
@@ -32,6 +32,18 @@ export const api = {
     const picked = await open({ directory: true, multiple: false, title: "Choose the Hangar data folder" });
     if (typeof picked !== "string") return null;
     return invoke("set_data_dir", { path: picked });
+  },
+
+  /** Both return the written file. */
+  async createSite(id: string, next: CardValues): Promise<string> {
+    if (!inTauri) return "sites/(browser preview, nothing written).json";
+    return invoke("site_create", { id, next });
+  },
+
+  /** Refused when the file no longer matches `seen`. */
+  async editSite(id: string, seen: CardValues, next: CardValues): Promise<string> {
+    if (!inTauri) return "sites/(browser preview, nothing written).json";
+    return invoke("site_edit", { id, seen, next });
   },
 
   async log(input: LogInput): Promise<{ created: boolean; file: string }> {

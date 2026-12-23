@@ -1,6 +1,6 @@
 # Hangar: functional spec
 
-Status: written on 2026-12-19, partly implemented. The core, the CLI and the first version of the app exist, and the app can log work, edit, move, merge and delete entries, close or move SEO checks and record audits. The remaining editing features and milestone 5 are still planned.
+Status: written on 2026-12-19, partly implemented. The core, the CLI and the first version of the app exist, and the app can add projects and edit their cards, log work, edit, move, merge and delete entries, close or move SEO checks and record audits. The remaining editing features and milestone 5 are still planned.
 
 ## What Hangar is
 

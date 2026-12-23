@@ -857,6 +857,10 @@ button.bank-head:hover .hint {
 }
 
 .seq-empty {
+  /* The map opens scrolled to this week; the message stays in sight. */
+  position: sticky;
+  left: 20px;
+  width: fit-content;
   padding: 40px 0;
   color: var(--ink-2);
   max-width: 60ch;
@@ -1599,6 +1603,7 @@ h2 {
   font-size: 13px;
 }
 .field input,
+.field select,
 .field textarea {
   font: inherit;
   color: var(--ink);
@@ -1609,9 +1614,41 @@ h2 {
   resize: vertical;
 }
 .field input:focus,
+.field select:focus,
 .field textarea:focus {
   outline: 2px solid color-mix(in oklab, var(--ink) 60%, transparent);
   outline-offset: 0;
+}
+.field input,
+.field select {
+  width: 100%;
+  min-width: 0;
+}
+.select {
+  position: relative;
+  display: block;
+}
+.select select {
+  appearance: none;
+  padding-right: 30px;
+}
+.select .icon {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--ink-2);
+  pointer-events: none;
+}
+.duo,
+.trio {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.trio {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .form-actions {
   display: flex;

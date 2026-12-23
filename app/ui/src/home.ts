@@ -1,10 +1,10 @@
 // The main window: the bar with the views, data problems, and one view at a time.
 import { api } from "./api";
-import { chooseFolder } from "./data";
+import { chooseFolder, newProject } from "./data";
 import { h, icon } from "./dom";
 import { focusCursor, mapRoot, renderLcd, renderMap, seqRoot } from "./map";
 import { nextKeys, renderNext } from "./next";
-import { renderProject } from "./project";
+import { renderNewProject, renderProject } from "./project";
 import { openPalette } from "./palette";
 import { renderSchedule } from "./schedule";
 import { set, state } from "./store";
@@ -41,7 +41,7 @@ function viewKeys(): HTMLElement {
     VIEWS.map((v, i) =>
       h(
         "button.view-key",
-        { type: "button", title: `${v.label} (⌘${i + 1})`, "aria-current": state.view !== v.id ? null : state.project ? "true" : "page", "data-focus": `view|${v.id}`, onclick: () => set({ view: v.id }) },
+        { type: "button", title: `${v.label} (⌘${i + 1})`, "aria-current": state.view !== v.id ? null : state.project || state.cardForm === "new" ? "true" : "page", "data-focus": `view|${v.id}`, onclick: () => set({ view: v.id }) },
         v.label,
         count[v.id] !== undefined ? h("span.count", null, String(count[v.id])) : null,
       ),
@@ -74,6 +74,11 @@ function folderBadge(): HTMLElement | null {
   );
 }
 
+function newButton(): HTMLElement | null {
+  if (!state.session?.dataDir) return null;
+  return h("button.theme", { type: "button", title: "New project (⌘N)", "aria-label": "New project", "data-focus": "new-project", onclick: newProject }, icon("plus"));
+}
+
 function themeButton(): HTMLElement {
   const other = shown() === "light" ? "dark" : "light";
   const label = `Switch to the ${other} theme`;
@@ -88,14 +93,14 @@ function bar(): HTMLElement {
     value: state.filter,
     "data-focus": "filter",
     // The filter is for the lists, so it goes back to one.
-    oninput: (e: Event) => set({ filter: (e.target as HTMLInputElement).value, project: null }),
+    oninput: (e: Event) => set({ filter: (e.target as HTMLInputElement).value, project: null, cardForm: null }),
   });
   return h(
     "header.transport",
     { "data-tauri-drag-region": true },
     h("span.wordmark", { "data-tauri-drag-region": true }, "Hangar"),
     state.session?.dataDir ? viewKeys() : null,
-    h("div.controls", null, h("label.search", null, icon("search"), search), h("button.k", { type: "button", onclick: openPalette, "aria-label": "Command palette" }, h("kbd", null, "⌘K")), themeButton(), folderBadge(), gitBadge()),
+    h("div.controls", null, h("label.search", null, icon("search"), search), h("button.k", { type: "button", onclick: openPalette, "aria-label": "Command palette" }, h("kbd", null, "⌘K")), newButton(), themeButton(), folderBadge(), gitBadge()),
   );
 }
 
@@ -187,7 +192,7 @@ const places = new Map<HTMLElement, [number, number]>();
 export function renderHome(app: HTMLElement, keys: (keyof State)[], redraw: (root: HTMLElement, draw: () => void) => void) {
   const has = (...k: (keyof State)[]) => keys.some((x) => k.includes(x));
   const all = has("snap", "session");
-  if (all || has("git", "filter", "view", "project")) drawBar();
+  if (all || has("git", "filter", "view", "project", "cardForm")) drawBar();
   if (!state.session?.dataDir) {
     app.replaceChildren(barSlot, welcome());
     return;
@@ -195,15 +200,25 @@ export function renderHome(app: HTMLElement, keys: (keyof State)[], redraw: (roo
   if (!app.contains(viewSlot)) app.replaceChildren(barSlot, problemsSlot, viewSlot);
   if (all || has("showProblems", "loadError")) problemsSlot.replaceChildren(problemsStrip() ?? "");
   const scrollers = [nextRoot, scheduleRoot, seqRoot];
-  if (state.project && projectRoot.hidden) for (const el of scrollers) places.set(el, [el.scrollLeft, el.scrollTop]);
-  const closing = !state.project && !projectRoot.hidden;
-  for (const [id, el] of Object.entries(views)) el.hidden = state.project !== null || id !== state.view;
-  projectRoot.hidden = state.project === null;
-  if (state.project) {
-    const site = state.project;
-    if (all || has("project", "selectedCol", "logFor", "seoForm", "editing")) redraw(projectRoot, () => renderProject(projectRoot, site));
+  // A project, or the form for a new one, covers the view.
+  const adding = state.cardForm === "new";
+  const covered = state.project !== null || adding;
+  if (covered && projectRoot.hidden) for (const el of scrollers) places.set(el, [el.scrollLeft, el.scrollTop]);
+  const closing = !covered && !projectRoot.hidden;
+  for (const [id, el] of Object.entries(views)) el.hidden = covered || id !== state.view;
+  projectRoot.hidden = !covered;
+  projectRoot.setAttribute("aria-label", adding ? "New project" : "Project");
+  if (adding) {
+    if (all || has("project", "cardForm")) redraw(projectRoot, () => renderNewProject(projectRoot));
     return;
   }
+  if (state.project) {
+    const site = state.project;
+    if (all || has("project", "selectedCol", "logFor", "seoForm", "editing", "cardForm")) redraw(projectRoot, () => renderProject(projectRoot, site));
+    return;
+  }
+  // A form left here would come back with its old text, see redraw in main.ts.
+  if (closing) projectRoot.querySelector("form")?.remove();
   drawView(has, all, redraw);
   if (closing && !has("view", "filter")) {
     for (const el of scrollers) el.scrollTo(...(places.get(el) ?? [0, 0]));
@@ -213,9 +228,9 @@ export function renderHome(app: HTMLElement, keys: (keyof State)[], redraw: (roo
 
 function drawView(has: (...k: (keyof State)[]) => boolean, all: boolean, redraw: (root: HTMLElement, draw: () => void) => void) {
   if (state.view === "map") {
-    if (all || has("view", "project", "filter", "back", "showHold", "hits")) renderMap(has("session", "view"));
+    if (all || has("view", "project", "cardForm", "filter", "back", "showHold", "hits")) renderMap(has("session", "view"));
     else if (has("cursor", "hover")) renderLcd();
-  } else if (all || has("view", "project", "filter", "logFor", "seoForm", "editing")) {
+  } else if (all || has("view", "project", "filter", "logFor", "seoForm", "editing", "cardForm")) {
     if (state.view === "next") redraw(nextRoot, () => renderNext(nextRoot));
     else redraw(scheduleRoot, () => renderSchedule(scheduleRoot));
   }

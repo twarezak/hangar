@@ -5,7 +5,7 @@ import { set, state } from "./store";
 import { drawBar } from "./home";
 import { setTheme, theme } from "./theme";
 import type { Theme } from "./theme";
-import { chooseFolder, openProject } from "./data";
+import { chooseFolder, newProject, openProject } from "./data";
 
 interface Item {
   label: string;
@@ -28,9 +28,12 @@ function items(q: string): Item[] {
     for (const t of snap.map.tracks) {
       const label = `Log work for ${t.name}`;
       if (query && match(label)) out.push({ label, hint: "", group: "Actions", run: () => openProject(t.id, { log: true }) });
+      const details = `Edit details of ${t.name}`;
+      if (query && match(details)) out.push({ label: details, hint: "", group: "Actions", run: () => (openProject(t.id), set({ cardForm: "edit" })) });
     }
   }
   const actions: Item[] = [
+    { label: "New project", hint: "⌘N", group: "Actions", run: newProject },
     { label: "Go to Up next", hint: "⌘1", group: "Actions", run: () => set({ view: "next" }) },
     { label: "Go to Schedule", hint: "⌘2", group: "Actions", run: () => set({ view: "schedule" }) },
     { label: "Go to Map", hint: "⌘3", group: "Actions", run: () => set({ view: "map" }) },

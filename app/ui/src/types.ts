@@ -156,6 +156,20 @@ export interface Session {
   error: string | null;
 }
 
+/** What the project form shows and saves; an empty text is a field the card does not have. */
+export interface CardValues {
+  name: string;
+  cadence: number;
+  tier: Tier;
+  kind: string;
+  note: string;
+  url: string;
+  github: string;
+  repo: string;
+  stack: string;
+  hosting: string;
+}
+
 /** What an entry form shows and saves. */
 export interface EntryValues extends Counts {
   date: string;

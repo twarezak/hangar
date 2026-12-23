@@ -1,6 +1,6 @@
 // Home: the one project to go back to, then every other project that needs
 // something, each once with all its reasons.
-import { openProject } from "./data";
+import { newProject, openProject } from "./data";
 import { h } from "./dom";
 import { logForm } from "./entries";
 import { daysBetween, pct, plural, relative, short, weeksText } from "./format";
@@ -87,12 +87,20 @@ function section(title: string, count: number, rows: HTMLElement[]): HTMLElement
 
 /** Nothing to do: says what comes next instead of leaving the page empty. */
 function calm(snap: Snapshot): HTMLElement {
+  if (!snap.map.tracks.length) {
+    return h(
+      "section.lead",
+      null,
+      h("div.lead-top", null, h("h1", null, "No projects yet"), h("button.primary", { type: "button", onclick: newProject }, "New project")),
+      h("p.reason", null, h("span", null, "Add your first project here, or put a card in sites/ and it appears by itself.")),
+    );
+  }
   const soonest = snap.map.tracks.filter((t) => t.due && t.tier !== "hold" && daysBetween(snap.map.today, t.due) >= 0).sort((a, b) => (a.due! < b.due! ? -1 : 1))[0];
   return h(
     "section.lead",
     null,
     h("div.lead-top", null, h("h1", null, "Nothing needs you today")),
-    h("p.reason", null, h("span", null, soonest ? `Next in line is ${soonest.name}: new content due ${relative(soonest.due!, snap.map.today)}.` : "No project has a cadence yet. Set “cadence” on a card in sites/ to plan new content.")),
+    h("p.reason", null, h("span", null, soonest ? `Next in line is ${soonest.name}: new content due ${relative(soonest.due!, snap.map.today)}.` : "No project has a cadence yet. Open a project and choose Edit details to set one.")),
   );
 }
 
