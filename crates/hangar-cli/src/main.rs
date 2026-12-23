@@ -1,5 +1,7 @@
 //! `hangar`: the command line for people and agents.
 
+mod seo;
+
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -59,6 +61,9 @@ enum Command {
         #[arg(long, default_value = "claude")]
         source: String,
     },
+    /// List and update SEO checks and audits.
+    #[command(subcommand)]
+    Seo(seo::SeoCommand),
     /// Print everything the app shows (attention map, what's next, schedule, problems) as JSON.
     Snapshot {
         /// Weeks of history to include.
@@ -76,7 +81,7 @@ enum Command {
     },
 }
 
-fn parse_day(s: &str) -> Result<NaiveDate, String> {
+pub(crate) fn parse_day(s: &str) -> Result<NaiveDate, String> {
     parse_date(s).ok_or_else(|| format!("\"{s}\" is not a date, use YYYY-MM-DD"))
 }
 
@@ -221,6 +226,7 @@ fn main() -> ExitCode {
                 }
             }
         }
+        Command::Seo(command) => seo::run(&ws, today, command),
         Command::Snapshot { back, ahead } => {
             let snap = hangar_core::snapshot::snapshot(&ws, today, back, ahead);
             match serde_json::to_string_pretty(&snap) {

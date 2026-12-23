@@ -35,6 +35,11 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
+/** One labelled value in a `dl.facts` list. */
+export function fact(label: string, value: string | HTMLElement, tone = ""): HTMLElement {
+  return h("div.fact", { class: tone }, h("dt", null, label), h("dd", null, value));
+}
+
 const SVG = "http://www.w3.org/2000/svg";
 
 /** Icons are drawn here, one 1.5px stroke on a 16px grid. */

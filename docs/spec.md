@@ -1,6 +1,6 @@
 # Hangar: functional spec
 
-Status: written on 2026-12-19, partly implemented. The core, the CLI and the first version of the app exist, and the app can log work. The remaining editing features and milestone 5 are still planned.
+Status: written on 2026-12-19, partly implemented. The core, the CLI and the first version of the app exist, and the app can log work, close or move SEO checks and record audits. The remaining editing features and milestone 5 are still planned.
 
 ## What Hangar is
 
@@ -17,7 +17,7 @@ Inspiration: [OpenBoard](https://igorsyrbu.github.io/openboard/) (local, native,
 3. **The app watches the folder** and shows changes made by an agent or by git right away. It has no database of its own. Any cache (a search index, for example) can be deleted at any time and rebuilt from the files.
 4. **The app writes the same format** agents do and keeps fields it doesn't know.
 5. **One validation for everyone**: JSON Schema files in the repo, used by the app, the CLI and agents. The data folder has a `README.md` that describes the data model for agents.
-6. **A `hangar` CLI** for agents and for terminal work: `hangar log <project> --new 1 --note "..."` creates or updates today's entry, `hangar next` shows "What's next", `hangar check` validates the data. Later, an MCP server with the same commands. Editing the files by hand always stays allowed.
+6. **A `hangar` CLI** for agents and for terminal work: `hangar log <project> --new 1 --note "..."` creates or updates today's entry, `hangar next` shows "What's next", `hangar seo` lists and updates SEO checks and audits, `hangar check` validates the data. Later, an MCP server with the same commands. Editing the files by hand always stays allowed.
 7. **Git stays with the user and the agent.** The app shows the state (uncommitted changes, commits to pull) and has "Pull" and "Commit & push" buttons, but never does anything in the background without asking.
 
 ## Data model

@@ -52,3 +52,11 @@ The thresholds are constants in `crates/hangar-core/src/attention.rs` and can be
 **Decision.** The interface borrows from a drum machine's step sequencer: each project is a track, each ISO week a step, today is the playhead, scheduled work shows as lit rings ahead of it, and a level meter shows each project's share of work against its tier. One signal orange is reserved for "now": the playhead, late projects and the project to return to next.
 
 **Consequences.** `DESIGN.md` keeps the direction for later UI work.
+
+## 2026-12-23: SEO checks are found by date and text
+
+**Context.** The app and the CLI need to close and move single SEO checks, but checks in `seo/<id>.json` have no id. A position in the list is unsafe, because an agent can edit the file between reading and writing.
+
+**Decision.** The date and the exact text identify a check within a project. The file is read again right before each write, and the change fails if that check is gone. The CLI also accepts part of the text or the date, and refuses when more than one check matches. "What's next" shows one SEO item per project; `hangar seo list` shows each check.
+
+**Consequences.** The data format stays the same. Two open checks with the same date and text cannot be told apart, so the first one is changed.

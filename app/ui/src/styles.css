@@ -1154,18 +1154,89 @@ button.bank-head:hover .hint {
   font-size: 12.5px;
   max-width: 65ch;
 }
+.seo-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+.seo-top .sub-h {
+  margin: 0;
+}
+.seo .facts {
+  margin-top: 10px;
+}
+.checks {
+  margin-top: 12px;
+}
 .checks li {
   display: grid;
-  grid-template-columns: 52px 1fr;
-  gap: 10px;
-  padding: 5px 0;
+  grid-template-columns: 24px 52px 1fr;
+  column-gap: 4px;
+  align-items: start;
+  padding: 4px 0;
   border-top: 1px solid var(--rule);
   font-size: 12px;
   color: var(--ink-2);
 }
+.tick {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-left: -5px;
+}
+.tick input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--key);
+}
+.checks .check-text {
+  min-width: 0;
+  padding: 3px 0;
+  overflow-wrap: anywhere;
+}
+.checks .day {
+  padding: 3px 0;
+  text-align: left;
+}
+.checks button.day {
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 3px;
+}
+.checks button.day:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
 .checks li.late .day {
   color: var(--ink);
   font-weight: 650;
+}
+.checks li.done .check-text {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+.checks li.editing {
+  grid-template-columns: 1fr;
+  row-gap: 8px;
+  padding: 8px 0 12px;
+}
+.move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.pair input {
+  width: 100%;
+  min-width: 0;
 }
 .checks .day,
 .entry .day {
@@ -1246,6 +1317,11 @@ button.bank-head:hover .hint {
   border-radius: 5px;
   border: 1px solid var(--rule-strong);
   color: var(--ink-2);
+}
+.ghost.small {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
 }
 .ghost:hover {
   color: var(--ink);

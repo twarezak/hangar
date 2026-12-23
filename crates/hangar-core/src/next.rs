@@ -12,7 +12,7 @@ use crate::store::Workspace;
 pub enum Reason {
     /// New content is past due by cadence.
     Overdue,
-    /// A dated SEO check or the next audit is due.
+    /// SEO checks or the next audit are due. One item per project.
     Seo,
     /// The project has a cadence but never got new content.
     Never,
@@ -110,30 +110,27 @@ pub fn whats_next(ws: &Workspace, map: &AttentionMap, today: NaiveDate) -> Vec<N
         if site.tier() == Tier::Hold {
             continue;
         }
-        let push = |items: &mut Vec<NextItem>, detail: String, date: NaiveDate| {
-            items.push(NextItem {
-                site: id.clone(),
-                name: site.name.clone(),
-                tier: site.tier(),
-                reason: Reason::Seo,
-                detail,
-                date: Some(date.format("%Y-%m-%d").to_string()),
-                days_over: Some((today - date).num_days()),
-            });
+        let due = |d: &str| parse_date(d).filter(|d| *d <= today);
+        let audit = seo.next_audit.as_deref().and_then(due);
+        let mut checks: Vec<(NaiveDate, &str)> = seo
+            .checks
+            .iter()
+            .filter(|c| !c.done)
+            .filter_map(|c| due(&c.date).map(|d| (d, c.what.as_str())))
+            .collect();
+        checks.sort_by_key(|(d, _)| *d);
+        let Some(oldest) = audit.into_iter().chain(checks.iter().map(|c| c.0)).min() else {
+            continue;
         };
-        if let Some(d) = seo
-            .next_audit
-            .as_deref()
-            .and_then(parse_date)
-            .filter(|d| *d <= today)
-        {
-            push(&mut items, "SEO audit due".to_string(), d);
-        }
-        for c in seo.checks.iter().filter(|c| !c.done) {
-            if let Some(d) = parse_date(&c.date).filter(|d| *d <= today) {
-                push(&mut items, format!("SEO check: {}", c.what), d);
-            }
-        }
+        items.push(NextItem {
+            site: id.clone(),
+            name: site.name.clone(),
+            tier: site.tier(),
+            reason: Reason::Seo,
+            detail: seo_phrase(audit.is_some(), &checks),
+            date: Some(oldest.format("%Y-%m-%d").to_string()),
+            days_over: Some((today - oldest).num_days()),
+        });
     }
 
     items.sort_by(|a, b| {
@@ -172,6 +169,21 @@ pub fn scheduled(ws: &Workspace, today: NaiveDate) -> Vec<Scheduled> {
         .collect();
     out.sort_by(|a, b| a.date.cmp(&b.date).then(a.site.cmp(&b.site)));
     out
+}
+
+/// `checks` are the due ones, oldest first.
+fn seo_phrase(audit: bool, checks: &[(NaiveDate, &str)]) -> String {
+    match (audit, checks) {
+        (true, []) => "SEO audit due".into(),
+        (true, [_]) => "SEO audit and 1 check due".into(),
+        (true, _) => format!("SEO audit and {} checks due", checks.len()),
+        (false, [(_, what)]) => format!("SEO check: {what}"),
+        (false, _) => format!(
+            "{} SEO checks due, oldest: {}",
+            checks.len(),
+            checks.first().map_or("", |c| c.1)
+        ),
+    }
 }
 
 fn fmt_cadence(c: f64) -> String {
@@ -230,7 +242,6 @@ mod tests {
             [
                 ("old-blog.example", Reason::Overdue),
                 ("bakery.example", Reason::Seo),
-                ("bakery.example", Reason::Seo),
                 ("fresh.example", Reason::Never),
                 ("garden.example", Reason::Light),
             ]
@@ -239,9 +250,21 @@ mod tests {
             items[0].detail,
             "No new content for 10 weeks (every 4 weeks), 47 days overdue"
         );
-        // The audit (2026-12-01) is older than the check (2026-12-10).
-        assert_eq!(items[1].detail, "SEO audit due");
+        // One row for the audit (2026-12-01) and the check (2026-12-10).
+        assert_eq!(items[1].detail, "SEO audit and 1 check due");
+        assert_eq!(items[1].date.as_deref(), Some("2026-12-01"));
         assert!(items.iter().all(|i| i.site != "parked.example"));
+    }
+
+    #[test]
+    fn seo_phrase_covers_every_mix() {
+        let d = parse_date("2026-12-01").unwrap();
+        let one = [(d, "Titles")];
+        let two = [(d, "Titles"), (d, "Sitemap")];
+        assert_eq!(seo_phrase(true, &[]), "SEO audit due");
+        assert_eq!(seo_phrase(true, &two), "SEO audit and 2 checks due");
+        assert_eq!(seo_phrase(false, &one), "SEO check: Titles");
+        assert_eq!(seo_phrase(false, &two), "2 SEO checks due, oldest: Titles");
     }
 
     #[test]
