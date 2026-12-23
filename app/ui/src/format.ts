@@ -67,6 +67,12 @@ export function relative(d: string, today: string): string {
   return n > 0 ? `in ${span}` : `${span} ago`;
 }
 
+/** How long ago `d` was due: "18 days late", or "due today". */
+export function lateness(d: string, today: string): string {
+  const n = daysBetween(d, today);
+  return n > 0 ? `${plural(n, "day")} late` : "due today";
+}
+
 /** Monday of the ISO week that holds `d`. */
 export function monday(d: string): string {
   return addDays(d, -((parse(d).getUTCDay() + 6) % 7));

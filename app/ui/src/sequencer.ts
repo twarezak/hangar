@@ -3,7 +3,7 @@
 import { newProject, openProject } from "./data";
 import { h } from "./dom";
 import { cadence, daysBetween, dominant, pct, total } from "./format";
-import { currentCol, set, state, visibleTracks } from "./store";
+import { currentCol, isLate, set, state, visibleTracks } from "./store";
 import type { Cell, Kind, Track, Week } from "./types";
 import { KIND_LABEL, KINDS, TIER_LABEL } from "./types";
 import { colOf, weekHeads } from "./weeks";
@@ -24,7 +24,7 @@ function statusText(t: Track): { text: string; tone: "late" | "soon" | "ok" | "q
     case "overdue":
       return { text: `${t.daysOver}d late`, tone: "late" };
     case "never":
-      return { text: "no new yet", tone: "late" };
+      return { text: "no new yet", tone: "ok" };
     case "dueSoon": {
       const d = -(t.daysOver ?? 0);
       return { text: d === 0 ? "due today" : `due ${d}d`, tone: "soon" };
@@ -107,7 +107,7 @@ function duePart(t: Track, weeks: Week[], cur: number): { late: [number, number]
   const dueCol = t.status === "paused" || t.status === "noCadence" ? -1 : colOf(weeks, t.due);
   // Steps between the due date and today, while nothing new has landed.
   let late: [number, number] = [-1, -2];
-  if (t.status === "overdue" && t.due) {
+  if (isLate(t) && t.due) {
     const from = dueCol >= 0 ? dueCol : 0;
     late = [from, cur];
   }
@@ -138,7 +138,8 @@ function trackRow(t: Track, weeks: Week[], cur: number): HTMLElement {
       role: "rowheader",
       type: "button",
       "data-track": t.id,
-      title: "Open project",
+      "data-focus": `proj|${t.id}`,
+      title: `Open ${t.name}`,
       onclick: () => openProject(t.id),
     },
     h("span.nm", null, t.name),

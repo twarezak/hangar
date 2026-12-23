@@ -153,6 +153,7 @@ export interface GitStatus {
 
 export interface Session {
   dataDir: string | null;
+  /** With a folder: it is open but not watched. Without one: the saved folder cannot be opened. */
   error: string | null;
 }
 

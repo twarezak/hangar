@@ -40,11 +40,35 @@ export function fact(label: string, value: string | HTMLElement, tone = ""): HTM
   return h("div.fact", { class: tone }, h("dt", null, label), h("dd", null, value));
 }
 
-/** Focuses the control with this `data-focus` key, if it is there. */
-export function focusIn(root: ParentNode, key: string) {
+/** Focuses the control with this `data-focus` key, if it is on screen. */
+export function focusIn(root: ParentNode, key: string): boolean {
   for (const el of root.querySelectorAll<HTMLElement>("[data-focus]")) {
-    if (el.dataset.focus === key) return el.focus({ preventScroll: true });
+    // The views stay in the page while hidden, with controls of the same name.
+    if (el.dataset.focus !== key || el.closest("[hidden]")) continue;
+    el.focus({ preventScroll: true });
+    return true;
   }
+  return false;
+}
+
+/** Focuses the first of these controls that is on screen, or the start of the view. */
+export function focusFirst(...keys: string[]) {
+  if (!keys.some((k) => focusIn(document, k))) focusView();
+}
+
+/** Puts the focus where the arrow keys work in the view on screen. */
+export function focusView() {
+  const view = document.querySelector<HTMLElement>("main.view:not([hidden])");
+  if (!view) return;
+  const to = view.querySelector<HTMLElement>(".pad.cursor") ?? view.querySelector<HTMLElement>(".seq-scroll") ?? view.querySelector<HTMLElement>(".back, .proj") ?? view;
+  if (to === view) view.tabIndex = -1;
+  to.focus();
+}
+
+/** After a change of view: nothing on screen has the focus any more. */
+export function focusLost(): boolean {
+  const at = document.activeElement;
+  return !at || at === document.body || at.closest("[hidden]") !== null;
 }
 
 const SVG = "http://www.w3.org/2000/svg";

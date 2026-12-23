@@ -94,9 +94,9 @@ typography:
     fontVariation: "'wdth' 118"
   lcd:
     fontFamily: "Archivo Variable, Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "12px"
+    fontSize: "13px"
     fontWeight: 650
-    lineHeight: 1.3
+    lineHeight: 1.2
     fontVariation: "'wdth' 92"
 rounded:
   seg: "1px"
@@ -109,7 +109,7 @@ rounded:
 spacing:
   step: "19px"
   row: "26px"
-  names: "256px"
+  names: "300px"
   meter: "96px"
   page: "1080px"
   whose: "250px"
@@ -240,9 +240,9 @@ A two-finish hardware palette: neutral enclosure greys, four category lamps, one
 - **Headline** (700, 30px, 1.15, -0.015em): the project to go back to. The project view's title is the same at 26px.
 - **Title** (700, 16px, 1.3): section headings, with a plain count after them.
 - **Body** (400, 14px, 1.45, tabular figures): everything meant to be read. Project names are 15px/650, the lead project's reasons 15px, and long texts stop at 72ch. Welcome prose is 14px/1.55 with a 62ch limit.
-- **Body small** (13px): metadata, field labels, text buttons and form messages. Only the map goes smaller.
+- **Body small** (13px): metadata, field labels, text buttons and form messages, and on the map each project's status ("47d late"). Only the map goes smaller.
 - **Label** (600, 10px, 0.09em, uppercase, width 118%): silkscreen, in the map only: tier bank names, ruler months and column heads. Kind tags on tracks use the same treatment at 9px, width 112%, inside a 1px box.
-- **LCD** (650, 12px over 10.5px, width 92%): the two readout lines.
+- **LCD** (13px, width 92%, 650 over 550): the two readout lines.
 
 ### Named Rules
 **The Reading Rule.** Anything that is a sentence, a name or a decision is at least 13px, in sentence case, at normal width. Long notes show two lines with "Show all" (four in the Shiplog).
@@ -261,7 +261,7 @@ Up next and Schedule are one 1080px column with 36px/32px padding. Up next opens
 
 A project opens over the current view at full width. The view keys stay, and a back button names the view it returns to, at the same scroll position. The header stays in place with the name, the status and "Log work". Below it come the facts, the project's week strip, then two columns: SEO and Scheduled at 5 parts, the Shiplog at 6. Below 860px they stack.
 
-The sequencer is a fixed-cell grid. Each row is a 256px name column, one 19px column per week, and a 96px meter column. Tracks are 26px tall. Pads are 15px squares with 2px side margins. The week ruler (a 22px month row over a 20px week-number row) and the name column are sticky, so the grid scrolls in both directions under fixed labels. Tracks are grouped into tier banks, each with a 30px silkscreen header followed by a one-pixel rule that runs to the end of the grid. The playhead is an absolutely positioned 2px line placed at the fractional position of today inside the current week. Everything to its right sits on a faint 135-degree hatch, marking the programmed field.
+The sequencer is a fixed-cell grid. Each row is a 300px name column (256px in windows up to 1040px wide, without the kind tag), one 19px column per week, and a 96px meter column. Tracks are 26px tall. Pads are 15px squares with 2px side margins. The week ruler (a 22px month row over a 20px week-number row) and the name column are sticky, so the grid scrolls in both directions under fixed labels. Tracks are grouped into tier banks, each with a 30px silkscreen header followed by a one-pixel rule that runs to the end of the grid. The playhead is an absolutely positioned 2px line placed at the fractional position of today inside the current week. Everything to its right sits on a faint 135-degree hatch, marking the programmed field.
 
 Spacing is small and even (2, 4, 6, 7, 8, 10, 12, 14, 16, 18, 20px). The horizontal gutter for the transport and sequencer is 20px.
 
@@ -302,7 +302,7 @@ Tactile keys rather than flat links.
 - **Corner Style:** 7px wells.
 - **Background:** rows sit on the view with no box. The log well is `panel-2` with a 1px `rule` border, 16px padding and a 640px limit.
 - **Shadow Strategy:** none (see The Recessed Rule).
-- **Status line:** a 5px block with a 6% ink tint. When late it is `ink` text on a 9% tint with a 1px `rule-strong` inset. When due soon it is `new-text` on an 11% `new` tint.
+- **Status line:** a 5px block with a 6% ink tint. When late it is `ink` text on a 9% tint with a 1px `rule-strong` inset. When due soon it is `new-text` on an 11% `new` tint. A late fact below the header uses the same late block. Late means past due with nothing new scheduled in time; "No new content yet" is a plain status, never late.
 
 ### Inputs / Fields
 - **Style:** text fields are `enclosure` wells with a 1px `rule-strong` border, 5px radius and 6px 8px padding. The search field is a 28px `panel` box with a 1px `rule` border and a drawn search icon.
@@ -319,15 +319,19 @@ Tactile keys rather than flat links.
 - **Order:** name, then what planning uses (tier, cadence, kind), then the optional details, in the log well. A new project also has an id, suggested from the name until it is typed by hand.
 - **Select:** a field like any other, with the drawn chevron at the right edge.
 
+### Unsaved changes
+- **Draft note:** a form that closes without saving keeps its values. When it opens again, a 13px `ink-2` line at the top says "Your unsaved changes are back." with a "Start over" text button at the right end. If the same field changed on disk, the line says so instead.
+
 ### SEO checks
 - **Row:** a native 16px checkbox in a 24px hit area (accent `key`), the date, then the text. Due dates are `ink` at 650 weight.
 - **Date:** a button with a `rule-strong` underline that opens the move form in place of the row.
 - **Done today:** the row stays, struck through in `ink-3`, so a wrong tick can be taken back. On the home screen it moves to "SEO checks done today" at the end.
 
 ### Navigation
-- **Transport bar:** wordmark, view keys, search, a ⌘K key cap, the folder indicator (green live dot, folder icon, folder name) and git state. On macOS the bar leaves 88px for the window controls and doubles as the drag region.
+- **Transport bar:** wordmark, view keys, search, a ⌘K key cap, the folder indicator (green live dot, folder icon, folder name) and git state. The dot is a hollow `ink-2` ring while the folder is not watched. On macOS the bar leaves 88px for the window controls and doubles as the drag region.
 - **View keys:** 32px unlit pads with a count. The current view uses the key pair.
 - **Map tools:** the LCD (up to 720px) and the "Weeks" range keys (13 / 26 / 52), above the map only.
+- **Folder notice:** a strip under the bar in the error tint, with what is wrong in 600 weight, the cause below it in `ink-2`, and small ghost buttons at the right end that fix it.
 - **Command palette:** a 600px max dialog at 14vh from the top, `panel-2` with a 10px radius, `rule-strong` border and float shadow over a 38% black backdrop. It has a 15px input, silkscreen group labels at 9.5px, and the selected item in the key pair.
 - **Toast:** the key pair at 12.5px/600, rising 8px into place over 220ms.
 
@@ -340,7 +344,7 @@ The unit of the whole interface.
 - **Hit:** when data arrives from disk, new pads scale from 1.45 and brightness 1.9 back to rest over 700ms on `cubic-bezier(0.16, 1, 0.3, 1)`. With reduced motion the hit is a static brightness 1.6 / saturate 1.2, without scale or outline.
 
 ### LCD Readout (signature)
-A two-line, 40px reflective green display above the map, the same in both finishes. Line 1 is 12px; line 2 is 10.5px at 82% opacity with 0.03em tracking. It is one stable `aria-hidden` node. A separate polite live region announces the keyboard cursor, so pointer hovering never speaks.
+A two-line, 40px reflective green display above the map, the same in both finishes. Both lines are 13px; line 1 is 650 weight and line 2 is 550. It is one stable `aria-hidden` node. A separate polite live region announces the keyboard cursor, so pointer hovering never speaks.
 
 ### Level Meter (signature)
 Ten 5px by 10px segments with 2px gaps: `ink-2` in the low band, `new` in the expected band and `clip` past it, plus a 1px `ink` target mark at 70% opacity. A track with no expected share dims the meter to 35%.

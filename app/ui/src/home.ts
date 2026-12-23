@@ -1,7 +1,7 @@
 // The main window: the bar with the views, data problems, and one view at a time.
 import { api } from "./api";
-import { chooseFolder, newProject } from "./data";
-import { h, icon } from "./dom";
+import { chooseFolder, newProject, retryWatching } from "./data";
+import { focusView, h, icon } from "./dom";
 import { focusCursor, mapRoot, renderLcd, renderMap, seqRoot } from "./map";
 import { nextKeys, renderNext } from "./next";
 import { renderNewProject, renderProject } from "./project";
@@ -16,7 +16,9 @@ const scheduleRoot = h("main.view", { "aria-label": "Schedule" });
 const projectRoot = h("main.view.project", { "aria-label": "Project", hidden: true });
 const views: Record<View, HTMLElement> = { next: nextRoot, schedule: scheduleRoot, map: mapRoot };
 const barSlot = h("div");
-const problemsSlot = h("div.problems-slot");
+const noticeSlot = h("div");
+const dataSlot = h("div");
+const problemsSlot = h("div.problems-slot", null, noticeSlot, dataSlot);
 const viewSlot = h("div.views", null, Object.values(views), projectRoot);
 nextKeys(nextRoot);
 
@@ -29,7 +31,10 @@ const VIEWS: { id: View; label: string }[] = [
 /** Shows the view for ⌘1, ⌘2 or ⌘3. */
 export function viewByNumber(n: number) {
   const v = VIEWS[n - 1];
-  if (v) set({ view: v.id });
+  if (!v) return;
+  set({ view: v.id });
+  // The same view again keeps a form that is open in it.
+  if (!views[v.id].querySelector("form")) focusView();
 }
 
 function viewKeys(): HTMLElement {
@@ -65,10 +70,11 @@ function folderBadge(): HTMLElement | null {
   if (!dir) return null;
   const parts = dir.split(/[\\/]/).filter(Boolean);
   const name = parts.slice(-2).join("/");
+  const watching = !state.session?.error;
   return h(
     "button.folder",
-    { type: "button", title: `${dir}\nWatching for changes. Click to choose another folder.`, onclick: () => void chooseFolder() },
-    h("i.live", { "aria-hidden": "true" }),
+    { type: "button", title: `${dir}\n${watching ? "Watching for changes" : "Not watching for changes"}. Click to choose another folder.`, onclick: () => void chooseFolder() },
+    h("i.live", { "aria-hidden": "true", class: watching ? "" : "off" }),
     icon("folder"),
     h("span", null, name),
   );
@@ -108,6 +114,36 @@ export function focusFilter() {
   barSlot.querySelector<HTMLInputElement>(".filter")?.focus();
 }
 
+/** Trouble with the folder itself, with a way out of it. */
+function folderNotices(): HTMLElement[] {
+  const { session, folderError } = state;
+  const notice = (text: string, detail: string, ...actions: HTMLElement[]) =>
+    h("div.problems.has-errors", { role: "alert" }, h("div.problems-toggle", null, icon("warning"), h("p.notice-text", null, h("strong", null, text), h("span", null, detail)), h("div.notice-actions", null, actions)));
+  const button = (label: string, onclick: () => void, key?: string) => h("button.ghost.small", { type: "button", onclick, "data-focus": key }, label);
+  const out: HTMLElement[] = [];
+  if (session?.error) {
+    out.push(
+      notice(
+        "Not watching the data folder. Changes made outside Hangar show up only when you come back to this window.",
+        session.error,
+        button("Try again", () => void retryWatching(), "retry-watching"),
+        button("Choose another folder…", () => void chooseFolder()),
+      ),
+    );
+  }
+  if (folderError) {
+    out.push(
+      notice(
+        "Could not open the folder you picked. The one before stays open.",
+        folderError,
+        button("Choose another folder…", () => void chooseFolder()),
+        button("Dismiss", () => (set({ folderError: null }), focusView())),
+      ),
+    );
+  }
+  return out;
+}
+
 function problemsStrip(): HTMLElement | null {
   if (state.loadError) {
     return h("div.problems.has-errors", { role: "alert" }, h("p.problems-toggle", null, icon("warning"), h("span", null, `Could not read the data folder, so this may be out of date. ${state.loadError}`)));
@@ -142,7 +178,7 @@ function problemsStrip(): HTMLElement | null {
 // ---------- Onboarding ----------
 
 function welcome(): HTMLElement {
-  const err = state.session?.error;
+  const err = state.folderError ?? state.session?.error;
   return h(
     "main.welcome",
     { "data-tauri-drag-region": true },
@@ -188,8 +224,11 @@ export function drawBar() {
 /** Where each list was scrolled when a project opened over it. */
 const places = new Map<HTMLElement, [number, number]>();
 
+/** `around` draws the rest of the view even while a form is open in it. */
+type Redraw = (root: HTMLElement, draw: () => void, around?: boolean) => void;
+
 /** Draws what changed. `redraw` keeps forms and focus safe, see main.ts. */
-export function renderHome(app: HTMLElement, keys: (keyof State)[], redraw: (root: HTMLElement, draw: () => void) => void) {
+export function renderHome(app: HTMLElement, keys: (keyof State)[], redraw: Redraw) {
   const has = (...k: (keyof State)[]) => keys.some((x) => k.includes(x));
   const all = has("snap", "session");
   if (all || has("git", "filter", "view", "project", "cardForm")) drawBar();
@@ -198,7 +237,9 @@ export function renderHome(app: HTMLElement, keys: (keyof State)[], redraw: (roo
     return;
   }
   if (!app.contains(viewSlot)) app.replaceChildren(barSlot, problemsSlot, viewSlot);
-  if (all || has("showProblems", "loadError")) problemsSlot.replaceChildren(problemsStrip() ?? "");
+  if (all || has("showProblems", "loadError")) dataSlot.replaceChildren(problemsStrip() ?? "");
+  // Apart from the rest, so new data does not announce it again.
+  if (has("session", "folderError")) noticeSlot.replaceChildren(...folderNotices());
   const scrollers = [nextRoot, scheduleRoot, seqRoot];
   // A project, or the form for a new one, covers the view.
   const adding = state.cardForm === "new";
@@ -217,7 +258,8 @@ export function renderHome(app: HTMLElement, keys: (keyof State)[], redraw: (roo
     if (all || has("project", "selectedCol", "logFor", "seoForm", "editing", "cardForm")) redraw(projectRoot, () => renderProject(projectRoot, site));
     return;
   }
-  // A form left here would come back with its old text, see redraw in main.ts.
+  // A form left here would come back as it was, even after a save. Unsaved
+  // text comes back from its draft instead.
   if (closing) projectRoot.querySelector("form")?.remove();
   drawView(has, all, redraw);
   if (closing && !has("view", "filter")) {
@@ -226,12 +268,12 @@ export function renderHome(app: HTMLElement, keys: (keyof State)[], redraw: (roo
   }
 }
 
-function drawView(has: (...k: (keyof State)[]) => boolean, all: boolean, redraw: (root: HTMLElement, draw: () => void) => void) {
+function drawView(has: (...k: (keyof State)[]) => boolean, all: boolean, redraw: Redraw) {
   if (state.view === "map") {
     if (all || has("view", "project", "cardForm", "filter", "back", "showHold", "hits")) renderMap(has("session", "view"));
     else if (has("cursor", "hover")) renderLcd();
   } else if (all || has("view", "project", "filter", "logFor", "seoForm", "editing", "cardForm")) {
-    if (state.view === "next") redraw(nextRoot, () => renderNext(nextRoot));
-    else redraw(scheduleRoot, () => renderSchedule(scheduleRoot));
+    if (state.view === "next") redraw(nextRoot, () => renderNext(nextRoot), has("filter"));
+    else redraw(scheduleRoot, () => renderSchedule(scheduleRoot), has("filter"));
   }
 }

@@ -41,8 +41,11 @@ pub enum CadenceStatus {
     Paused,
     /// Cadence 0.
     NoCadence,
-    /// Has a cadence but no new content was ever logged.
+    /// Has a cadence but no new content was ever logged. There is no due date
+    /// to miss, so this is not late.
     Never,
+    /// Late: past due, with nothing new scheduled in time. The only status
+    /// that counts as late, in the app and the CLI.
     Overdue,
     DueSoon,
     /// Would be due or overdue, but new content is already planned in time.

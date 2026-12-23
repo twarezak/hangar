@@ -14,6 +14,8 @@ export interface State {
   session: Session | null;
   snap: Snapshot | null;
   loadError: string | null;
+  /** Why the folder picked last could not be opened; the one before stays open. */
+  folderError: string | null;
   back: number;
   ahead: number;
   filter: string;
@@ -43,6 +45,7 @@ export const state: State = {
   session: null,
   snap: null,
   loadError: null,
+  folderError: null,
   back: 26,
   ahead: 12,
   filter: "",
@@ -87,6 +90,9 @@ export function track(id: string | null | undefined): Track | undefined {
   if (!id || !state.snap) return undefined;
   return state.snap.map.tracks.find((t) => t.id === id);
 }
+
+/** Past due with nothing new scheduled in time. No other status counts as late. */
+export const isLate = (t: Track) => t.status === "overdue";
 
 export function matchesFilter(t: Track | undefined): boolean {
   const q = state.filter.trim().toLowerCase();

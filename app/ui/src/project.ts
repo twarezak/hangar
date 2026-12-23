@@ -4,10 +4,10 @@ import { editCardForm, newCardForm } from "./card";
 import { closeCardForm, closeProject } from "./data";
 import { fact, h, icon } from "./dom";
 import { logForm, scheduledSection, shiplogSection } from "./entries";
-import { pct, plural, relative, short, weekSpan, weeksText } from "./format";
+import { lateness, pct, plural, relative, short, weekSpan, weeksText } from "./format";
 import { seoSection } from "./seo";
 import { describeCell, projectPads } from "./sequencer";
-import { set, state, track } from "./store";
+import { isLate, set, state, track } from "./store";
 import type { Snapshot, Track } from "./types";
 import { TIER_LABEL } from "./types";
 import { weekHeads } from "./weeks";
@@ -17,7 +17,7 @@ function status(t: Track, today: string): [string, string] {
     case "overdue":
       return [`New content is ${plural(t.daysOver ?? 0, "day")} late`, "late"];
     case "never":
-      return ["No new content yet", "late"];
+      return ["No new content yet", "ok"];
     case "dueSoon":
       return [t.due ? `New content is due ${relative(t.due, today)}` : "New content is due soon", "soon"];
     case "planned":
@@ -31,19 +31,29 @@ function status(t: Track, today: string): [string, string] {
   }
 }
 
+/** What the header says: new content, and SEO work that is due. */
+function statuses(snap: Snapshot, t: Track): [string, string][] {
+  const content = status(t, snap.map.today);
+  const seo = snap.next.find((i) => i.site === t.id && i.reason === "seo");
+  if (!seo) return [content];
+  const over = seo.daysOver ?? 0;
+  const line: [string, string] = [over > 0 ? `SEO work is ${plural(over, "day")} late` : "SEO work is due today", "late"];
+  // "On rhythm" next to late SEO work would say that all is well.
+  return t.status === "ok" ? [line] : [content, line];
+}
+
 const FROM = { next: "Up next", schedule: "Schedule", map: "Map" };
 
 const backButton = (onclick = closeProject) => h("div.back-row", null, h("button.back", { type: "button", title: "Back (Esc)", "data-focus": "back", onclick: () => onclick() }, icon("back"), FROM[state.view]));
 
 function head(snap: Snapshot, t: Track): HTMLElement {
-  const [line, tone] = status(t, snap.map.today);
   const about = [TIER_LABEL[t.tier], t.kind, t.cadence > 0 ? `new content every ${weeksText(t.cadence)}` : "no cadence"].join(", ");
   return h(
     "header.project-head",
     null,
     backButton(),
     h("div.project-title", null, h("h1", null, t.name), h("p.meta", null, about)),
-    h(`p.status-line.${tone}`, null, line),
+    ...statuses(snap, t).map(([line, tone]) => h(`p.status-line.${tone}`, null, line)),
     h("button.primary", { type: "button", "aria-expanded": String(state.logFor === t.id), "data-focus": "log", onclick: () => set({ logFor: t.id }) }, "Log work"),
     h("button.ghost", { type: "button", "aria-expanded": String(state.cardForm === "edit"), "data-focus": "details", onclick: () => set({ cardForm: "edit" }) }, "Edit details"),
   );
@@ -85,7 +95,7 @@ function facts(snap: Snapshot, t: Track): HTMLElement {
     null,
     fact("Last new content", when(t.lastNew)),
     fact("Next scheduled", when(t.nextPlannedNew)),
-    t.due ? fact("Due by cadence", when(t.due), t.status === "overdue" ? "late" : "") : null,
+    t.due ? (isLate(t) ? fact("Due by cadence", `${short(t.due)}, ${lateness(t.due, today)}`, "late") : fact("Due by cadence", when(t.due))) : null,
     fact("Share of work, 8 weeks", t.balance === "none" ? "Not counted" : `${pct(t.share)}, expected ${pct(t.expectedShare)}`, t.balance),
     site?.stack ? fact("Stack", String(site.stack)) : null,
     site?.hosting ? fact("Hosting", String(site.hosting)) : null,

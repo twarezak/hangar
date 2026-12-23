@@ -1,5 +1,5 @@
 // ⌘K: jump to a project, log work, search notes, change the range.
-import { h, icon } from "./dom";
+import { focusLost, focusView, h, icon } from "./dom";
 import { monday, short } from "./format";
 import { set, state } from "./store";
 import { drawBar } from "./home";
@@ -106,6 +106,8 @@ export function openPalette() {
     const it = list[i];
     close();
     it?.run();
+    // After the forms, which take the focus the same way.
+    queueMicrotask(() => focusLost() && focusView());
   };
   input.addEventListener("input", () => {
     list = items(input.value);

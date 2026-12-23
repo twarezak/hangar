@@ -166,7 +166,7 @@ impl fmt::Display for WriteError {
             WriteError::NoSuchEntry(file) => write!(f, "no entry {file}"),
             WriteError::ChangedOnDisk(file) => write!(
                 f,
-                "{file} changed on disk since you opened it; close the form and open it again"
+                "{file} changed on disk since you opened it; press Esc and open the form again, your changes are kept"
             ),
             WriteError::DayTaken { site, date, file } => write!(
                 f,
