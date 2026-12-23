@@ -40,7 +40,8 @@ Local, file-first: the source of truth is a git-versioned folder of plain JSON f
 
 ## Capabilities and Constraints
 
-- Home screen: "Up next" (confirmed). One project to go back to first, then every other project that needs something, once each, with actions in place.
+- Start view: "Projects" (confirmed). Every project in its place by tier, with its last work and next publication, to see at a glance which projects are alive and which are going quiet.
+- "Up next" is a view of its own. One project to go back to first, then every other project that needs something, once each, with actions in place.
 - Schedule and the attention map are separate views. The map has projects as rows, ISO weeks as columns, past on the left and planned publications to the right of a "today" line.
 - A project opens as a full-width view in the same window, with a way back to the list it was opened from.
 - Balance is judged on two axes (confirmed): neglected = no new content within the project's cadence; over-invested = its share of all logged work in the last 8 weeks is far above what its tier suggests.

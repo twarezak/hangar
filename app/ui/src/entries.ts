@@ -46,7 +46,7 @@ export function toLine(id: string, e: EntryDoc, today: string): LogLine {
 }
 
 /** Newest first. */
-function lines(snap: Snapshot, t: Track): LogLine[] {
+export function lines(snap: Snapshot, t: Track): LogLine[] {
   const out = Object.entries(snap.entries)
     .filter(([, e]) => e.site === t.id)
     .map(([id, e]) => toLine(id, e, snap.map.today));

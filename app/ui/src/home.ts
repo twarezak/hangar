@@ -5,16 +5,18 @@ import { focusLost, focusView, h, icon, keepFocus } from "./dom";
 import { focusCursor, mapRoot, renderLcd, renderMap, seqRoot } from "./map";
 import { nextKeys, renderNext } from "./next";
 import { renderNewProject, renderProject } from "./project";
+import { projectsKeys, renderProjects } from "./projects";
 import { openPalette } from "./palette";
 import { renderSchedule } from "./schedule";
 import { set, state, track } from "./store";
 import type { State, View } from "./store";
 import { setTheme, shown } from "./theme";
 
+const projectsRoot = h("main.view", { "aria-label": "Projects" });
 const nextRoot = h("main.view", { "aria-label": "Up next" });
 const scheduleRoot = h("main.view", { "aria-label": "Schedule" });
 const projectRoot = h("main.view.project", { "aria-label": "Project", hidden: true });
-const views: Record<View, HTMLElement> = { next: nextRoot, schedule: scheduleRoot, map: mapRoot };
+const views: Record<View, HTMLElement> = { projects: projectsRoot, next: nextRoot, schedule: scheduleRoot, map: mapRoot };
 const barSlot = h("div");
 const noticeSlot = h("div");
 const dataSlot = h("div");
@@ -22,15 +24,17 @@ const dataSlot = h("div");
 const changesSlot = h("div", { role: "status" });
 const problemsSlot = h("div.problems-slot", null, noticeSlot, dataSlot, changesSlot);
 const viewSlot = h("div.views", null, Object.values(views), projectRoot);
+projectsKeys(projectsRoot);
 nextKeys(nextRoot);
 
 const VIEWS: { id: View; label: string }[] = [
+  { id: "projects", label: "Projects" },
   { id: "next", label: "Up next" },
   { id: "schedule", label: "Schedule" },
   { id: "map", label: "Map" },
 ];
 
-/** Shows the view for ⌘1, ⌘2 or ⌘3. */
+/** Shows the view for ⌘1 to ⌘4. */
 export function viewByNumber(n: number) {
   const v = VIEWS[n - 1];
   if (!v) return;
@@ -85,7 +89,7 @@ function folderBadge(): HTMLElement | null {
 
 function newButton(): HTMLElement | null {
   if (!state.snap) return null;
-  return h("button.ghost.small.add", { type: "button", title: "New project (⌘N)", "data-focus": "new-project", onclick: newProject }, icon("plus"), "New project");
+  return h("button.ghost.small.add", { type: "button", title: "New project (⌘N)", "aria-label": "New project", "data-focus": "new-project", onclick: newProject }, icon("plus"), h("span.word", null, "New project"));
 }
 
 function themeButton(): HTMLElement {
@@ -313,7 +317,7 @@ export function renderHome(app: HTMLElement, keys: (keyof State)[], redraw: Redr
   if (all || has("showProblems", "loadError")) keepFocus(dataSlot, () => dataSlot.replaceChildren(problemsStrip() ?? ""));
   // The strips are apart, so new data does not announce all of them again.
   if (has("changes", "showChanges", "waiting")) keepFocus(changesSlot, () => changesSlot.replaceChildren(changesStrip() ?? ""));
-  const scrollers = [nextRoot, scheduleRoot, seqRoot];
+  const scrollers = [projectsRoot, nextRoot, scheduleRoot, seqRoot];
   // A project, or the form for a new one, covers the view.
   const adding = state.cardForm === "new";
   const covered = state.project !== null || adding;
@@ -345,7 +349,9 @@ export function renderHome(app: HTMLElement, keys: (keyof State)[], redraw: Redr
 }
 
 function drawView(has: (...k: (keyof State)[]) => boolean, all: boolean, redraw: Redraw) {
-  if (state.view === "map") {
+  if (state.view === "projects") {
+    if (all || has("view", "project", "cardForm", "filter", "showHold")) redraw(projectsRoot, () => renderProjects(projectsRoot));
+  } else if (state.view === "map") {
     if (all || has("view", "project", "cardForm", "filter", "back", "showHold", "hits")) renderMap(has("session", "view"));
     else if (has("cursor", "hover")) renderLcd();
   } else if (all || has("view", "project", "filter", "logFor", "seoForm", "editing", "cardForm", "changes", "keepFolded", "openRows")) {

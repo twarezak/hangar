@@ -102,4 +102,11 @@ export const api = {
     const { listen } = await import("@tauri-apps/api/event");
     await listen<string[]>("data-changed", (e) => handler(e.payload));
   },
+
+  /** The side buttons of a mouse, where the system reads them for the app. */
+  async onStep(handler: (by: -1 | 1) => void): Promise<void> {
+    if (!inTauri) return;
+    const { listen } = await import("@tauri-apps/api/event");
+    await listen<-1 | 1>("step", (e) => handler(e.payload));
+  },
 };

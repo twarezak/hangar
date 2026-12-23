@@ -180,7 +180,7 @@ components:
 
 **Creative North Star: "The Step Sequencer"**
 
-Hangar is a drum-machine front panel. Every project is a track, every ISO week a step, today is the playhead, and planned work is programmed steps waiting ahead of it. The enclosure is charcoal in dark mode and pale anodised aluminium in light mode. Labels are silkscreened in wide caps, step pads are small square recessed keys in fixed cells, and one reflective green LCD reads out whatever the cursor is on. The home screen is calmer than the map: one column of plain text that says which project to go back to and why.
+Hangar is a drum-machine front panel. Every project is a track, every ISO week a step, today is the playhead, and planned work is programmed steps waiting ahead of it. The enclosure is charcoal in dark mode and pale anodised aluminium in light mode. Labels are silkscreened in wide caps, step pads are small square recessed keys in fixed cells, and one reflective green LCD reads out whatever the cursor is on. The start view shelves every project by tier, and Up next is one calm column of plain text that says which project to go back to and why.
 
 The panel is dense and quiet. Most of it is unlit hardware in two or three greys, and colour shows up only where something happened (a lit pad), is scheduled (a lit ring), or needs attention now (the one signal orange). Depth is physical but shallow: pads and segment keys carry a one-pixel bevel and sit in the panel rather than floating above it. Only things that are summoned, the command palette and the toast, cast a shadow.
 
@@ -199,7 +199,7 @@ Motion is a step hit. When data changes on disk, the new pads flash and settle t
 A two-finish hardware palette: neutral enclosure greys, four category lamps, one orange for "now", a red for overload and a fixed green LCD.
 
 ### Primary
-- **Signal Orange** (`signal`, light finish `signal-light`): the playhead line and its triangle, the current week number in the ruler, and the dot before the single next project, on the home screen and in the map. Nothing else.
+- **Signal Orange** (`signal`, light finish `signal-light`): the playhead line and its triangle, the current week number in the ruler, and the dot before the single next project, in Up next and in the map. Nothing else.
 
 ### Secondary
 - **Lamp Amber** (`new`): new content. Pad fill, programmed ring, the "due soon" marker, meter segments in the normal band, caret and selection tint.
@@ -255,7 +255,9 @@ A two-finish hardware palette: neutral enclosure greys, four category lamps, one
 
 ## Layout
 
-The main window is a three-row grid: a 62px transport bar, an optional problems strip, then one view at full width. The views are Up next (the start view), Schedule and Map, on ⌘1 to ⌘3.
+The main window is a three-row grid: a 62px transport bar, an optional problems strip, then one view at full width. The views are Projects (the start view), Up next, Schedule and Map, on ⌘1 to ⌘4.
+
+Projects gives every project a fixed place by tier, and the tier sets the size. Core tiles are 154px tall with an 18px name, the last work in two lines and the next publication. Growth tiles say the same in short lines. New and Maintenance are 31px rows with the name and when something was last done, and On hold is folded. Tiles fill the width up to 1600px, at least 250px each (280px for rows). A project with no work for longer than its cadence, or for 8 weeks without one, has its date in `ink` at 650 weight. Every tile says all of it on hover and to a screen reader.
 
 Up next and Schedule are one 1080px column with 36px/32px padding. Up next opens with the lead project, then lists every other project once under its most urgent reason. A row is a 250px name column, the reasons, and "Log work" as a text button. A section with more than four projects shows the first three in full and the rest on one 33px line each: the name, the first reason and what else applies, cut with an ellipsis. "Keep in mind" folds away with its heading, and this computer remembers it. Sections are 36px apart and rows are split by one-pixel rules.
 
@@ -302,6 +304,7 @@ Tactile keys rather than flat links.
 - **Corner Style:** 7px wells.
 - **Background:** rows sit on the view with no box. The log well is `panel-2` with a 1px `rule` border, 16px padding and a 640px limit.
 - **Shadow Strategy:** none (see The Recessed Rule).
+- **Project tile:** a `panel-2` button with a 1px `rule` border and 7px corners, going to `raised` with a `rule-strong` border on hover. Names are 18px/700 on Core tiles, 15px/650 on Growth tiles and 14px/650 in the rows, which have only a rule above them. A swatch gives the kind of the last work, and a ring in the same hues gives the kind of the next.
 - **Status line:** a 5px block with a 6% ink tint. When late it is `ink` text on a 9% tint with a 1px `rule-strong` inset. When due soon it is `new-text` on an 11% `new` tint. A late fact below the header uses the same late block. Late means past due with nothing new scheduled in time; "No new content yet" is a plain status, never late.
 
 ### Inputs / Fields
@@ -315,7 +318,7 @@ Tactile keys rather than flat links.
 - **Delete:** a ghost button at the right end that asks once, in place of the other buttons, with the focus on "Keep it".
 
 ### Project card form
-- **Open:** a ghost "Edit details" after "Log work" opens it at the top of the project. "New project" in the bar (⌘N), a small ghost button with a plus and its label, opens it for a new project, at full width over the current view with the same way back.
+- **Open:** a ghost "Edit details" after "Log work" opens it at the top of the project. "New project" in the bar (⌘N), a small ghost button with a plus and its label, opens it for a new project (in windows up to 1040px wide only its plus is shown), at full width over the current view with the same way back.
 - **Order:** name, then what planning uses (tier, cadence, kind), then the optional details, in the log well. A new project also has an id, suggested from the name until it is typed by hand.
 - **Select:** a field like any other, with the drawn chevron at the right edge.
 
@@ -325,7 +328,7 @@ Tactile keys rather than flat links.
 ### SEO checks
 - **Row:** a native 16px checkbox in a 24px hit area (accent `key`), the date, then the text. Due dates are `ink` at 650 weight.
 - **Date:** a button with a `rule-strong` underline that opens the move form in place of the row.
-- **Done today:** the row stays, struck through in `ink-3`, so a wrong tick can be taken back. On the home screen it moves to "SEO checks done today" at the end.
+- **Done today:** the row stays, struck through in `ink-3`, so a wrong tick can be taken back. In Up next it moves to "SEO checks done today" at the end.
 
 ### Navigation
 - **Transport bar:** wordmark, view keys, search, a ⌘K key cap, the folder indicator (green live dot, folder icon, folder name) and git state. The dot is a hollow `ink-2` ring while the folder is not watched. On macOS the bar leaves 88px for the window controls and doubles as the drag region.

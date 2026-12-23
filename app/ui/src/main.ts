@@ -6,6 +6,7 @@ import { closeCardForm, closeProject, newProject, refresh } from "./data";
 import { focusView, h, keepFocus } from "./dom";
 import { closeEntryForm, closeLogForm } from "./entries";
 import { drawBar, focusFilter, renderHome, viewByNumber } from "./home";
+import { startHistory, step } from "./history";
 import { openPalette } from "./palette";
 import { closeSeoForm } from "./seo";
 import { set, state, subscribe } from "./store";
@@ -68,13 +69,12 @@ document.addEventListener("keydown", (e) => {
   } else if (command(e) && !e.shiftKey && e.key.toLowerCase() === "n") {
     e.preventDefault();
     if (state.cardForm !== "new") newProject();
-  } else if (command(e) && ["1", "2", "3"].includes(e.key)) {
+  } else if (command(e) && ["1", "2", "3", "4"].includes(e.key)) {
     e.preventDefault();
     viewByNumber(Number(e.key));
-  } else if (command(e) && e.key === "[" && (state.project || state.cardForm === "new")) {
+  } else if (command(e) && (e.key === "[" || e.key === "]")) {
     e.preventDefault();
-    if (state.project) closeProject();
-    else closeCardForm();
+    step(e.key === "[" ? -1 : 1);
   } else if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
     if (e.target instanceof HTMLInputElement && e.target.classList.contains("filter")) {
       // In the filter it clears the filter, and then leaves it. Nothing else closes.
@@ -99,6 +99,7 @@ window.addEventListener("focus", () => {
 // ---------- Start ----------
 
 async function start() {
+  void startHistory();
   const session = await api.session();
   set({ session });
   if (session.dataDir) await refresh();
