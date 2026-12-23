@@ -50,7 +50,7 @@ export function focusIn(root: ParentNode, key: string) {
 const SVG = "http://www.w3.org/2000/svg";
 
 /** Icons are drawn here, one 1.5px stroke on a 16px grid. */
-export function icon(name: "search" | "folder" | "branch" | "link" | "back" | "warning" | "plus" | "minus" | "close" | "sun" | "moon"): SVGSVGElement {
+export function icon(name: "search" | "folder" | "branch" | "link" | "back" | "down" | "warning" | "plus" | "minus" | "close" | "sun" | "moon"): SVGSVGElement {
   const paths: Record<string, string> = {
     sun: "M8 10.75a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5ZM8 1.5v1.25M8 13.25v1.25M1.5 8h1.25M13.25 8h1.25M3.4 3.4l.9.9M11.7 11.7l.9.9M3.4 12.6l.9-.9M11.7 4.3l.9-.9",
     moon: "M13.5 9.75A6 6 0 0 1 6.25 2.5a6 6 0 1 0 7.25 7.25Z",
@@ -59,6 +59,7 @@ export function icon(name: "search" | "folder" | "branch" | "link" | "back" | "w
     branch: "M4.5 2.5v11M4.5 9.5c0-3 7-2 7-5M4.5 13.5a1.5 1.5 0 1 0 0-.01M11.5 4.5a1.5 1.5 0 1 0 0-.01",
     link: "M9 2.5h4.5V7M13.5 2.5 7.5 8.5M11.5 9v4.5h-9v-9H7",
     back: "M10 3 5 8l5 5",
+    down: "M4 6.5 8 10.5l4-4",
     warning: "M8 2 14.5 13.5h-13L8 2ZM8 6.5v3.25M8 11.75v.25",
     plus: "M8 3v10M3 8h10",
     minus: "M3 8h10",

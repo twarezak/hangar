@@ -32,6 +32,8 @@ export interface State {
   seoForm: SeoForm | null;
   /** Id of the entry open for editing. */
   editing: string | null;
+  /** The project card form: details of the open project, or a new project over the current view. */
+  cardForm: "edit" | "new" | null;
   toast: string | null;
 }
 
@@ -54,6 +56,7 @@ export const state: State = {
   logFor: null,
   seoForm: null,
   editing: null,
+  cardForm: null,
   toast: null,
 };
 
@@ -64,14 +67,14 @@ export function subscribe(fn: Listener) {
   listeners.push(fn);
 }
 
-const FORMS = ["logFor", "seoForm", "editing"] as const;
+const FORMS = ["logFor", "seoForm", "editing", "cardForm"] as const;
 
 export function set(patch: Partial<State>) {
   // Choosing a view leaves the open project.
   if (patch.view && !("project" in patch)) patch = { ...patch, project: null, selectedCol: null };
   // One form at a time: opening one, or going elsewhere, closes the others.
   const opened = FORMS.find((k) => patch[k]);
-  if (opened || (patch.view && patch.view !== state.view) || ("project" in patch && patch.project !== state.project)) {
+  if (opened || (patch.view && (patch.view !== state.view || state.cardForm === "new")) || ("project" in patch && patch.project !== state.project)) {
     patch = { ...patch };
     for (const k of FORMS) if (k !== opened) patch[k] = null;
   }

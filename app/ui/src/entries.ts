@@ -109,7 +109,7 @@ function fields(start: EntryValues) {
 }
 
 /** Runs a write once: blocks the button, and shows what went wrong. */
-function runner(button: HTMLButtonElement, out: HTMLElement) {
+export function runner(button: HTMLButtonElement, out: HTMLElement) {
   return async (work: () => Promise<void>) => {
     const label = button.textContent;
     out.textContent = "";

@@ -7,6 +7,7 @@ pub mod model;
 pub mod next;
 pub mod schema;
 pub mod seo;
+pub mod site;
 pub mod snapshot;
 pub mod store;
 pub mod week;

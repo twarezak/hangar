@@ -8,7 +8,7 @@ The schemas in [`schemas/`](../schemas) are the full definition. `hangar check` 
 
 | Folder | One file per | Written by |
 |---|---|---|
-| `sites/<id>.json` | project card | people, agents, the app |
+| `sites/<id>.json` | project card | people, agents, the app, `hangar project` |
 | `entries/<id>.json` | Shiplog entry (one project, one day) | people, agents, the app, `hangar log` |
 | `history/<id>.json` | imported weekly history of a project | import only, read-only |
 | `seo/<id>.json` | SEO state of a project | people, agents |
@@ -28,6 +28,8 @@ The `<id>` of a project is its card's file name without `.json`, for example `ex
 - `cadence`: weeks between new content; `0` means no cadence.
 - `tier`: `core`, `growth`, `new`, `maint` or `hold`. This is also the planning order, and `hold` is skipped. Default `maint`.
 - Optional: `note`, `kind` (`site`, `app`, `tool`), `url`, `repo`, `github`, `stack`, `hosting`, `analytics` (`gsc`, `ga4`, `gtm`), `schedule`, `tags`, `startedAt`, `stores`.
+- The id of a new project uses lowercase letters a-z, digits, dots and hyphens. Changing `name` leaves the id as it is, because entries, history and SEO files refer to it.
+- `hangar project` does this from the command line: `list` (with ids), `add` and `edit`. `edit` changes only the fields you give, and an empty text removes a field.
 
 ## Entry
 

@@ -24,6 +24,9 @@ cargo run -p hangar -- --data fixtures check        # validate every file
 cargo run -p hangar -- --data fixtures next         # what to come back to
 cargo run -p hangar -- --data fixtures next --scheduled
 cargo run -p hangar -- --data fixtures log example.com --new 1 --note "New page"
+cargo run -p hangar -- --data fixtures project list # projects with their ids
+cargo run -p hangar -- --data fixtures project add new.example --cadence 2 --tier growth
+cargo run -p hangar -- --data fixtures project edit new.example --note "Started in May"
 cargo run -p hangar -- --data fixtures entry list bakery.example   # entries with their ids
 cargo run -p hangar -- --data fixtures entry edit <id> --date 2027-01-09
 cargo run -p hangar -- --data fixtures entry merge example.com 2026-12-12
@@ -48,7 +51,7 @@ npm run tauri dev      # run
 npm run tauri build    # build Hangar.app
 ```
 
-On first start, choose your data folder. The theme follows your system; the sun or moon button switches it, and ⌘K has "Theme: same as system". Keyboard: ⌘1, ⌘2 and ⌘3 switch views, ⌘K jumps anywhere and searches notes, ⌘F filters, Esc or ⌘[ goes back. In Up next, the up and down arrows move between projects, Enter opens one and L logs work. In the map, the arrow keys move across weeks and projects.
+On first start, choose your data folder. The theme follows your system; the sun or moon button switches it, and ⌘K has "Theme: same as system". Keyboard: ⌘1, ⌘2 and ⌘3 switch views, ⌘K jumps anywhere and searches notes, ⌘F filters, ⌘N adds a project, Esc or ⌘[ goes back. In Up next, the up and down arrows move between projects, Enter opens one and L logs work. In the map, the arrow keys move across weeks and projects.
 
 ## Development
 

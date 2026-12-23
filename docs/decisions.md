@@ -76,3 +76,11 @@ The thresholds are constants in `crates/hangar-core/src/attention.rs` and can be
 **Decision.** The app opens on "Up next" at full width. Schedule and Map are separate views. The rail is gone: a project opens at full width over the current view, and going back returns to the same place in it. Separate system windows for projects were tried first and dropped, because one window is simpler to work in. Visual identity stays, but capitals and small type are limited to the map.
 
 **Consequences.** There is one window and one state. Comparing projects takes a switch to the Map.
+
+## 2026-12-23: Adding and editing project cards
+
+**Context.** Cards could only be changed by editing `sites/<id>.json`. Entries, history and SEO files refer to a project by that file name.
+
+**Decision.** The app and `hangar project` add and edit cards through the same core code. The id is chosen once, when the project is added, and an edit changes only the card. An edit writes only the fields that differ, so it adds no defaults the card left out. The app sends what the form showed, and the write is refused if the file has changed since. Adding never replaces an existing file, even an invalid one.
+
+**Consequences.** Renaming an id or deleting a project is still done by hand in the files. The form leaves out `analytics`, `schedule`, `tags`, `startedAt` and `stores`, and keeps them when it saves.

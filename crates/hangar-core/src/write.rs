@@ -93,6 +93,9 @@ pub fn read_doc(
 #[derive(Debug)]
 pub enum WriteError {
     UnknownProject(String),
+    ProjectExists(String),
+    BadProjectId(String),
+    InvalidCard(String),
     NothingToLog,
     /// `done` tells whether a done or an open check was looked for.
     NoSuchCheck {
@@ -136,6 +139,14 @@ impl fmt::Display for WriteError {
                 "no project \"{site}\": add {} first",
                 relative_file(Collection::Sites, site)
             ),
+            WriteError::ProjectExists(file) => {
+                write!(f, "{file} already exists; pick another id")
+            }
+            WriteError::BadProjectId(id) => write!(
+                f,
+                "\"{id}\" can't be a project id: use lowercase letters a-z, digits, dots and hyphens, for example example.com"
+            ),
+            WriteError::InvalidCard(why) => write!(f, "nothing was saved: {why}"),
             WriteError::NothingToLog => {
                 write!(f, "nothing to log: give at least one count or a note")
             }

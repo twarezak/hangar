@@ -2,7 +2,7 @@ import "@fontsource-variable/archivo/wdth.css";
 import "./styles.css";
 
 import { api } from "./api";
-import { closeProject, refresh } from "./data";
+import { closeCardForm, closeProject, newProject, refresh } from "./data";
 import { focusIn, h } from "./dom";
 import { closeEntryForm } from "./entries";
 import { drawBar, focusFilter, renderHome, viewByNumber } from "./home";
@@ -30,7 +30,7 @@ const drawnForm = new Map<HTMLElement, string>();
  * until the form is closed or another one opens.
  */
 function redraw(root: HTMLElement, draw: () => void) {
-  const form = JSON.stringify([state.session, state.project, state.logFor, state.seoForm, state.editing]);
+  const form = JSON.stringify([state.session, state.project, state.logFor, state.seoForm, state.editing, state.cardForm]);
   if (form === drawnForm.get(root) && root.querySelector("form")) return;
   drawnForm.set(root, form);
   const active = document.activeElement;
@@ -60,12 +60,16 @@ document.addEventListener("keydown", (e) => {
   } else if (command(e) && e.key.toLowerCase() === "f") {
     e.preventDefault();
     focusFilter();
+  } else if (command(e) && !e.shiftKey && e.key.toLowerCase() === "n") {
+    e.preventDefault();
+    if (state.cardForm !== "new") newProject();
   } else if (command(e) && ["1", "2", "3"].includes(e.key)) {
     e.preventDefault();
     viewByNumber(Number(e.key));
-  } else if (command(e) && e.key === "[" && state.project) {
+  } else if (command(e) && e.key === "[" && (state.project || state.cardForm === "new")) {
     e.preventDefault();
-    closeProject();
+    if (state.project) closeProject();
+    else closeCardForm();
   } else if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
     if (state.logFor) {
       const site = state.logFor;
@@ -73,6 +77,7 @@ document.addEventListener("keydown", (e) => {
       focusIn(document, state.project ? "log" : `log|${site}`);
     } else if (state.seoForm) closeSeoForm();
     else if (state.editing) closeEntryForm();
+    else if (state.cardForm) closeCardForm();
     else if (state.project) closeProject();
     else if (state.filter) set({ filter: "" });
   }

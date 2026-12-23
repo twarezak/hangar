@@ -1,6 +1,6 @@
 // The attention map, drawn as a step sequencer: one track per project, one
 // step per ISO week, the playhead on today, programmed steps ahead of it.
-import { openProject } from "./data";
+import { newProject, openProject } from "./data";
 import { h } from "./dom";
 import { cadence, daysBetween, dominant, pct, total } from "./format";
 import { currentCol, set, state, visibleTracks } from "./store";
@@ -225,7 +225,7 @@ export function renderSequencer(root: HTMLElement) {
           null,
           state.filter
             ? h("p", null, `No project matches “${state.filter}”.`)
-            : h("p", null, "No projects yet. Add a card to sites/ (for example sites/example.com.json with a name and a cadence) and it appears here."),
+            : [h("p", null, "No projects yet. Add one here, or put a card in sites/ and it appears by itself."), h("button.primary", { type: "button", onclick: newProject }, "New project")],
         )
       : null;
 
