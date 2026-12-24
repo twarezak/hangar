@@ -120,17 +120,30 @@ function facts(snap: Snapshot, t: Track): HTMLElement {
   );
 }
 
+async function open(url: string) {
+  try {
+    await api.openUrl(url);
+  } catch (e) {
+    set({ toast: `Could not open ${url}: ${e}` });
+  }
+}
+
 function links(snap: Snapshot, t: Track): HTMLElement | null {
   const site = snap.sites[t.id];
+  const gsc = String(site?.analytics?.gsc ?? "").trim();
+  const ga4 = String(site?.analytics?.ga4 ?? "").trim();
   const list = [
     site?.url ? { label: site.url.replace(/^https?:\/\//, ""), href: site.url } : null,
     site?.github ? { label: "GitHub", href: site.github.startsWith("http") ? site.github : `https://github.com/${site.github}` } : null,
+    gsc ? { label: "Search Console", href: `https://search.google.com/search-console?resource_id=${encodeURIComponent(gsc)}` } : null,
+    // Google Analytics opens a property by its number; a G-… measurement ID has no page of its own.
+    /^\d+$/.test(ga4) ? { label: "Google Analytics", href: `https://analytics.google.com/analytics/web/#/p${ga4}` } : null,
   ].filter((l) => l !== null);
   if (!list.length) return null;
   return h(
     "p.links",
     null,
-    list.map((l) => h("a", { href: l.href, onclick: (e: Event) => (e.preventDefault(), void api.openUrl(l.href)) }, l.label, icon("link"))),
+    list.map((l) => h("a", { href: l.href, onclick: (e: Event) => (e.preventDefault(), void open(l.href)) }, l.label, icon("link"))),
   );
 }
 

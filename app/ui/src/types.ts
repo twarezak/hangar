@@ -146,6 +146,7 @@ export interface SiteDoc {
   github?: string;
   stack?: string;
   hosting?: string;
+  analytics?: { gsc?: string; ga4?: string; gtm?: string };
   kind?: string;
   [key: string]: unknown;
 }
