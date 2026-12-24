@@ -52,7 +52,7 @@ pub enum Balance {
     Heavy,
     Even,
     Light,
-    /// Tier `hold`, or no work logged anywhere in the window.
+    /// Tier `hold`, no cadence, or no work logged anywhere in the window.
     None,
 }
 
@@ -86,12 +86,22 @@ pub struct AttentionMap {
     pub today: String,
     pub weeks: Vec<Week>,
     pub tracks: Vec<Track>,
-    /// All work in the share window, across projects.
+    /// Work in the share window, across the projects that share it.
     pub total_units: u32,
 }
 
 fn fmt(d: NaiveDate) -> String {
     d.format("%Y-%m-%d").to_string()
+}
+
+/// How much of the work a project should get, against the others. A project on
+/// hold or without a cadence gets no share and leaves the others' alone.
+fn share_weight(tier: Tier, cadence: f64) -> f64 {
+    if cadence > 0.0 {
+        tier.weight()
+    } else {
+        0.0
+    }
 }
 
 pub fn build(ws: &Workspace, today: NaiveDate, back: u32, ahead: u32) -> AttentionMap {
@@ -185,11 +195,15 @@ pub fn build(ws: &Workspace, today: NaiveDate, back: u32, ahead: u32) -> Attenti
         }
     }
 
-    let active_weight: f64 = ws.sites.values().map(|s| s.tier().weight()).sum();
+    let active_weight: f64 = ws
+        .sites
+        .values()
+        .map(|s| share_weight(s.tier(), s.cadence))
+        .sum();
     let total_units: u32 = ws
         .sites
         .iter()
-        .filter(|(_, s)| s.tier() != Tier::Hold)
+        .filter(|(_, s)| share_weight(s.tier(), s.cadence) > 0.0)
         .map(|(id, _)| acc[id.as_str()].units)
         .sum();
 
@@ -206,12 +220,13 @@ pub fn build(ws: &Workspace, today: NaiveDate, back: u32, ahead: u32) -> Attenti
                 .map(|l| l + Duration::days((cadence * 7.0).round() as i64));
             let status = cadence_status(tier, cadence, due, a.next_new, today, limits);
             let days_over = due.map(|d| (today - d).num_days());
+            let weight = share_weight(tier, cadence);
             let expected_share = if active_weight > 0.0 {
-                tier.weight() / active_weight
+                weight / active_weight
             } else {
                 0.0
             };
-            let share = if total_units > 0 && tier != Tier::Hold {
+            let share = if total_units > 0 && weight > 0.0 {
                 f64::from(a.units) / f64::from(total_units)
             } else {
                 0.0
@@ -293,7 +308,7 @@ fn balance(
     total_units: u32,
     limits: &Limits,
 ) -> Balance {
-    if tier == Tier::Hold || total_units == 0 || expected <= 0.0 {
+    if total_units == 0 || expected <= 0.0 {
         return Balance::None;
     }
     let ratio = share / expected;
@@ -382,9 +397,10 @@ mod tests {
 
     #[test]
     fn effort_share_flags_heavy_and_light() {
-        let ws = fixture_ws();
-        let map = build(&ws, d("2026-12-19"), 26, 12);
+        let mut ws = fixture_ws();
         // tool.example (maint) gets most of the recent work.
+        ws.sites.get_mut("tool.example").unwrap().cadence = 4.0;
+        let map = build(&ws, d("2026-12-19"), 26, 12);
         let tool = track(&map, "tool.example");
         assert_eq!(
             tool.balance,
@@ -398,6 +414,32 @@ mod tests {
         assert_eq!(track(&map, "parked.example").balance, Balance::None);
         let sum: f64 = map.tracks.iter().map(|t| t.share).sum();
         assert!((sum - 1.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn projects_without_a_cadence_stay_out_of_the_shares() {
+        let mut ws = fixture_ws();
+        let map = build(&ws, d("2026-12-19"), 26, 12);
+        let tool = track(&map, "tool.example");
+        assert!(tool.units > 0);
+        assert_eq!(tool.balance, Balance::None);
+        assert_eq!((tool.share, tool.expected_share), (0.0, 0.0));
+        let sum = |f: fn(&Track) -> f64| map.tracks.iter().map(f).sum::<f64>();
+        assert!((sum(|t| t.share) - 1.0).abs() < 1e-9);
+        assert!((sum(|t| t.expected_share) - 1.0).abs() < 1e-9);
+
+        // The others are judged as if it were not there.
+        ws.sites.remove("tool.example");
+        let without = build(&ws, d("2026-12-19"), 26, 12);
+        for t in &without.tracks {
+            let with = track(&map, &t.id);
+            assert_eq!(
+                (t.share, t.expected_share, t.balance),
+                (with.share, with.expected_share, with.balance),
+                "{}",
+                t.id
+            );
+        }
     }
 
     #[test]

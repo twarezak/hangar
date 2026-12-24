@@ -25,7 +25,7 @@ The `<id>` of a project is its card's file name without `.json`, for example `ex
 }
 ```
 
-- `cadence`: weeks between new content; `0` means no cadence.
+- `cadence`: weeks between new content; `0` means no cadence. A project without one is also left out of the shares of work.
 - `tier`: `core`, `growth`, `new`, `maint` or `hold`. This is also the planning order, and `hold` is skipped. Default `maint`.
 - Optional: `note`, `kind` (`site`, `app`, `tool`), `url`, `repo`, `github`, `stack`, `hosting`, `analytics` (`gsc`, `ga4`, `gtm`), `schedule`, `tags`, `startedAt`, `stores`.
 - In `analytics`, `gsc` is the Search Console property (`sc-domain:example.com` or `https://example.com/`), `ga4` is the numeric GA4 property ID (not the `G-…` measurement ID) and `gtm` is the container ID. The project view links to Search Console and Google Analytics when `gsc` and `ga4` are filled in.

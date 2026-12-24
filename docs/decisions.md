@@ -39,7 +39,7 @@ The UI is plain TypeScript and CSS built with Vite (`app/ui`), with no framework
 **Decision.** Two separate signals:
 
 - Cadence: the last new content (from entries and imported history) plus the project's cadence gives a due date. Late means past due with nothing new scheduled within a week. New content scheduled in time counts as on track.
-- Share of work: all counts (new, fix, tech, sponsored) from the last 8 weeks, per project, as a share of the total, compared with the tier's weight (core 4, growth 3, new 2, maint 1, hold 0). Heavy: at least twice the expected share and at least 3 units. Light: a core or growth project at a quarter of its expected share or less.
+- Share of work: all counts (new, fix, tech, sponsored) from the last 8 weeks, per project, as a share of the total, compared with the tier's weight (core 4, growth 3, new 2, maint 1, hold 0). Heavy: at least twice the expected share and at least 3 units. Light: a core or growth project at a quarter of its expected share or less. Projects on hold or without a cadence (`cadence: 0`) are left out: their work is not in the total, and they take nothing from what the others are expected to get.
 
 The thresholds started as constants and are now `limits` in `settings.json`, see "Settings are part of the data" below.
 
