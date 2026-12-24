@@ -103,34 +103,55 @@ function strip(snap: Snapshot, t: Track): HTMLElement {
   return h("section.strip-box", null, root, h("div.strip-foot", null, h("p.meta", { "aria-live": "polite" }, w && col !== null ? `${weekSpan(w.monday)}: ${describeCell(t, w, t.cells[col]).split(": ").slice(1).join(": ")}` : "Pick a week to find its entries below."), weekKeys(planned)));
 }
 
+/** Two rows on the same columns: how the work is going, then what the project runs on. */
 function facts(snap: Snapshot, t: Track): HTMLElement {
   const today = snap.map.today;
   const site = snap.sites[t.id];
   const when = (d: string | null) => (d ? `${short(d)}, ${relative(d, today)}` : "None");
-  return h(
-    "dl.facts",
-    null,
-    fact("Last new content", when(t.lastNew)),
-    fact("Next scheduled", when(t.nextPlannedNew)),
-    t.due ? (isLate(t) ? fact("Due by cadence", `${short(t.due)}, ${lateness(t.due, today)}`, "late") : fact("Due by cadence", when(t.due))) : null,
-    fact("Share of work, 8 weeks", t.balance === "none" ? "Not counted" : `${pct(t.share)}, expected ${pct(t.expectedShare)}`, t.balance),
+  const setup = [
     site?.stack ? fact("Stack", String(site.stack)) : null,
     site?.hosting ? fact("Hosting", String(site.hosting)) : null,
-    site?.repo ? fact("Repository", String(site.repo)) : null,
+    site?.repo ? fact("Repository", String(site.repo), "wide") : null,
+  ].filter((f) => f !== null);
+  return h(
+    "div.project-facts",
+    null,
+    h(
+      "dl.facts",
+      null,
+      fact("Last new content", when(t.lastNew)),
+      fact("Next scheduled", when(t.nextPlannedNew)),
+      t.due ? (isLate(t) ? fact("Due by cadence", `${short(t.due)}, ${lateness(t.due, today)}`, "late") : fact("Due by cadence", when(t.due))) : null,
+      t.balance === "none" ? fact("Share of work, 8 weeks", "Not counted") : fact("Share of work, 8 weeks", `${pct(t.share)}, expected ${pct(t.expectedShare)}`, t.balance),
+    ),
+    setup.length ? h("dl.facts", null, setup) : null,
   );
+}
+
+async function open(url: string) {
+  try {
+    await api.openUrl(url);
+  } catch (e) {
+    set({ toast: `Could not open ${url}: ${e}` });
+  }
 }
 
 function links(snap: Snapshot, t: Track): HTMLElement | null {
   const site = snap.sites[t.id];
+  const gsc = String(site?.analytics?.gsc ?? "").trim();
+  const ga4 = String(site?.analytics?.ga4 ?? "").trim();
   const list = [
     site?.url ? { label: site.url.replace(/^https?:\/\//, ""), href: site.url } : null,
     site?.github ? { label: "GitHub", href: site.github.startsWith("http") ? site.github : `https://github.com/${site.github}` } : null,
+    gsc ? { label: "Search Console", href: `https://search.google.com/search-console?resource_id=${encodeURIComponent(gsc)}` } : null,
+    // Google Analytics opens a property by its number; a G-… measurement ID has no page of its own.
+    /^\d+$/.test(ga4) ? { label: "Google Analytics", href: `https://analytics.google.com/analytics/web/#/p${ga4}` } : null,
   ].filter((l) => l !== null);
   if (!list.length) return null;
   return h(
     "p.links",
     null,
-    list.map((l) => h("a", { href: l.href, onclick: (e: Event) => (e.preventDefault(), void api.openUrl(l.href)) }, l.label, icon("link"))),
+    list.map((l) => h("a", { href: l.href, onclick: (e: Event) => (e.preventDefault(), void open(l.href)) }, l.label, icon("link"))),
   );
 }
 

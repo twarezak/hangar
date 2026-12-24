@@ -1454,6 +1454,22 @@ h2 {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+/* A project's facts keep the same four columns in both rows; a path gets two of them. */
+.project-facts {
+  display: grid;
+  gap: 16px;
+}
+.project-facts .facts {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.project-facts .fact.wide {
+  grid-column: span 2;
+}
+@media (max-width: 860px) {
+  .project-facts .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 /* The same block as a late status line in the header. */
 .fact.late dd {
   width: fit-content;
