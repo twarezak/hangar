@@ -103,20 +103,28 @@ function strip(snap: Snapshot, t: Track): HTMLElement {
   return h("section.strip-box", null, root, h("div.strip-foot", null, h("p.meta", { "aria-live": "polite" }, w && col !== null ? `${weekSpan(w.monday)}: ${describeCell(t, w, t.cells[col]).split(": ").slice(1).join(": ")}` : "Pick a week to find its entries below."), weekKeys(planned)));
 }
 
+/** Two rows on the same columns: how the work is going, then what the project runs on. */
 function facts(snap: Snapshot, t: Track): HTMLElement {
   const today = snap.map.today;
   const site = snap.sites[t.id];
   const when = (d: string | null) => (d ? `${short(d)}, ${relative(d, today)}` : "None");
-  return h(
-    "dl.facts",
-    null,
-    fact("Last new content", when(t.lastNew)),
-    fact("Next scheduled", when(t.nextPlannedNew)),
-    t.due ? (isLate(t) ? fact("Due by cadence", `${short(t.due)}, ${lateness(t.due, today)}`, "late") : fact("Due by cadence", when(t.due))) : null,
-    fact("Share of work, 8 weeks", t.balance === "none" ? "Not counted" : `${pct(t.share)}, expected ${pct(t.expectedShare)}`, t.balance),
+  const setup = [
     site?.stack ? fact("Stack", String(site.stack)) : null,
     site?.hosting ? fact("Hosting", String(site.hosting)) : null,
-    site?.repo ? fact("Repository", String(site.repo)) : null,
+    site?.repo ? fact("Repository", String(site.repo), "wide") : null,
+  ].filter((f) => f !== null);
+  return h(
+    "div.project-facts",
+    null,
+    h(
+      "dl.facts",
+      null,
+      fact("Last new content", when(t.lastNew)),
+      fact("Next scheduled", when(t.nextPlannedNew)),
+      t.due ? (isLate(t) ? fact("Due by cadence", `${short(t.due)}, ${lateness(t.due, today)}`, "late") : fact("Due by cadence", when(t.due))) : null,
+      t.balance === "none" ? fact("Share of work, 8 weeks", "Not counted") : fact("Share of work, 8 weeks", `${pct(t.share)}, expected ${pct(t.expectedShare)}`, t.balance),
+    ),
+    setup.length ? h("dl.facts", null, setup) : null,
   );
 }
 
