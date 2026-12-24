@@ -44,7 +44,7 @@ Local, file-first: the source of truth is a git-versioned folder of plain JSON f
 - "Up next" is a view of its own. One project to go back to first, then every other project that needs something, once each, with actions in place.
 - Schedule and the attention map are separate views. The map has projects as rows, ISO weeks as columns, past on the left and planned publications to the right of a "today" line.
 - A project opens as a full-width view in the same window, with a way back to the list it was opened from.
-- Balance is judged on two axes (confirmed): neglected = no new content within the project's cadence; over-invested = its share of all logged work in the last 8 weeks is far above what its tier suggests.
+- Balance is judged on two axes (confirmed): neglected = no new content within the project's cadence; over-invested = its share of all logged work in the last 8 weeks is far above what its tier suggests. Projects on hold or without a cadence are not part of the shares.
 - Everything the app does must be possible by editing files. Writes keep unknown fields, fixed formatting (2-space indent, sorted keys as in existing data) and are atomic.
 - The app never runs git in the background.
 - Invalid files are shown with the file name and the problem, never skipped silently.

@@ -45,9 +45,10 @@ function lcdLines(): [string, string] {
     const cur = weeks[currentCol()];
     const late = snap.map.tracks.filter(isLate).length;
     const never = snap.map.tracks.filter((x) => x.status === "never").length;
+    const units = snap.map.tracks.reduce((n, x) => n + x.units, 0);
     const thisWeek = snap.scheduled.filter((s) => s.date <= addDays(monday(today), 13)).length;
     lines[0] = `${cur ? `W${cur.isoWeek}  ${weekSpan(cur.monday)}` : `${short(weeks[0].monday)} – ${short(addDays(weeks[weeks.length - 1].monday, 6))}`}  ·  ${snap.map.tracks.length} PROJECTS`;
-    lines[1] = `${late} LATE  ·  ${never ? `${never} WITH NO NEW CONTENT  ·  ` : ""}${snap.scheduled.length} SCHEDULED (${thisWeek} BY NEXT WEEK)  ·  ${snap.map.totalUnits} UNITS IN 8 WEEKS`;
+    lines[1] = `${late} LATE  ·  ${never ? `${never} WITH NO NEW CONTENT  ·  ` : ""}${snap.scheduled.length} SCHEDULED (${thisWeek} BY NEXT WEEK)  ·  ${units} UNITS IN 8 WEEKS`;
   } else {
     lines[0] = "HANGAR";
     lines[1] = "NO DATA FOLDER";
