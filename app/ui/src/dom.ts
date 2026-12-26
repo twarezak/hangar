@@ -82,7 +82,7 @@ export function focusLost(): boolean {
 const SVG = "http://www.w3.org/2000/svg";
 
 /** Icons are drawn here, one 1.5px stroke on a 16px grid. */
-export function icon(name: "search" | "folder" | "branch" | "link" | "back" | "down" | "warning" | "plus" | "minus" | "close" | "settings"): SVGSVGElement {
+export function icon(name: "search" | "folder" | "branch" | "link" | "back" | "down" | "warning" | "plus" | "minus" | "close" | "settings" | "idea"): SVGSVGElement {
   const paths: Record<string, string> = {
     settings: "M2 5h6.5M12.5 5H14M2 11h1.5M7.5 11H14M10.5 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM5.5 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
     search: "M7 12.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11ZM11 11l3.5 3.5",
@@ -94,6 +94,7 @@ export function icon(name: "search" | "folder" | "branch" | "link" | "back" | "d
     warning: "M8 2 14.5 13.5h-13L8 2ZM8 6.5v3.25M8 11.75v.25",
     plus: "M8 3v10M3 8h10",
     minus: "M3 8h10",
+    idea: "M6 11.5v-1C4.7 9.8 3.75 8.4 3.75 6.75a4.25 4.25 0 0 1 8.5 0c0 1.65-.95 3.05-2.25 3.75v1ZM6.5 14h3",
     close: "M3.5 3.5l9 9M12.5 3.5l-9 9",
   };
   const svg = document.createElementNS(SVG, "svg");

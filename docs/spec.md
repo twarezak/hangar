@@ -49,7 +49,7 @@ Folder names and the `site` field stay as they are in version 1, so agents worki
 ### Version 1: move over what already works
 
 - **Projects** as the start view (every project by `tier`), with **Up next**, **Schedule** and **Map** (projects grouped by `tier`) as separate views, and a filter for all of them.
-- **Project view**: one project at full width in the main window, with card details (editable in a form), the last and next new content, cadence, SEO state (last and next audit, open checks), links (site, repo, Search Console, Google Analytics).
+- **Project view**: one project at full width in the main window. The Shiplog is always on screen, and Scheduled, Ideas and SEO are tabs beside it. The view has card details (editable in a form), the last and next new content, cadence, SEO state (last and next audit, open checks), links (site, repo, Search Console, Google Analytics).
 - **Shiplog**: a timeline of a project's entries and an all-projects view by week (ISO 8601 weeks; symbols ⭐ new content, ❇️ fix, 🔷 technical, 🤑 sponsored), including history. Future dates shown as "planned".
 - **Add and edit entries** in a form, keeping the one-entry-per-project-per-day rule.
 - **Ideas**: a list in the project view for what could be done next (a keyword, a page, a feature). Add, edit, tick off and delete them, and find them with ⌘K.

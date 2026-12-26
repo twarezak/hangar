@@ -211,29 +211,22 @@ export function seoSection(site: string, seo: SeoDoc | undefined, today: string)
   const checks = (seo?.checks ?? []).filter((c) => !c.done || c.doneAt === today).sort(byDate);
   const auditing = isAuditing(site);
   const msg = h("output.form-msg.err", { "aria-live": "polite" });
+  const facts = seo
+    ? h(
+        "dl.facts",
+        null,
+        fact("Last audit", seo.lastAudit ? short(seo.lastAudit) : "None"),
+        seo.nextAudit && seo.nextAudit <= today
+          ? fact("Next audit", `${short(seo.nextAudit)}, ${lateness(seo.nextAudit, today)}`, "late")
+          : fact("Next audit", seo.nextAudit ? short(seo.nextAudit) : "None"),
+      )
+    : h("p.quiet", null, "No audits or checks recorded for this project.");
   return h(
     "section.seo",
-    { "aria-labelledby": "seo-h" },
-    h(
-      "div.seo-top",
-      null,
-      h("h2#seo-h", null, "SEO"),
-      auditing ? null : auditButton(site, "ghost small"),
-    ),
+    null,
+    h("div.panel-top", null, facts, auditing ? null : auditButton(site, "ghost small")),
     auditing ? auditForm(site, seo, today) : null,
-    seo
-      ? h(
-          "dl.facts",
-          null,
-          fact("Last audit", seo.lastAudit ? short(seo.lastAudit) : "None"),
-          seo.nextAudit && seo.nextAudit <= today
-            ? fact("Next audit", `${short(seo.nextAudit)}, ${lateness(seo.nextAudit, today)}`, "late")
-            : fact("Next audit", seo.nextAudit ? short(seo.nextAudit) : "None"),
-        )
-      : null,
-    checks.length
-      ? h("ul.checks", null, checks.map((c) => checkRow(site, c, today, msg)))
-      : h("p.quiet.small", null, seo ? "No open checks." : "No audits or checks recorded for this project."),
+    checks.length ? h("ul.checks", null, checks.map((c) => checkRow(site, c, today, msg))) : seo ? h("p.quiet", null, "No open checks.") : null,
     msg,
   );
 }

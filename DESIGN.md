@@ -260,7 +260,7 @@ The main window is a three-row grid: a 62px transport bar, an optional problems 
 
 The welcome screen opens on the first start, from the wordmark, and on every start if chosen in the settings. It has no bar. A dial as tall as the window turns the last 52 weeks into a ring around the name: one column of up to nine pads per week, in the colours and shares of its work, on a logarithmic scale. Today is at the top under the signal hand. One sentence under the name sums up the year, and a second one changes with each visit. Pointing at a week, or the left and right arrows, outlines that week in `ink` and reads it there instead. The dial gives way to the block in the lower left corner, so it is smaller in square windows. The view keys are in the lower left corner. Before a folder is chosen, the dial shows a sample year and the corner has the first step.
 
-Projects gives every project a fixed place by tier, and the tier sets the size. Core tiles are 154px tall with an 18px name, the last work in two lines and the next publication. Growth tiles say the same in short lines. New and Maintenance are 31px rows with the name and when something was last done, and On hold is folded. Tiles fill the width up to 1600px, at least 250px each (280px for rows). A project with no work for longer than its cadence, or for 8 weeks without one, has its date in `ink` at 650 weight. Every tile says all of it on hover and to a screen reader.
+Projects gives every project a fixed place by tier, and the tier sets the size. Core tiles are 154px tall with an 18px name, the last work in two lines and the next publication. Growth tiles say the same in short lines. New and Maintenance are 31px rows with the name, how much is scheduled, how many ideas there are and when something was last done, and On hold is folded. Tiles fill the width up to 1600px, at least 250px each (280px for rows). A project with no work for longer than its cadence, or for 8 weeks without one, has its date in `ink` at 650 weight. Every tile says all of it on hover and to a screen reader.
 
 Up next and Schedule are one 1080px column with 36px/32px padding. Up next opens with the lead project, then lists every other project once under its most urgent reason. A row is a 250px name column, the reasons, and "Log work" as a text button. A section with more than four projects shows the first three in full and the rest on one 33px line each: the name, the first reason and what else applies, cut with an ellipsis. "Keep in mind" folds away with its heading, and this computer remembers it. Schedule opens with two segment keys, Scheduled and Done. Done lists past work with the newest week first, eight weeks with work at a time, and "Show earlier weeks" adds eight more. Sections are 36px apart and rows are split by one-pixel rules.
 
@@ -307,7 +307,7 @@ Tactile keys rather than flat links.
 - **Corner Style:** 7px wells.
 - **Background:** rows sit on the view with no box. The log well is `panel-2` with a 1px `rule` border, 16px padding and a 640px limit.
 - **Shadow Strategy:** none (see The Recessed Rule).
-- **Project tile:** a `panel-2` button with a 1px `rule` border and 7px corners, going to `raised` with a `rule-strong` border on hover. Names are 18px/700 on Core tiles, 15px/650 on Growth tiles and 14px/650 in the rows, which have only a rule above them. A swatch gives the kind of the last work, and a ring in the same hues gives the kind of the next.
+- **Project tile:** a `panel-2` button with a 1px `rule` border and 7px corners, going to `raised` with a `rule-strong` border on hover. Names are 18px/700 on Core tiles, 15px/650 on Growth tiles and 14px/650 in the rows, which have only a rule above them. A swatch gives the kind of the last work, and a ring in the same hues gives the kind of the next. Core and Growth tiles put the date after the ring, with the number when more than one is scheduled; the rows have only the number. A bulb icon with a number stands for open ideas. Nothing is shown for zero, so names keep the room.
 - **Status line:** a 5px block with a 6% ink tint. When late it is `ink` text on a 9% tint with a 1px `rule-strong` inset. When due soon it is `new-text` on an 11% `new` tint. A late fact below the header uses the same late block. Late means past due with nothing new scheduled in time; "No new content yet" is a plain status, never late.
 
 ### Inputs / Fields
@@ -336,6 +336,11 @@ Tactile keys rather than flat links.
 - **Row:** a native 16px checkbox in a 24px hit area (accent `key`), the date, then the text. Due dates are `ink` at 650 weight.
 - **Date:** a button with a `rule-strong` underline that opens the move form in place of the row.
 - **Done today:** the row stays, struck through in `ink-3`, so a wrong tick can be taken back. In Up next it moves to "SEO checks done today" at the end.
+
+### Project tabs
+- **Place:** the left column under the week strip, beside the Shiplog, which is always on screen. The tabs are view keys (32px, the open one in the key pair) with a count. When something is due, the count says so ("2 due") at 700 weight.
+- **Order:** Scheduled, Ideas, SEO. A new kind of section gets a tab of its own and is never stacked below another one. The tab is the section's heading, so the panel has none.
+- **Choice:** stays the same from project to project. Opening a form or picking a week with scheduled entries shows the tab it belongs to. Arrow keys, Home and End move between tabs.
 
 ### Ideas
 - **Row:** the SEO check row without a date: checkbox, text, and an underlined "Edit" at the right end. Newest first, and ideas done today stay struck through.
