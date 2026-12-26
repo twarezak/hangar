@@ -156,3 +156,11 @@ The thresholds started as constants and are now `limits` in `settings.json`, see
 **Decision.** The Shiplog keeps its column. The other column shows one section at a time, chosen with tabs that carry counts and say what is due. The chosen tab is kept in memory and is the same for every project. `panels.ts` lists the tabs.
 
 **Consequences.** All sections are named in one place whatever their length. Only one of them can be read at a time.
+
+## 2026-12-26: Deleting a project deletes its files
+
+**Context.** A project could only be removed by hand, file by file. Deleting the card alone leaves entries that `hangar check` reports as having no project.
+
+**Decision.** Deleting a project removes its card and every entry, history, SEO and ideas file. The app first asks and names what goes, and `hangar project delete` only lists the files unless it gets `--yes`. The app sends the entries it named, and nothing is deleted if there are others by then. The card is removed last, so an interrupted deletion can be run again.
+
+**Consequences.** Hangar has no undo or trash. Files committed to git can be restored from there. Work of a deleted project also disappears from the shares of work and the welcome dial. A project to keep but not work on goes on hold.

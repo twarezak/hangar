@@ -1,10 +1,11 @@
 // The project card form: adding a project and editing its details.
 import { api } from "./api";
-import { closeCardForm, openProject, saved } from "./data";
+import { closeCardForm, closeProject, openProject, saved } from "./data";
 import { draftNote, dropDraft, keepDraft, restore } from "./drafts";
-import { focusFirst, h, icon } from "./dom";
+import { focusFirst, focusLost, focusView, h, icon } from "./dom";
 import { runner } from "./entries";
-import { set, track } from "./store";
+import { plural } from "./format";
+import { set, state, track } from "./store";
 import type { CardValues, SiteDoc, Tier } from "./types";
 import { TIER_LABEL } from "./types";
 
@@ -86,6 +87,20 @@ function fields(start: CardValues) {
   };
 }
 
+/** What goes with a project, in words, for the question before deleting it. */
+function belongings(site: string, entries: number): string {
+  const snap = state.snap;
+  const ideas = snap?.ideas[site]?.ideas.length ?? 0;
+  const parts = [
+    "its card",
+    entries ? (entries === 1 ? "1 entry" : `${entries} entries`) : null,
+    snap?.history[site] ? "imported history" : null,
+    snap?.seo[site] ? "SEO checks and audits" : null,
+    ideas ? plural(ideas, "idea") : null,
+  ].filter((p) => p !== null);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
+}
+
 export function editCardForm(site: string, doc: SiteDoc): HTMLElement {
   const seen = valuesOf(doc);
   const key = `card|${site}`;
@@ -94,12 +109,43 @@ export function editCardForm(site: string, doc: SiteDoc): HTMLElement {
   const out = h("output.form-msg.err", { "aria-live": "polite" });
   const save = h("button.primary", { type: "submit" }, "Save details");
   const run = runner(save, out);
+
+  const actions = h("div.form-actions");
+  const remove = h("button.ghost.end", { type: "button", onclick: () => confirmDelete() }, "Delete project");
+  const normal = [save, h("button.ghost", { type: "button", onclick: () => (dropDraft(key), closeCardForm()) }, "Cancel"), remove];
+  const confirmDelete = () => {
+    // The question names these, and only these are deleted.
+    const entries = Object.entries(state.snap?.entries ?? {}).flatMap(([id, e]) => (e.site === site ? [id] : []));
+    const keep = h("button.ghost", { type: "button", onclick: () => (actions.replaceChildren(...normal), remove.focus()) }, "Keep it");
+    const del = h("button.primary", { type: "button" }, "Delete project");
+    const runDelete = runner(del, out);
+    del.addEventListener("click", () =>
+      void runDelete(async () => {
+        const files = await api.deleteSite(site, entries);
+        dropDraft(key);
+        closeProject();
+        await saved(`${doc.name} deleted`, files);
+        if (focusLost()) focusView();
+      }),
+    );
+    out.textContent = "";
+    actions.replaceChildren(
+      h("span.confirm", null, `Delete ${doc.name}?`, h("small", null, `This deletes ${belongings(site, entries.length)} from the data folder. Hangar can't undo it.`)),
+      del,
+      keep,
+    );
+    keep.focus();
+  };
+  actions.append(...normal);
+
   const form = h(
     "form.log",
     {
       "aria-label": "Project details",
       onsubmit: (e: Event) => {
         e.preventDefault();
+        // Enter in a field must not save while the question is shown.
+        if (!save.isConnected) return;
         void run(async () => {
           const file = await api.editSite(site, seen, f.values());
           dropDraft(key);
@@ -113,7 +159,8 @@ export function editCardForm(site: string, doc: SiteDoc): HTMLElement {
     field("Name", f.name),
     f.planning,
     ...f.about,
-    h("div.form-actions", null, save, h("button.ghost", { type: "button", onclick: () => (dropDraft(key), closeCardForm()) }, "Cancel"), out),
+    actions,
+    out,
   );
   keepDraft(form, key, seen, f.typed);
   queueMicrotask(() => f.name.focus());

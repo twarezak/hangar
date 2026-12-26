@@ -1971,6 +1971,13 @@ h2 {
   flex-basis: 100%;
   font-weight: 600;
 }
+.form-actions .confirm small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
 .field small.notice {
   color: var(--ink);
   font-weight: 600;
