@@ -1,10 +1,10 @@
-//! `hangar project`: list, add and change project cards.
+//! `hangar project`: list, add, change and delete projects.
 
 use std::process::ExitCode;
 
 use clap::{Args, Subcommand};
 use hangar_core::model::Tier;
-use hangar_core::site::{create_site, edit_site, Card};
+use hangar_core::site::{create_site, delete_site, edit_site, project_files, Card};
 use hangar_core::store::{relative_file, Collection};
 use hangar_core::Workspace;
 
@@ -26,6 +26,13 @@ pub enum ProjectCommand {
         id: String,
         #[command(flatten)]
         fields: Fields,
+    },
+    /// Delete a project with its entries, history, SEO and ideas. Without --yes it only lists the files.
+    Delete {
+        id: String,
+        /// Delete the files.
+        #[arg(long)]
+        yes: bool,
     },
 }
 
@@ -92,6 +99,20 @@ pub fn run(ws: &Workspace, command: ProjectCommand) -> ExitCode {
         ProjectCommand::Edit { id, fields } => Card::of(ws, &id)
             .and_then(|card| edit_site(ws, &id, &fields.over(card), None))
             .map(|()| format!("updated {}", file(&id))),
+        ProjectCommand::Delete { id, yes: true } => delete_site(ws, &id, None).map(|removed| {
+            let lines: Vec<String> = removed.iter().map(|f| format!("removed {f}")).collect();
+            lines.join("\n")
+        }),
+        ProjectCommand::Delete { id, yes: false } => project_files(ws, &id).map(|files| {
+            let mut lines: Vec<String> = files
+                .iter()
+                .map(|(collection, name)| {
+                    format!("would remove {}", relative_file(*collection, name))
+                })
+                .collect();
+            lines.push("Nothing was deleted. Add --yes to delete these files.".into());
+            lines.join("\n")
+        }),
     };
     match result {
         Ok(text) => {

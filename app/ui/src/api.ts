@@ -47,6 +47,12 @@ export const api = {
     return invoke("site_edit", { id, seen, next });
   },
 
+  /** Refused when the project's entries are no longer `entries`. Returns the removed files. */
+  async deleteSite(id: string, entries: string[]): Promise<string[]> {
+    if (!inTauri) return [];
+    return invoke("site_delete", { id, entries });
+  },
+
   async log(input: LogInput): Promise<{ created: boolean; file: string }> {
     if (!inTauri) return { created: true, file: "entries/(browser preview, nothing written).json" };
     return invoke("log_entry", { input });

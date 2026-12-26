@@ -53,6 +53,7 @@ Folder names and the `site` field stay as they are in version 1, so agents worki
 - **Shiplog**: a timeline of a project's entries and an all-projects view by week (ISO 8601 weeks; symbols ⭐ new content, ❇️ fix, 🔷 technical, 🤑 sponsored), including history. Future dates shown as "planned".
 - **Add and edit entries** in a form, keeping the one-entry-per-project-per-day rule.
 - **Ideas**: a list in the project view for what could be done next (a keyword, a page, a feature). Add, edit, tick off and delete them, and find them with ⌘K.
+- **Delete a project** together with its entries, history, SEO and ideas, after a question that names them.
 - **Add a project** with defaults `cadence: 4` and `tier: maint`.
 - **What's next**: the last or planned new content compared with the project's cadence, plus overdue SEO checks.
 - **⌘K**: jump to a project, add an entry or an idea, search ideas and notes.

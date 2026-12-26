@@ -27,6 +27,7 @@ cargo run -p hangar -- --data fixtures log example.com --new 1 --note "New page"
 cargo run -p hangar -- --data fixtures project list # projects with their ids
 cargo run -p hangar -- --data fixtures project add new.example --cadence 2 --tier growth
 cargo run -p hangar -- --data fixtures project edit new.example --note "Started in May"
+cargo run -p hangar -- --data fixtures project delete new.example  # lists the files; --yes deletes them
 cargo run -p hangar -- --data fixtures entry list bakery.example   # entries with their ids
 cargo run -p hangar -- --data fixtures entry edit <id> --date 2027-01-09
 cargo run -p hangar -- --data fixtures entry merge example.com 2026-12-12
