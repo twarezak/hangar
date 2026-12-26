@@ -11,7 +11,7 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::model::{Entry, History, Seo, Site};
+use crate::model::{Entry, History, Ideas, Seo, Site};
 use crate::schema;
 use crate::settings::{self, Settings};
 
@@ -21,14 +21,16 @@ pub enum Collection {
     Entries,
     History,
     Seo,
+    Ideas,
 }
 
 impl Collection {
-    pub const ALL: [Collection; 4] = [
+    pub const ALL: [Collection; 5] = [
         Collection::Sites,
         Collection::Entries,
         Collection::History,
         Collection::Seo,
+        Collection::Ideas,
     ];
 
     pub fn dir_name(self) -> &'static str {
@@ -37,6 +39,7 @@ impl Collection {
             Collection::Entries => "entries",
             Collection::History => "history",
             Collection::Seo => "seo",
+            Collection::Ideas => "ideas",
         }
     }
 }
@@ -96,6 +99,7 @@ pub struct Workspace {
     pub entries: BTreeMap<String, Entry>,
     pub history: BTreeMap<String, History>,
     pub seo: BTreeMap<String, Seo>,
+    pub ideas: BTreeMap<String, Ideas>,
     pub settings: Settings,
     pub problems: Vec<Problem>,
 }
@@ -138,6 +142,7 @@ pub fn load(dir: &Path) -> Result<Workspace, LoadError> {
     ws.entries = load_collection(&root, Collection::Entries, &mut ws.problems);
     ws.history = load_collection(&root, Collection::History, &mut ws.problems);
     ws.seo = load_collection(&root, Collection::Seo, &mut ws.problems);
+    ws.ideas = load_collection(&root, Collection::Ideas, &mut ws.problems);
     keep_work_types(&mut ws);
     cross_check(&mut ws);
     Ok(ws)
@@ -271,6 +276,20 @@ fn cross_check(ws: &mut Workspace) {
     }
     for (id, s) in &ws.seo {
         mismatch(Collection::Seo, id, &s.site);
+    }
+    for (id, i) in &ws.ideas {
+        mismatch(Collection::Ideas, id, &i.site);
+    }
+    // The app shows ideas in the project, so without a card nobody sees them.
+    for id in ws.ideas.keys().filter(|id| !ws.sites.contains_key(*id)) {
+        ws.problems.push(Problem {
+            file: relative_file(Collection::Ideas, id),
+            message: format!(
+                "project \"{id}\" has no card ({} is missing)",
+                relative_file(Collection::Sites, id)
+            ),
+            severity: Severity::Warning,
+        });
     }
 }
 

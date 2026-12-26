@@ -1643,6 +1643,26 @@ h2 {
   min-width: 0;
 }
 
+/* ---------- Ideas ---------- */
+
+.ideas .checks {
+  margin-top: 8px;
+}
+.ideas .checks li {
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  border-top: 1px solid var(--rule);
+  padding: 7px 0;
+}
+.ideas .checks li.editing {
+  grid-template-columns: 1fr;
+}
+.ideas .prose {
+  white-space: pre-line;
+}
+.ideas .checks li > .link {
+  font-size: 13px;
+}
+
 /* ---------- Shiplog ---------- */
 
 .entry {

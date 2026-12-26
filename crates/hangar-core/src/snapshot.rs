@@ -25,6 +25,7 @@ pub struct Snapshot {
     pub sites: BTreeMap<String, Value>,
     pub entries: BTreeMap<String, Value>,
     pub seo: BTreeMap<String, Value>,
+    pub ideas: BTreeMap<String, Value>,
     pub history: BTreeMap<String, Value>,
 }
 
@@ -45,6 +46,7 @@ pub fn snapshot(ws: &Workspace, today: NaiveDate, back: u32, ahead: u32) -> Snap
         sites: to_values(&ws.sites),
         entries: to_values(&ws.entries),
         seo: to_values(&ws.seo),
+        ideas: to_values(&ws.ideas),
         history: to_values(&ws.history),
         map,
     }

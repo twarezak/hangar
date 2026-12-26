@@ -35,6 +35,9 @@ cargo run -p hangar -- --data fixtures seo list     # SEO checks and audits that
 cargo run -p hangar -- --data fixtures seo done bakery.example "refreshed recipes"
 cargo run -p hangar -- --data fixtures seo move bakery.example 2026-12-10 --to 2027-01-20
 cargo run -p hangar -- --data fixtures seo audit bakery.example --doc docs/seo-audit.md
+cargo run -p hangar -- --data fixtures idea list    # open ideas in every project
+cargo run -p hangar -- --data fixtures idea add bakery.example "Bread name generator"
+cargo run -p hangar -- --data fixtures idea done bakery.example "name generator"
 cargo run -p hangar -- --data fixtures fmt --check  # files not in the canonical format
 ```
 

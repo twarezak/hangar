@@ -3,6 +3,7 @@
 
 pub mod attention;
 pub mod entry;
+pub mod ideas;
 pub mod model;
 pub mod next;
 pub mod schema;

@@ -1,4 +1,4 @@
-import type { GitStatus, SeoForm, Session, Snapshot, Track } from "./types";
+import type { GitStatus, IdeaForm, SeoForm, Session, Snapshot, Track } from "./types";
 
 export interface Cursor {
   track: string;
@@ -49,6 +49,8 @@ export interface State {
   logFor: string | null;
   /** Open SEO form on the project card. */
   seoForm: SeoForm | null;
+  /** Open idea form on the project card. */
+  ideaForm: IdeaForm | null;
   /** Id of the entry open for editing. */
   editing: string | null;
   /** Details of the open project, or a page over the current view: a new project or the settings. */
@@ -102,6 +104,7 @@ export const state: State = {
   doneWeeks: DONE_STEP,
   logFor: null,
   seoForm: null,
+  ideaForm: null,
   editing: null,
   cardForm: null,
   toast: null,
@@ -114,7 +117,7 @@ export function subscribe(fn: Listener) {
   listeners.push(fn);
 }
 
-const FORMS = ["logFor", "seoForm", "editing", "cardForm"] as const;
+const FORMS = ["logFor", "seoForm", "ideaForm", "editing", "cardForm"] as const;
 
 /** A page over the current view that is not a project. */
 export const covering = () => (state.cardForm === "new" || state.cardForm === "settings" ? state.cardForm : null);

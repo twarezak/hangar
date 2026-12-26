@@ -8,6 +8,7 @@ import { closeEntryForm, closeLogForm } from "./entries";
 import { drawBar, focusFilter, renderHome, viewByNumber } from "./home";
 import { startHistory, step } from "./history";
 import { openPalette } from "./palette";
+import { closeIdeaForm } from "./ideas";
 import { closeSeoForm } from "./seo";
 import { set, state, subscribe } from "./store";
 import type { State } from "./store";
@@ -33,7 +34,7 @@ const drawn = new Map<HTMLElement, { key: string; held: HTMLFormElement | null }
  * form: the list is drawn again and the same form goes back into it.
  */
 function redraw(root: HTMLElement, draw: () => void, around = false) {
-  const key = JSON.stringify([state.session, state.project, state.logFor, state.seoForm, state.editing, state.cardForm]);
+  const key = JSON.stringify([state.session, state.project, state.logFor, state.seoForm, state.ideaForm, state.editing, state.cardForm]);
   const was = drawn.get(root);
   const form = was?.key === key ? (root.querySelector("form") ?? was.held) : null;
   if (form?.isConnected && !around) return;
@@ -86,6 +87,7 @@ document.addEventListener("keydown", (e) => {
       else focusView();
     } else if (state.logFor) closeLogForm();
     else if (state.seoForm) closeSeoForm();
+    else if (state.ideaForm) closeIdeaForm();
     else if (state.editing) closeEntryForm();
     else if (state.cardForm) closeCardForm();
     else if (state.project) closeProject();

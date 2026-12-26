@@ -103,6 +103,17 @@ pub enum WriteError {
         what: String,
         done: bool,
     },
+    EmptyIdea,
+    /// An open idea with this text is already there.
+    SameIdea {
+        file: String,
+        text: String,
+    },
+    NoSuchIdea {
+        file: String,
+        text: String,
+        done: bool,
+    },
     AuditOrder {
         date: NaiveDate,
         next: NaiveDate,
@@ -156,6 +167,15 @@ impl fmt::Display for WriteError {
             WriteError::NoSuchCheck { file, what, done } => write!(
                 f,
                 "{file}: no {} check \"{what}\"; it may have changed on disk",
+                if *done { "done" } else { "open" }
+            ),
+            WriteError::EmptyIdea => write!(f, "write the idea down first"),
+            WriteError::SameIdea { file, text } => {
+                write!(f, "{file} already has an open idea \"{text}\"")
+            }
+            WriteError::NoSuchIdea { file, text, done } => write!(
+                f,
+                "{file}: no {} idea \"{text}\"; it may have changed on disk",
                 if *done { "done" } else { "open" }
             ),
             WriteError::AuditOrder { date, next } => write!(

@@ -12,8 +12,9 @@ The schemas in [`schemas/`](../schemas) are the full definition. `hangar check` 
 | `entries/<id>.json` | Shiplog entry (one project, one day) | people, agents, the app, `hangar log` |
 | `history/<id>.json` | imported weekly history of a project | import only, read-only |
 | `seo/<id>.json` | SEO state of a project | people, agents |
+| `ideas/<id>.json` | ideas for a project | people, agents, the app, `hangar idea` |
 
-The `<id>` of a project is its card's file name without `.json`, for example `example.com`. Entries, history and SEO files point at it with `site`.
+The `<id>` of a project is its card's file name without `.json`, for example `example.com`. Entries, history, SEO and ideas files point at it with `site`.
 
 ## Project card
 
@@ -86,6 +87,25 @@ The `<id>` of a project is its card's file name without `.json`, for example `ex
 `{site, lastAudit, nextAudit, auditDoc, note, checks: [{date, what, source, done, doneAt}]}`. A check with `done: false` and a date on or before today shows up in "What's next". Mark a finished check `done: true` with `doneAt`; don't delete it.
 
 `hangar seo` makes these changes from the command line: `list`, `done`, `reopen`, `move` and `audit`. It finds a check by part of its text or by its date. `audit` sets `lastAudit` and `nextAudit`, 6 months later unless you pass `--next`.
+
+## Ideas
+
+```json
+{
+  "ideas": [
+    {
+      "addedAt": "2026-12-11",
+      "source": "manual",
+      "text": "Bread name generator. Keyword \"bakery name ideas\"."
+    }
+  ],
+  "site": "bakery.example"
+}
+```
+
+What could be done next in a project, with no date yet. Only `text` is required, and it can have several lines. An idea has no id, so two open ideas in one project need different texts. Mark a finished idea `done: true` with `doneAt`, and delete one you gave up on. Ideas do not affect "What's next". Once an idea has a date, log it as an entry.
+
+`hangar idea` makes these changes from the command line: `list`, `add`, `edit`, `done`, `reopen` and `delete`. It finds an idea by part of its text.
 
 ## Weeks
 
