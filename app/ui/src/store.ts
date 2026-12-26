@@ -1,4 +1,5 @@
-import type { GitStatus, IdeaForm, SeoForm, Session, Snapshot, Track } from "./types";
+import { monday } from "./format";
+import type { GitStatus, IdeaForm, Panel, SeoForm, Session, Snapshot, Track } from "./types";
 
 export interface Cursor {
   track: string;
@@ -49,6 +50,8 @@ export interface State {
   logFor: string | null;
   /** Open SEO form on the project card. */
   seoForm: SeoForm | null;
+  /** The tab shown in every project, until another is chosen. */
+  panel: Panel;
   /** Open idea form on the project card. */
   ideaForm: IdeaForm | null;
   /** Id of the entry open for editing. */
@@ -104,6 +107,7 @@ export const state: State = {
   doneWeeks: DONE_STEP,
   logFor: null,
   seoForm: null,
+  panel: "scheduled",
   ideaForm: null,
   editing: null,
   cardForm: null,
@@ -124,6 +128,18 @@ export const covering = () => (state.cardForm === "new" || state.cardForm === "s
 
 export const formOpen = () => FORMS.some((k) => state[k]);
 
+/** The tab that has to be on screen for what was just opened or picked. */
+function panelFor(patch: Partial<State>): Panel | null {
+  if (patch.ideaForm) return "ideas";
+  const site = patch.project ?? state.project;
+  if (patch.seoForm && site) return "seo";
+  // A week picked by hand, not one that moved with new data or behind a form.
+  const { snap } = state;
+  if (patch.selectedCol == null || patch.snap || !snap || formOpen()) return null;
+  const week = snap.map.weeks[patch.selectedCol]?.monday;
+  return week && snap.scheduled.some((s) => s.site === site && monday(s.date) === week) ? "scheduled" : null;
+}
+
 export function set(patch: Partial<State>) {
   // Choosing a view leaves the open project.
   if (patch.view && !("project" in patch)) patch = { ...patch, project: null, selectedCol: null };
@@ -133,6 +149,8 @@ export function set(patch: Partial<State>) {
     patch = { ...patch };
     for (const k of FORMS) if (k !== opened) patch[k] = null;
   }
+  const panel = panelFor(patch);
+  if (panel) patch = { ...patch, panel };
   if (state.waiting && !FORMS.some((k) => (k in patch ? patch[k] : state[k]))) patch = { ...patch, waiting: false };
   Object.assign(state, patch);
   const keys = Object.keys(patch) as (keyof State)[];

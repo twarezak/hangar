@@ -148,3 +148,11 @@ The thresholds started as constants and are now `limits` in `settings.json`, see
 **Decision.** Ideas are a list in `ideas/<id>.json`, next to `seo/<id>.json` and changed the same way: the file is read again before each write, and the exact text identifies an open idea. They stay out of "What's next", which is about dates and cadence.
 
 **Consequences.** Existing data needs no migration, and an older Hangar ignores the folder. Two open ideas in a project cannot have the same text. Turning an idea into scheduled work means logging an entry by hand.
+
+## 2026-12-26: Tabs beside the Shiplog
+
+**Context.** Scheduled and Ideas were stacked under SEO in the project view, so they had to be looked for further down, and each new section would have made that worse.
+
+**Decision.** The Shiplog keeps its column. The other column shows one section at a time, chosen with tabs that carry counts and say what is due. The chosen tab is kept in memory and is the same for every project. `panels.ts` lists the tabs.
+
+**Consequences.** All sections are named in one place whatever their length. Only one of them can be read at a time.

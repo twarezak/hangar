@@ -233,13 +233,18 @@ html.tauri .transport {
 .view-key:hover {
   color: var(--ink);
 }
-.view-key[aria-current] {
+.view-key[aria-current],
+.view-key[aria-selected="true"] {
   background: var(--key);
   color: var(--key-ink);
 }
 .view-key .count {
   color: inherit;
   opacity: 0.75;
+}
+.view-key .count.due {
+  opacity: 1;
+  font-weight: 700;
 }
 
 .wordmark {
@@ -1086,8 +1091,7 @@ h2 {
 .tile.small {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   padding: 5px 0;
   border-top: 1px solid var(--rule);
   border-radius: 3px;
@@ -1117,8 +1121,35 @@ h2 {
   font-weight: 700;
   line-height: 24px;
 }
-.tile.small .when {
+.tile.small .name {
+  flex: 1;
+}
+.tile.small .when,
+.tile.small .plan-n {
   flex: none;
+  white-space: nowrap;
+}
+.tile .coming {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tile .ideas-n {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.tile.small .ideas-n {
+  flex: none;
+  margin-left: 0;
+}
+.tile .ideas-n .icon {
+  width: 14px;
+  height: 14px;
+  margin-right: 3px;
+  vertical-align: -2px;
+}
+.tile.small .sw {
+  margin-right: 5px;
 }
 .tile .note {
   display: -webkit-box;
@@ -1536,7 +1567,34 @@ h2 {
 }
 .side {
   display: grid;
-  gap: 32px;
+  gap: 12px;
+  min-width: 0;
+}
+/* The Shiplog's heading sits on the same line as the tabs beside it. */
+.columns .log-list h2 {
+  line-height: 32px;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.panel-top {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.panel-top .facts {
+  flex: 1;
+}
+.panel-top .quiet {
+  margin: 0;
+  padding-top: 3px;
+}
+.panel-top button {
+  flex: none;
 }
 .columns .quiet {
   margin: 8px 0 0;
@@ -1547,14 +1605,6 @@ h2 {
 
 /* ---------- SEO ---------- */
 
-.seo-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.seo .facts {
-  margin: 10px 0 14px;
-}
 .checks,
 .entries {
   list-style: none;
@@ -1645,9 +1695,6 @@ h2 {
 
 /* ---------- Ideas ---------- */
 
-.ideas .checks {
-  margin-top: 8px;
-}
 .ideas .checks li {
   grid-template-columns: 24px minmax(0, 1fr) auto;
   border-top: 1px solid var(--rule);

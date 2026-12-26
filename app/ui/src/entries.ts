@@ -357,8 +357,7 @@ export function scheduledSection(snap: Snapshot, t: Track): HTMLElement {
   };
   return h(
     "section.scheduled",
-    { "aria-labelledby": "sched-h" },
-    h("h2#sched-h", null, "Scheduled", h("span.count", null, String(planned.length))),
+    null,
     planned.length ? h("ol.entries", null, rowsOf(t, shown, picked)) : h("p.quiet", null, "Nothing scheduled. Log work with a future date to plan a publication."),
     planned.length > shown.length
       ? h("button.link.more", { type: "button", "data-focus": "all-planned", onclick: showAll }, `Show all ${planned.length}`)
