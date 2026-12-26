@@ -7,6 +7,9 @@ export interface Cursor {
 
 export type View = "welcome" | "projects" | "next" | "schedule" | "map";
 
+/** Weeks with work that "Done" in Schedule starts with, and adds each time. */
+export const DONE_STEP = 8;
+
 export interface State {
   /** The project open over the current view. */
   project: string | null;
@@ -40,6 +43,9 @@ export interface State {
   keepFolded: boolean;
   /** Short rows on the home screen opened to their full size. */
   openRows: Set<string>;
+  /** What Schedule lists, and how many weeks of work done. */
+  schedule: "scheduled" | "done";
+  doneWeeks: number;
   logFor: string | null;
   /** Open SEO form on the project card. */
   seoForm: SeoForm | null;
@@ -92,6 +98,8 @@ export const state: State = {
   waiting: false,
   keepFolded: localStorage.getItem(FOLDED) === "1",
   openRows: new Set(),
+  schedule: "scheduled",
+  doneWeeks: DONE_STEP,
   logFor: null,
   seoForm: null,
   editing: null,

@@ -4,7 +4,7 @@ A desktop app for keeping track of all your own projects: websites, apps and too
 
 The first start greets you with a dial of the last 52 weeks of work. Click HANGAR to see it again. From then on the app opens on **Projects** (the settings can change that): every project by tier, with what was done last and what is scheduled. **Up next** is the working list: the project to go back to first, then every other project that needs something, with the reasons spelled out. You can tick off or move SEO checks, record audits and log work right there. Two more views show the rest:
 
-- **Schedule** lists every planned publication by week.
+- **Schedule** lists every planned publication by week. Switch it to **Done** to see past work in all projects, newest first.
 - **Map** shows projects as rows and ISO weeks as columns, with a line at today. It also shows how much of your recent work each project got, compared with what its tier should get.
 
 Click a project anywhere to see all of it at full width, with its weeks, SEO checks, schedule and full Shiplog.

@@ -995,6 +995,18 @@ h2 {
 .page > .none {
   margin: 0;
 }
+.page-keys {
+  margin-bottom: 24px;
+}
+.page-keys .seg-btn {
+  padding: 0 12px;
+}
+.page-keys + .todos {
+  margin-top: 0;
+}
+.earlier {
+  margin-top: 36px;
+}
 
 .link {
   color: var(--ink-2);
@@ -1278,7 +1290,7 @@ h2 {
 
 .pub {
   display: grid;
-  grid-template-columns: 84px 220px minmax(0, 1fr) auto auto;
+  grid-template-columns: 84px 220px minmax(0, 1fr) auto minmax(24px, auto);
   column-gap: 20px;
   align-items: baseline;
   padding: 9px 0;
@@ -2466,7 +2478,7 @@ html.tauri #app:has(.transport.bare) .problems-toggle {
     grid-template-columns: 225px minmax(0, 1fr) auto auto;
   }
   .pub {
-    grid-template-columns: 84px 180px minmax(0, 1fr) auto auto;
+    grid-template-columns: 84px 180px minmax(0, 1fr) auto minmax(24px, auto);
   }
 }
 @media (max-width: 860px) {
