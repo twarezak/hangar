@@ -206,6 +206,29 @@ pub struct Seo {
     pub extra: Map<String, Value>,
 }
 
+/// Something that could be done in a project, with no date yet.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Idea {
+    pub text: String,
+    #[serde(rename = "addedAt", default, skip_serializing_if = "Option::is_none")]
+    pub added_at: Option<String>,
+    #[serde(default)]
+    pub done: bool,
+    #[serde(rename = "doneAt", default, skip_serializing_if = "Option::is_none")]
+    pub done_at: Option<String>,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// Ideas for a project, `ideas/<id>.json`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Ideas {
+    pub site: String,
+    pub ideas: Vec<Idea>,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
 pub fn parse_date(s: &str) -> Option<NaiveDate> {
     NaiveDate::parse_from_str(s, "%Y-%m-%d").ok()
 }

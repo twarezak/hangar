@@ -337,6 +337,10 @@ Tactile keys rather than flat links.
 - **Date:** a button with a `rule-strong` underline that opens the move form in place of the row.
 - **Done today:** the row stays, struck through in `ink-3`, so a wrong tick can be taken back. In Up next it moves to "SEO checks done today" at the end.
 
+### Ideas
+- **Row:** the SEO check row without a date: checkbox, text, and an underlined "Edit" at the right end. Newest first, and ideas done today stay struck through.
+- **Form:** the log well with one text field, above the list for a new idea and in place of the row for an edit. ⌘Enter saves. Delete asks once, as in entry editing.
+
 ### Navigation
 - **Transport bar:** wordmark, view keys, search, a ⌘K key cap, the settings button, the folder indicator (green live dot, folder icon, folder name) and git state. The dot is a hollow `ink-2` ring while the folder is not watched. On macOS the bar leaves 88px for the window controls and doubles as the drag region.
 - **View keys:** 32px unlit pads with a count. The current view uses the key pair.

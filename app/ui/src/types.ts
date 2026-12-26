@@ -131,6 +131,30 @@ export interface SeoDoc {
   [key: string]: unknown;
 }
 
+/** Ideas have no id: the text identifies an open one within a project. */
+export interface IdeaDoc {
+  text: string;
+  addedAt?: string | null;
+  done?: boolean;
+  doneAt?: string | null;
+  source?: string | null;
+  [key: string]: unknown;
+}
+
+export interface IdeasDoc {
+  site: string;
+  ideas: IdeaDoc[];
+  [key: string]: unknown;
+}
+
+export type IdeaChange = { action: "done" } | { action: "reopen" } | { action: "edit"; to: string } | { action: "delete" };
+
+/** `text` is the idea being edited, or null for a new one. */
+export interface IdeaForm {
+  site: string;
+  text: string | null;
+}
+
 export interface HistoryDoc {
   site: string;
   weeks: Record<string, Record<string, unknown>>;
@@ -161,6 +185,7 @@ export interface Snapshot {
   sites: Record<string, SiteDoc>;
   entries: Record<string, EntryDoc>;
   seo: Record<string, SeoDoc>;
+  ideas: Record<string, IdeasDoc>;
   history: Record<string, HistoryDoc>;
 }
 

@@ -1,6 +1,7 @@
 //! `hangar`: the command line for people and agents.
 
 mod entry;
+mod idea;
 mod project;
 mod seo;
 
@@ -78,6 +79,9 @@ enum Command {
     /// List and update SEO checks and audits.
     #[command(subcommand)]
     Seo(seo::SeoCommand),
+    /// List and write down ideas for a project.
+    #[command(subcommand)]
+    Idea(idea::IdeaCommand),
     /// Print everything the app shows (attention map, what's next, schedule, problems) as JSON.
     Snapshot {
         /// Weeks of history to include.
@@ -127,11 +131,12 @@ fn main() -> ExitCode {
                 println!("{p}");
             }
             println!(
-                "{} projects, {} entries, {} history, {} seo; {} errors, {} warnings",
+                "{} projects, {} entries, {} history, {} seo, {} ideas; {} errors, {} warnings",
                 ws.sites.len(),
                 ws.entries.len(),
                 ws.history.len(),
                 ws.seo.len(),
+                ws.ideas.values().map(|i| i.ideas.len()).sum::<usize>(),
                 errors,
                 ws.problems.len() - errors
             );
@@ -257,6 +262,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Command::Seo(command) => seo::run(&ws, today, command),
+        Command::Idea(command) => idea::run(&ws, today, command),
         Command::Snapshot { back, ahead } => {
             let snap = hangar_core::snapshot::snapshot(&ws, today, back, ahead);
             match serde_json::to_string_pretty(&snap) {

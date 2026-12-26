@@ -3,7 +3,7 @@
 import { short } from "./format";
 import type { Snapshot } from "./types";
 
-const KINDS = ["sites", "entries", "seo", "history"] as const;
+const KINDS = ["sites", "entries", "seo", "ideas", "history"] as const;
 
 /** Project id to what changed in it, in words. `own` are files this app just wrote. */
 export function diskChanges(before: Snapshot, after: Snapshot, own: string[]): Map<string, string[]> {
@@ -28,5 +28,6 @@ function describe(kind: (typeof KINDS)[number], added: boolean, removed: boolean
     return added ? `new ${what} for ${short(date)}` : `${what} of ${short(date)} ${removed ? "removed" : "changed"}`;
   }
   if (kind === "sites") return added ? "project added" : removed ? "project removed" : "details changed";
+  if (kind === "ideas") return "ideas changed";
   return `${kind === "seo" ? "SEO" : "history"} changed`;
 }

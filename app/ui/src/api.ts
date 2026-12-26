@@ -1,6 +1,6 @@
 // Thin wrapper over the Tauri commands. In a plain browser (vite dev without
 // Tauri) it serves the fixture snapshot so the UI can be developed alone.
-import type { CardValues, ChangeResult, CheckChange, CheckRef, EntryValues, GitStatus, LogInput, Session, Settings, Snapshot } from "./types";
+import type { CardValues, ChangeResult, CheckChange, CheckRef, EntryValues, GitStatus, IdeaChange, LogInput, Session, Settings, Snapshot } from "./types";
 
 const inTauri = "__TAURI_INTERNALS__" in window;
 
@@ -77,6 +77,17 @@ export const api = {
   async seoAudit(site: string, date: string, next: string, doc: string | null): Promise<string> {
     if (!inTauri) return "seo/(browser preview, nothing written).json";
     return invoke("seo_audit", { site, date, next, doc });
+  },
+
+  /** Both return the changed file. */
+  async addIdea(site: string, text: string): Promise<string> {
+    if (!inTauri) return "ideas/(browser preview, nothing written).json";
+    return invoke("idea_add", { site, text });
+  },
+
+  async changeIdea(site: string, text: string, change: IdeaChange): Promise<string> {
+    if (!inTauri) return "ideas/(browser preview, nothing written).json";
+    return invoke("idea_change", { site, text, change });
   },
 
   /** Refused when the file no longer matches `seen`. Returns the written file. */

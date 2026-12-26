@@ -8,6 +8,7 @@ use std::sync::Mutex;
 
 use chrono::{Local, NaiveDate};
 use hangar_core::entry::{delete_entry, edit_entry, merge_day, EntryEdit, Merged, Seen};
+use hangar_core::ideas::{add_idea, change_idea, IdeaChange};
 use hangar_core::model::{parse_date, Counts};
 use hangar_core::seo::{change_check, record_audit, CheckChange, CheckRef};
 use hangar_core::site::{create_site, edit_site, Card};
@@ -299,6 +300,43 @@ fn seo_audit(
     Ok(relative_file(Collection::Seo, &site))
 }
 
+/// Writes down an idea and returns the changed file.
+#[tauri::command]
+fn idea_add(state: State<'_, AppState>, site: String, text: String) -> Result<String, String> {
+    let ws = hangar_core::load(&current_dir(&state)?).map_err(|e| e.to_string())?;
+    let today = Local::now().date_naive();
+    add_idea(&ws, &site, &text, today, "manual").map_err(|e| e.to_string())?;
+    Ok(relative_file(Collection::Ideas, &site))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", tag = "action")]
+enum IdeaAction {
+    Done,
+    Reopen,
+    Edit { to: String },
+    Delete,
+}
+
+/// Changes one idea and returns the changed file.
+#[tauri::command]
+fn idea_change(
+    state: State<'_, AppState>,
+    site: String,
+    text: String,
+    change: IdeaAction,
+) -> Result<String, String> {
+    let ws = hangar_core::load(&current_dir(&state)?).map_err(|e| e.to_string())?;
+    let change = match change {
+        IdeaAction::Done => IdeaChange::Done(Local::now().date_naive()),
+        IdeaAction::Reopen => IdeaChange::Reopen,
+        IdeaAction::Edit { to } => IdeaChange::Edit(to),
+        IdeaAction::Delete => IdeaChange::Delete,
+    };
+    change_idea(&ws, &site, &text, change).map_err(|e| e.to_string())?;
+    Ok(relative_file(Collection::Ideas, &site))
+}
+
 #[tauri::command]
 fn git_status(state: State<'_, AppState>) -> Result<git::GitStatus, String> {
     Ok(git::status(&current_dir(&state)?))
@@ -335,6 +373,8 @@ pub fn run() {
             entry_delete,
             seo_check,
             seo_audit,
+            idea_add,
+            idea_change,
             settings_save,
             git_status
         ])
@@ -370,6 +410,22 @@ mod tests {
         assert!(matches!(
             parse(r#"{"action":"move","to":"2027-01-20"}"#),
             Ok(CheckAction::Move { to }) if to == "2027-01-20"
+        ));
+    }
+    #[test]
+    fn idea_actions_match_the_ui() {
+        let parse = |s: &str| serde_json::from_str::<IdeaAction>(s);
+        assert!(matches!(
+            parse(r#"{"action":"done"}"#),
+            Ok(IdeaAction::Done)
+        ));
+        assert!(matches!(
+            parse(r#"{"action":"delete"}"#),
+            Ok(IdeaAction::Delete)
+        ));
+        assert!(matches!(
+            parse(r#"{"action":"edit","to":"Town names"}"#),
+            Ok(IdeaAction::Edit { to }) if to == "Town names"
         ));
     }
 }

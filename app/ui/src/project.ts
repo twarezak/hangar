@@ -5,6 +5,7 @@ import { closeCardForm, closeProject, showWeeks } from "./data";
 import { fact, h, icon } from "./dom";
 import { logForm, scheduledSection, shiplogSection } from "./entries";
 import { addDays, lateness, pct, plural, relative, short, weekSpan, weeksText } from "./format";
+import { ideasSection } from "./ideas";
 import { seoSection } from "./seo";
 import { settingsView } from "./settings";
 import { describeCell, projectPads } from "./sequencer";
@@ -190,7 +191,7 @@ export function renderProject(root: HTMLElement, site: string) {
     h(
       "div.columns",
       null,
-      h("div.side", null, seo || t.kind === "site" ? seoSection(t.id, seo, snap.map.today) : null, scheduledSection(snap, t)),
+      h("div.side", null, seo || t.kind === "site" ? seoSection(t.id, seo, snap.map.today) : null, scheduledSection(snap, t), ideasSection(t.id, snap.ideas[t.id], snap.map.today)),
       shiplogSection(snap, t),
     ),
   );

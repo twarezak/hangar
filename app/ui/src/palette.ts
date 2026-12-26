@@ -1,7 +1,7 @@
 // ⌘K: jump to a project, log work, search notes, change the range.
 import { focusLost, focusView, h, icon } from "./dom";
 import { monday, short } from "./format";
-import { set, state } from "./store";
+import { set, state, track } from "./store";
 import { drawBar } from "./home";
 import { setTheme, theme } from "./theme";
 import type { Theme } from "./theme";
@@ -11,7 +11,7 @@ import { TIER_LABEL } from "./types";
 interface Item {
   label: string;
   hint: string;
-  group: "Projects" | "Actions" | "Notes";
+  group: "Projects" | "Actions" | "Ideas" | "Notes";
   run: () => void;
 }
 
@@ -64,7 +64,7 @@ function find(q: string): Group[] {
   const ranked = [best("Projects", projects()), best("Actions", [...actions(), ...projectActions()])];
   // The group with the better match first, so "log" finds logging work before "old-blog".
   ranked.sort((a, b) => a.score - b.score);
-  return [...ranked, notes(q, words)].filter((g) => g.items.length);
+  return [...ranked, ideas(q, words), notes(q, words)].filter((g) => g.items.length);
 }
 
 const projects = (): (Item & { id: string })[] => (state.snap?.map.tracks ?? []).map((t) => ({ id: t.id, label: t.name, hint: TIER_LABEL[t.tier], group: "Projects", run: () => openProject(t.id) }));
@@ -72,6 +72,7 @@ const projects = (): (Item & { id: string })[] => (state.snap?.map.tracks ?? [])
 const projectActions = (): Item[] =>
   (state.snap?.map.tracks ?? []).flatMap((t): Item[] => [
     { label: `Log work for ${t.name}`, hint: "", group: "Actions", run: () => openProject(t.id, { log: true }) },
+    { label: `Add idea for ${t.name}`, hint: "", group: "Actions", run: () => (openProject(t.id), set({ ideaForm: { site: t.id, text: null } })) },
     { label: `Edit details of ${t.name}`, hint: "", group: "Actions", run: () => (openProject(t.id), set({ cardForm: "edit" })) },
   ]);
 
@@ -93,6 +94,13 @@ const actions = (): Item[] => [
   { label: "Choose data folder…", hint: "", group: "Actions", run: () => void chooseFolder() },
 ];
 
+/** Open ideas; choosing one opens it for editing. */
+function ideas(q: string, words: string[]): Group {
+  const found = q.trim().length < 2 ? [] : Object.entries(state.snap?.ideas ?? {}).flatMap(([site, doc]) => (track(site) ? doc.ideas.filter((i) => !i.done && fit(i.text, words) !== null).map((i) => ({ site, text: i.text })) : []));
+  const items = found.slice(0, CAP).map(({ site, text }): Item => ({ label: text, hint: site, group: "Ideas", run: () => (openProject(site), set({ ideaForm: { site, text } })) }));
+  return { name: "Ideas", items, of: found.length };
+}
+
 function notes(q: string, words: string[]): Group {
   const found = q.trim().length < 2 ? [] : Object.values(state.snap?.entries ?? {}).filter((e) => e.note && fit(e.note, words) !== null);
   found.sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -109,7 +117,7 @@ export function openPalette() {
   let list = groups.flatMap((g) => g.items);
   const input = h("input.pal-input", {
     type: "text",
-    placeholder: "Jump to a project, log work, search notes",
+    placeholder: "Jump to a project, log work, search ideas and notes",
     "aria-label": "Command",
     role: "combobox",
     "aria-expanded": "true",
