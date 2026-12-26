@@ -13,6 +13,7 @@ const SITE: &str = include_str!("../../../schemas/site.schema.json");
 const ENTRY: &str = include_str!("../../../schemas/entry.schema.json");
 const HISTORY: &str = include_str!("../../../schemas/history.schema.json");
 const SEO: &str = include_str!("../../../schemas/seo.schema.json");
+const IDEAS: &str = include_str!("../../../schemas/ideas.schema.json");
 const SETTINGS: &str = include_str!("../../../schemas/settings.schema.json");
 
 fn compile(source: &str) -> Validator {
@@ -25,11 +26,13 @@ fn validator(collection: Collection) -> &'static Validator {
     static ENTRY_V: OnceLock<Validator> = OnceLock::new();
     static HISTORY_V: OnceLock<Validator> = OnceLock::new();
     static SEO_V: OnceLock<Validator> = OnceLock::new();
+    static IDEAS_V: OnceLock<Validator> = OnceLock::new();
     match collection {
         Collection::Sites => SITE_V.get_or_init(|| compile(SITE)),
         Collection::Entries => ENTRY_V.get_or_init(|| compile(ENTRY)),
         Collection::History => HISTORY_V.get_or_init(|| compile(HISTORY)),
         Collection::Seo => SEO_V.get_or_init(|| compile(SEO)),
+        Collection::Ideas => IDEAS_V.get_or_init(|| compile(IDEAS)),
     }
 }
 

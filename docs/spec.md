@@ -17,7 +17,7 @@ Inspiration: [OpenBoard](https://igorsyrbu.github.io/openboard/) (local, native,
 3. **The app watches the folder** and shows changes made by an agent or by git right away. It has no database of its own. Any cache (a search index, for example) can be deleted at any time and rebuilt from the files.
 4. **The app writes the same format** agents do and keeps fields it doesn't know.
 5. **One validation for everyone**: JSON Schema files in the repo, used by the app, the CLI and agents. The data folder has a `README.md` that describes the data model for agents.
-6. **A `hangar` CLI** for agents and for terminal work: `hangar log <project> --new 1 --note "..."` creates or updates today's entry, `hangar next` shows "What's next", `hangar entry` lists, edits, merges and deletes entries, `hangar seo` lists and updates SEO checks and audits, `hangar check` validates the data. Later, an MCP server with the same commands. Editing the files by hand always stays allowed.
+6. **A `hangar` CLI** for agents and for terminal work: `hangar log <project> --new 1 --note "..."` creates or updates today's entry, `hangar next` shows "What's next", `hangar entry` lists, edits, merges and deletes entries, `hangar seo` lists and updates SEO checks and audits, `hangar idea` lists and updates ideas, `hangar check` validates the data. Later, an MCP server with the same commands. Editing the files by hand always stays allowed.
 7. **Git stays with the user and the agent.** The app shows the state (uncommitted changes, commits to pull) and has "Pull" and "Commit & push" buttons, but never does anything in the background without asking.
 
 ## Data model
@@ -30,6 +30,7 @@ Version 1 reads the format of the author's existing work log with no migration. 
 - `entries/<id>.json`: a log entry: `{site, date, new, fix, tech, sponsored, note, source, createdAt}`. The counters are new content, content or SEO fix, technical change and sponsored post. A future date marks a planned entry. One entry per project per day.
 - `history/<id>.json`: imported weekly history (read-only).
 - `seo/<id>.json`: SEO state: last and next audit, and a list of dated checks with a done flag.
+- `ideas/<id>.json`: ideas for the project, a list of texts with a done flag and no date to do them by.
 
 Project card extensions (all optional, so old files stay valid):
 
@@ -51,14 +52,15 @@ Folder names and the `site` field stay as they are in version 1, so agents worki
 - **Project view**: one project at full width in the main window, with card details (editable in a form), the last and next new content, cadence, SEO state (last and next audit, open checks), links (site, repo, Search Console, Google Analytics).
 - **Shiplog**: a timeline of a project's entries and an all-projects view by week (ISO 8601 weeks; symbols ⭐ new content, ❇️ fix, 🔷 technical, 🤑 sponsored), including history. Future dates shown as "planned".
 - **Add and edit entries** in a form, keeping the one-entry-per-project-per-day rule.
+- **Ideas**: a list in the project view for what could be done next (a keyword, a page, a feature). Add, edit, tick off and delete them, and find them with ⌘K.
 - **Add a project** with defaults `cadence: 4` and `tier: maint`.
 - **What's next**: the last or planned new content compared with the project's cadence, plus overdue SEO checks.
-- **⌘K**: jump to a project, add an entry, search notes.
+- **⌘K**: jump to a project, add an entry or an idea, search ideas and notes.
 - **Data errors in plain sight**: when a file is invalid, the app shows the file name and the problem instead of silently skipping it.
 
 ### Later
 
-- Tasks and ideas per project, also stored as files.
+- Tasks per project, also stored as files.
 - Reading publishing schedules from project repos (`schedule`) and comparing them with planned entries.
 - Search Console and GA4 data on the project card (traffic, trend).
 - A menu bar item with "What's next" and SEO check reminders.

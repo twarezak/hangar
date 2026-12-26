@@ -1,0 +1,22 @@
+{
+  "ideas": [
+    {
+      "addedAt": "2026-12-11",
+      "source": "manual",
+      "text": "Bread name generator. Keyword \"bakery name ideas\", nobody has a good tool for it."
+    },
+    {
+      "addedAt": "2026-11-24",
+      "source": "claude",
+      "text": "Hydration calculator: flour and water in, dough percentage out"
+    },
+    {
+      "addedAt": "2026-10-02",
+      "done": true,
+      "doneAt": "2026-11-15",
+      "source": "manual",
+      "text": "Printable feeding chart for the starter"
+    }
+  ],
+  "site": "bakery.example"
+}

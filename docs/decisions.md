@@ -140,3 +140,11 @@ The thresholds started as constants and are now `limits` in `settings.json`, see
 **Decision.** The welcome screen is a view of its own, drawn from the entries and imported history of the last 52 weeks. The wordmark opens it, and it can be the start view. The first start shows it with a sample year until a folder is chosen, then with the folder's own. The height of a week is logarithmic, because imported history counts less per week than the entries logged by agents.
 
 **Consequences.** The dial compares weeks only roughly. The exact number is read by pointing at a week, and the map stays the place for precise work.
+
+## 2026-12-26: Ideas are a file per project
+
+**Context.** Ideas for a project, such as a keyword worth a new page, had no place. The card's `note` says what the project is, and an entry needs a date.
+
+**Decision.** Ideas are a list in `ideas/<id>.json`, next to `seo/<id>.json` and changed the same way: the file is read again before each write, and the exact text identifies an open idea. They stay out of "What's next", which is about dates and cadence.
+
+**Consequences.** Existing data needs no migration, and an older Hangar ignores the folder. Two open ideas in a project cannot have the same text. Turning an idea into scheduled work means logging an entry by hand.
