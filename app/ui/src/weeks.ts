@@ -1,11 +1,18 @@
 // The week ruler shared by the map and the project view.
 import { h } from "./dom";
-import { addDays, month } from "./format";
+import { addDays, daysBetween, month } from "./format";
 import type { Week } from "./types";
 
 export function colOf(weeks: Week[], date: string | null): number {
   if (!date) return -1;
   return weeks.findIndex((w) => w.monday <= date && date <= addDays(w.monday, 6));
+}
+
+/** ISO week number of the week that starts on this Monday. */
+export function isoWeek(monday: string): number {
+  // The Thursday decides which year the week belongs to.
+  const thursday = addDays(monday, 3);
+  return Math.floor(daysBetween(`${thursday.slice(0, 4)}-01-01`, thursday) / 7) + 1;
 }
 
 /** Month bands and week numbers; `first` is the grid column of the first week. */

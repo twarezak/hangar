@@ -48,7 +48,7 @@ const isQuiet = (t: Track, last: LogLine | undefined, today: string) => t.status
 
 function tile(t: Track, snap: Snapshot): HTMLElement {
   const today = snap.map.today;
-  const log = lines(snap, t);
+  const log = lines(snap, t.id);
   const last = log.find((l) => !l.planned);
   const next = log.filter((l) => l.planned).at(-1);
   const kind = last ? dominant(last.counts) : null;

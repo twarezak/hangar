@@ -46,11 +46,11 @@ export function toLine(id: string, e: EntryDoc, today: string): LogLine {
 }
 
 /** Newest first. */
-export function lines(snap: Snapshot, t: Track): LogLine[] {
+export function lines(snap: Snapshot, site: string): LogLine[] {
   const out = Object.entries(snap.entries)
-    .filter(([, e]) => e.site === t.id)
+    .filter(([, e]) => e.site === site)
     .map(([id, e]) => toLine(id, e, snap.map.today));
-  for (const [monday, w] of Object.entries(snap.history[t.id]?.weeks ?? {})) {
+  for (const [monday, w] of Object.entries(snap.history[site]?.weeks ?? {})) {
     out.push({
       id: `history-${monday}`,
       date: monday,
@@ -327,7 +327,7 @@ function rowsOf(t: Track, list: LogLine[], picked: string | null | undefined): H
 const pickedWeek = (snap: Snapshot) => (state.selectedCol !== null ? snap.map.weeks[state.selectedCol]?.monday : null);
 
 export function shiplogSection(snap: Snapshot, t: Track): HTMLElement {
-  const past = lines(snap, t).filter((l) => !l.planned);
+  const past = lines(snap, t.id).filter((l) => !l.planned);
   return h(
     "section.log-list",
     { "aria-labelledby": "log-h" },
@@ -343,7 +343,7 @@ let allPlanned = false;
 
 /** Coming publications, nearest first. */
 export function scheduledSection(snap: Snapshot, t: Track): HTMLElement {
-  const planned = lines(snap, t)
+  const planned = lines(snap, t.id)
     .filter((l) => l.planned)
     .reverse();
   const picked = pickedWeek(snap);
