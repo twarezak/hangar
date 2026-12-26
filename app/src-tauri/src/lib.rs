@@ -11,7 +11,7 @@ use hangar_core::entry::{delete_entry, edit_entry, merge_day, EntryEdit, Merged,
 use hangar_core::ideas::{add_idea, change_idea, IdeaChange};
 use hangar_core::model::{parse_date, Counts};
 use hangar_core::seo::{change_check, record_audit, CheckChange, CheckRef};
-use hangar_core::site::{create_site, edit_site, Card};
+use hangar_core::site::{create_site, delete_site, edit_site, Card};
 use hangar_core::snapshot::Snapshot;
 use hangar_core::store::{relative_file, resolve_data_dir, Collection};
 use hangar_core::write::{LogOutcome, LogRequest};
@@ -239,6 +239,18 @@ fn site_create(state: State<'_, AppState>, id: String, next: Card) -> Result<Str
     Ok(relative_file(Collection::Sites, &id))
 }
 
+/// Deletes a project and returns the removed files. `entries` are the ids of
+/// the entries the question named.
+#[tauri::command]
+fn site_delete(
+    state: State<'_, AppState>,
+    id: String,
+    entries: Vec<String>,
+) -> Result<Vec<String>, String> {
+    let ws = hangar_core::load(&current_dir(&state)?).map_err(|e| e.to_string())?;
+    delete_site(&ws, &id, Some(&entries)).map_err(|e| e.to_string())
+}
+
 /// Changes a project card and returns its file. `seen` is what the form showed.
 #[tauri::command]
 fn site_edit(
@@ -367,6 +379,7 @@ pub fn run() {
             snapshot,
             site_create,
             site_edit,
+            site_delete,
             log_entry,
             entry_edit,
             entry_merge,

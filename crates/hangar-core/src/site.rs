@@ -1,5 +1,7 @@
 //! Adding and editing project cards, `sites/<id>.json`.
 
+use std::fs;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -179,6 +181,61 @@ pub fn edit_site(
     save(ws, id, doc)
 }
 
+/// Every file that belongs to a project, its card last. Files with errors in
+/// them count too, except entries: a broken one does not say whose it is.
+pub fn project_files(ws: &Workspace, id: &str) -> Result<Vec<(Collection, String)>, WriteError> {
+    known(ws, id)?;
+    let entries = entries_of(ws, id).into_iter();
+    let mut files: Vec<_> = entries.map(|e| (Collection::Entries, e)).collect();
+    for collection in Collection::ALL {
+        if matches!(collection, Collection::Sites | Collection::Entries) {
+            continue;
+        }
+        if ws.root.join(relative_file(collection, id)).is_file() {
+            files.push((collection, id.to_string()));
+        }
+    }
+    files.push((Collection::Sites, id.to_string()));
+    Ok(files)
+}
+
+fn entries_of(ws: &Workspace, id: &str) -> Vec<String> {
+    ws.entries
+        .iter()
+        .filter(|(_, e)| e.site == id)
+        .map(|(entry, _)| entry.clone())
+        .collect()
+}
+
+/// Deletes a project with everything recorded about it and returns the removed
+/// files. `seen` are the ids of the entries the user was asked about. The card
+/// goes last, so a deletion that stops half way can be run again.
+pub fn delete_site(
+    ws: &Workspace,
+    id: &str,
+    seen: Option<&[String]>,
+) -> Result<Vec<String>, WriteError> {
+    let files = project_files(ws, id)?;
+    if let Some(seen) = seen {
+        let mut seen = seen.to_vec();
+        seen.sort();
+        if seen != entries_of(ws, id) {
+            return Err(WriteError::ChangedOnDisk(relative_file(
+                Collection::Sites,
+                id,
+            )));
+        }
+    }
+    let mut removed = Vec::new();
+    for (collection, name) in files {
+        let file = relative_file(collection, &name);
+        let path = ws.root.join(&file);
+        fs::remove_file(&path).map_err(|e| WriteError::Io(path, e))?;
+        removed.push(file);
+    }
+    Ok(removed)
+}
+
 fn save(ws: &Workspace, id: &str, doc: Map<String, Value>) -> Result<(), WriteError> {
     let text = |key: &str| doc.get(key).and_then(Value::as_str).unwrap_or_default();
     if text("name").is_empty() {
@@ -236,8 +293,6 @@ fn valid_id(id: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use std::fs;
-
     use super::*;
     use crate::store::load;
 
@@ -359,5 +414,62 @@ mod tests {
             ));
         }
         assert_eq!(text(&ws, "example.com"), CARD);
+    }
+
+    #[test]
+    fn delete_removes_only_the_files_of_the_project() {
+        let (dir, _) = ws();
+        let put = |rel: &str, body: &str| {
+            let path = dir.path().join(rel);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, body).unwrap();
+        };
+        put(
+            "sites/other.example.json",
+            r#"{"name":"other.example","cadence":0}"#,
+        );
+        put(
+            "entries/a.json",
+            r#"{"site":"example.com","date":"2026-12-01","fix":1}"#,
+        );
+        put(
+            "entries/b.json",
+            r#"{"site":"other.example","date":"2026-12-01","fix":1}"#,
+        );
+        put(
+            "ideas/example.com.json",
+            r#"{"site":"example.com","ideas":[]}"#,
+        );
+        put(
+            "ideas/other.example.json",
+            r#"{"site":"other.example","ideas":[]}"#,
+        );
+        put("seo/example.com.json", "{ not json");
+        let ws = load(dir.path()).unwrap();
+
+        // An entry that came after the question stops it before anything goes.
+        assert!(matches!(
+            delete_site(&ws, "example.com", Some(&[])),
+            Err(WriteError::ChangedOnDisk(_))
+        ));
+        assert!(dir.path().join("sites/example.com.json").exists());
+
+        let removed = delete_site(&ws, "example.com", Some(&["a".into()])).unwrap();
+        assert_eq!(removed.len(), 4);
+        assert_eq!(removed[3], relative_file(Collection::Sites, "example.com"));
+        let ws = load(dir.path()).unwrap();
+        assert!(ws.problems.is_empty(), "{:?}", ws.problems);
+        assert_eq!(ws.sites.len(), 1);
+        assert_eq!(ws.entries.len(), 1);
+        assert_eq!(ws.ideas.len(), 1);
+    }
+
+    #[test]
+    fn delete_refuses_an_unknown_id() {
+        let (_dir, ws) = ws();
+        assert!(matches!(
+            delete_site(&ws, "../sites/example.com", None),
+            Err(WriteError::UnknownProject(_))
+        ));
     }
 }

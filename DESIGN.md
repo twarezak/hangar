@@ -323,6 +323,7 @@ Tactile keys rather than flat links.
 ### Project card form
 - **Open:** a ghost "Edit details" after "Log work" opens it at the top of the project. "New project" in the bar (⌘N), a small ghost button with a plus and its label, opens it for a new project (in windows up to 1040px wide only its plus is shown), at full width over the current view with the same way back.
 - **Order:** name, then what planning uses (tier, cadence, kind), then the optional details, in the log well. A new project also has an id, suggested from the name until it is typed by hand.
+- **Delete project:** a ghost button at the right end of the edit form. It asks once in place of the other buttons, as for an entry, and a 13px line in `ink-2` says what goes with the project.
 - **Select:** a field like any other, with the drawn chevron at the right edge.
 
 ### Unsaved changes
