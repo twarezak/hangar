@@ -128,7 +128,6 @@ function ideaRow(site: string, idea: IdeaDoc, msg: HTMLElement): HTMLElement {
 
 export function ideasSection(site: string, doc: IdeasDoc | undefined, today: string): HTMLElement {
   const all = doc?.ideas ?? [];
-  const open = all.filter((i) => !i.done);
   // Newest first. Ideas done today stay, so a wrong tick can be taken back.
   const shown = all
     .filter((i) => !i.done || i.doneAt === today)
@@ -138,15 +137,16 @@ export function ideasSection(site: string, doc: IdeasDoc | undefined, today: str
   const msg = h("output.form-msg.err", { "aria-live": "polite" });
   return h(
     "section.ideas",
-    { "aria-labelledby": "ideas-h" },
-    h(
-      "div.seo-top",
-      null,
-      h("h2#ideas-h", null, "Ideas", h("span.count", null, String(open.length))),
-      adding ? null : h("button.ghost.small", { type: "button", "data-focus": addKey(site), onclick: () => set({ ideaForm: { site, text: null } }) }, "Add idea"),
-    ),
-    adding ? ideaForm(site, null) : null,
-    shown.length ? h("ul.checks", null, shown.map((i) => ideaRow(site, i, msg))) : adding ? null : h("p.quiet", null, "No ideas yet. Write down a keyword, a page or a feature to come back to."),
+    null,
+    adding
+      ? ideaForm(site, null)
+      : h(
+          "div.panel-top",
+          null,
+          shown.length ? null : h("p.quiet", null, "No ideas yet. Write down a keyword, a page or a feature to come back to."),
+          h("button.ghost.small", { type: "button", "data-focus": addKey(site), onclick: () => set({ ideaForm: { site, text: null } }) }, "Add idea"),
+        ),
+    shown.length ? h("ul.checks", null, shown.map((i) => ideaRow(site, i, msg))) : null,
     msg,
   );
 }

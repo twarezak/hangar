@@ -3,10 +3,9 @@ import { api } from "./api";
 import { editCardForm, newCardForm } from "./card";
 import { closeCardForm, closeProject, showWeeks } from "./data";
 import { fact, h, icon } from "./dom";
-import { logForm, scheduledSection, shiplogSection } from "./entries";
+import { logForm, shiplogSection } from "./entries";
 import { addDays, lateness, pct, plural, relative, short, weekSpan, weeksText } from "./format";
-import { ideasSection } from "./ideas";
-import { seoSection } from "./seo";
+import { panels } from "./panels";
 import { settingsView } from "./settings";
 import { describeCell, projectPads } from "./sequencer";
 import { isLate, set, state, track } from "./store";
@@ -177,7 +176,6 @@ export function renderProject(root: HTMLElement, site: string) {
   // The same project keeps its place; another one starts at the top.
   const scroll = root.dataset.site === site ? (root.querySelector(".project-body")?.scrollTop ?? 0) : 0;
   root.dataset.site = site;
-  const seo = snap.seo[t.id];
   const doc = snap.sites[t.id];
   const note = doc?.note;
   const body = h(
@@ -191,7 +189,7 @@ export function renderProject(root: HTMLElement, site: string) {
     h(
       "div.columns",
       null,
-      h("div.side", null, seo || t.kind === "site" ? seoSection(t.id, seo, snap.map.today) : null, scheduledSection(snap, t), ideasSection(t.id, snap.ideas[t.id], snap.map.today)),
+      panels(snap, t),
       shiplogSection(snap, t),
     ),
   );
