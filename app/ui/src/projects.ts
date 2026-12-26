@@ -4,7 +4,7 @@ import { newProject, openProject } from "./data";
 import { h, icon } from "./dom";
 import { lines } from "./entries";
 import type { LogLine } from "./entries";
-import { addDays, daysBetween, monday, relative, short, weekSpan, weeksText } from "./format";
+import { addDays, daysBetween, monday, plural, relative, short, weekSpan, weeksText } from "./format";
 import { dominant, inWords, lamp } from "./kinds";
 import { set, state, visibleTracks } from "./store";
 import type { Snapshot, Tier, Track } from "./types";
@@ -50,29 +50,36 @@ function tile(t: Track, snap: Snapshot): HTMLElement {
   const today = snap.map.today;
   const log = lines(snap, t.id);
   const last = log.find((l) => !l.planned);
-  const next = log.filter((l) => l.planned).at(-1);
+  const planned = log.filter((l) => l.planned);
+  const next = planned.at(-1);
+  const ideas = snap.ideas[t.id]?.ideas.filter((i) => !i.done).length ?? 0;
   const kind = last ? dominant(last.counts) : null;
   const size = SIZE[t.tier];
   const quiet = isQuiet(t, last, today);
 
   const swatch = kind ? h("i.sw", { "aria-hidden": "true", style: lamp(kind) }) : null;
   const when = h("span.when", null, last ? ago(last, today) : "No work yet");
-  const plan = h("span.plan", null, next ? [h("i.sw.plan", { "aria-hidden": "true", style: lamp(dominant(next.counts)) }), `${short(next.date)}`] : "Nothing scheduled");
+  const plan = h("span.plan", null, next ? [h("i.sw.plan", { "aria-hidden": "true", style: lamp(dominant(next.counts)) }), planned.length > 1 ? `${short(next.date)}, ${planned.length} scheduled` : short(next.date)] : "Nothing scheduled");
+  const idea = ideas ? h("span.ideas-n", null, icon("idea"), String(ideas)) : null;
+  // The rows have no room for a date, so the ring carries the number.
+  const tally = [next ? h("span.plan-n", null, h("i.sw.plan", { "aria-hidden": "true", style: lamp(dominant(next.counts)) }), String(planned.length)) : null, idea];
   // Small tiles leave these out, so every tile says them in full on hover and to a screen reader.
   const about = [
     last ? sentence(last) : "No work logged yet",
     quiet ? (t.cadence ? `Quiet for longer than its cadence, every ${weeksText(t.cadence)}` : `Quiet for more than ${quietWeeks()} weeks`) : null,
     next ? sentence(next) : "Nothing scheduled",
+    planned.length > 1 ? `${planned.length} scheduled in all` : null,
+    ideas ? plural(ideas, "idea") : null,
   ]
     .filter(Boolean)
     .join("\n");
 
   const body =
     size === "large"
-      ? [h("span.name", null, t.name), when, h("span.note", null, swatch, last ? text(last) : ""), plan]
+      ? [h("span.name", null, t.name), when, h("span.note", null, swatch, last ? text(last) : ""), h("span.coming", null, plan, idea)]
       : size === "medium"
-        ? [h("span.name", null, t.name), h("span.did", null, swatch, when, last && text(last) ? `, ${text(last)}` : null), next ? plan : null]
-        : [h("span.name", null, t.name), when];
+        ? [h("span.name", null, t.name), h("span.did", null, swatch, when, last && text(last) ? `, ${text(last)}` : null), next || idea ? h("span.coming", null, next ? plan : null, idea) : null]
+        : [h("span.name", null, t.name), ...tally, when];
   return h(
     "li",
     null,

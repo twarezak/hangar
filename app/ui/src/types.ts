@@ -149,6 +149,9 @@ export interface IdeasDoc {
 
 export type IdeaChange = { action: "done" } | { action: "reopen" } | { action: "edit"; to: string } | { action: "delete" };
 
+/** The tabs beside a project's Shiplog. */
+export type Panel = "scheduled" | "ideas" | "seo";
+
 /** `text` is the idea being edited, or null for a new one. */
 export interface IdeaForm {
   site: string;

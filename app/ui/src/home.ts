@@ -315,7 +315,7 @@ export function renderHome(app: HTMLElement, keys: (keyof State)[], redraw: Redr
     // The week strip moves even with a form open above it.
     const moved = state.shift !== shownShift;
     shownShift = state.shift;
-    if (all || has("project", "selectedCol", "logFor", "seoForm", "ideaForm", "editing", "cardForm")) redraw(projectRoot, () => renderProject(projectRoot, site), moved);
+    if (all || has("project", "selectedCol", "logFor", "seoForm", "ideaForm", "panel", "editing", "cardForm")) redraw(projectRoot, () => renderProject(projectRoot, site), moved || has("panel"));
     return;
   }
   // A form left here would come back as it was, even after a save. Unsaved
