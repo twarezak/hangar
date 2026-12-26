@@ -68,7 +68,7 @@ enum Command {
         #[arg(long, default_value = "claude")]
         source: String,
     },
-    /// List, add and change project cards.
+    /// List, add, change and delete projects.
     #[command(subcommand)]
     Project(project::ProjectCommand),
     /// List, change, merge and delete Shiplog entries.

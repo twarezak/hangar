@@ -31,7 +31,7 @@ The `<id>` of a project is its card's file name without `.json`, for example `ex
 - Optional: `note`, `kind` (`site`, `app`, `tool`), `url`, `repo`, `github`, `stack`, `hosting`, `analytics` (`gsc`, `ga4`, `gtm`), `schedule`, `tags`, `startedAt`, `stores`.
 - In `analytics`, `gsc` is the Search Console property (`sc-domain:example.com` or `https://example.com/`), `ga4` is the numeric GA4 property ID (not the `G-…` measurement ID) and `gtm` is the container ID. The project view links to Search Console and Google Analytics when `gsc` and `ga4` are filled in.
 - The id of a new project uses lowercase letters a-z, digits, dots and hyphens. Changing `name` leaves the id as it is, because entries, history and SEO files refer to it.
-- `hangar project` does this from the command line: `list` (with ids), `add` and `edit`. `edit` changes only the fields you give, and an empty text removes a field.
+- `hangar project` does this from the command line: `list` (with ids), `add`, `edit` and `delete`. `edit` changes only the fields you give, and an empty text removes a field. `delete` removes the card and every entry, history, SEO and ideas file of the project; without `--yes` it only lists them. A project you may come back to can go to the `hold` tier instead.
 
 ## Entry
 
