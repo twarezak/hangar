@@ -6,6 +6,7 @@ import { focusLost, h, icon } from "./dom";
 import { addDays, monday, month, weekSpan } from "./format";
 import { counted, countsOf, dominant, kinds, total } from "./kinds";
 import { set, state } from "./store";
+import { nextItems } from "./traffic";
 import type { View } from "./store";
 import type { Counts, Snapshot } from "./types";
 
@@ -151,7 +152,7 @@ function facts(snap: Snapshot, weeks: WeekSum[]): string[] {
 let visits = 0;
 
 function keys(snap: Snapshot): HTMLElement {
-  const due = new Set(snap.next.map((i) => i.site)).size;
+  const due = new Set(nextItems(snap).map((i) => i.site)).size;
   const list: [View, string, number | null][] = [
     ["projects", "Projects", snap.map.tracks.length],
     ["next", "Up next", due],

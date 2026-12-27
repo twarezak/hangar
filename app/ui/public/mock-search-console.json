@@ -1,0 +1,22 @@
+{
+ "key": "~/keys/search-console.json",
+ "email": "hangar@my-project.iam.gserviceaccount.com",
+ "error": null,
+ "database": "~/Library/Application Support/hangar/search-console.sqlite",
+ "megabytes": 42,
+ "newest": "2026-12-17",
+ "lastRun": {
+  "at": "2026-12-19 10:15",
+  "properties": 3,
+  "batches": 0,
+  "inspected": 0,
+  "errors": [
+   "sc-domain:garden.example (web): Search Console: HTTP 403 User does not have sufficient permission"
+  ]
+ },
+ "fetching": false,
+ "schedule": {
+  "supported": true,
+  "time": "10:15"
+ }
+}

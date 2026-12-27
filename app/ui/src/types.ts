@@ -75,7 +75,8 @@ export interface AttentionMap {
   totalUnits: number;
 }
 
-export type Reason = "overdue" | "seo" | "never" | "dueSoon" | "light";
+/** `fell` comes from the Search Console archive, the others from the core. */
+export type Reason = "overdue" | "fell" | "seo" | "never" | "dueSoon" | "light";
 
 export interface NextItem {
   site: string;
@@ -150,7 +151,7 @@ export interface IdeasDoc {
 export type IdeaChange = { action: "done" } | { action: "reopen" } | { action: "edit"; to: string } | { action: "delete" };
 
 /** The tabs beside a project's Shiplog. */
-export type Panel = "scheduled" | "ideas" | "seo";
+export type Panel = "scheduled" | "ideas" | "seo" | "search";
 
 /** `text` is the idea being edited, or null for a new one. */
 export interface IdeaForm {
@@ -190,6 +191,116 @@ export interface Snapshot {
   seo: Record<string, SeoDoc>;
   ideas: Record<string, IdeasDoc>;
   history: Record<string, HistoryDoc>;
+}
+
+export interface Period {
+  first: string;
+  last: string;
+  clicks: number;
+  impressions: number;
+  ctr: number;
+  position: number | null;
+}
+
+/** One comparison before and after a change; the core decides the verdict and words it. */
+export interface Outcome {
+  subject: string;
+  verdict: string;
+  text: string;
+  detail: string;
+  before: Period | null;
+  after: Period | null;
+  index: { page: string; state: string | null; lastCrawl: string | null }[];
+}
+
+export interface CheckResult extends CheckRef {
+  site: string;
+  outcomes: Outcome[];
+  error: string | null;
+}
+
+/** Search Console data for the open checks that have a `measure`. */
+export interface Results {
+  newest: string | null;
+  checks: CheckResult[];
+}
+
+export interface Totals {
+  clicks: number;
+  impressions: number;
+  position: number | null;
+}
+
+export interface TrafficWeek extends Totals {
+  monday: string;
+  /** Under 7 in the newest week, which is not over. */
+  days: number;
+}
+
+/** Clicks from Google in one project. */
+export interface SiteTraffic {
+  newest: string;
+  /** The last 28 days, the 28 before and the same 28 a year ago. */
+  last: Totals;
+  before: Totals | null;
+  yearAgo: Totals | null;
+  /** Clicks fell enough to go and see why; the archive decides. */
+  fell: boolean;
+  weeks: TrafficWeek[];
+}
+
+export interface Moved {
+  name: string;
+  last: Totals;
+  before: Totals;
+}
+
+export interface TrafficDetail {
+  pages: { up: Moved[]; down: Moved[] };
+  queries: { up: Moved[]; down: Moved[] };
+  near: Moved[];
+}
+
+/** One page or query shown on the chart instead of the whole site. */
+export interface Series {
+  site: string;
+  kind: "page" | "query";
+  name: string;
+  weeks: TrafficWeek[];
+}
+
+export interface FetchRun {
+  /** Local time, "2026-12-27 10:15". */
+  at: string;
+  properties: number;
+  batches: number;
+  inspected: number;
+  errors: string[];
+}
+
+/** What there is to know about Search Console on this computer. */
+export interface SearchConsole {
+  key: string | null;
+  /** To add as a user of each property. */
+  email: string | null;
+  error: string | null;
+  database: string | null;
+  megabytes: number | null;
+  newest: string | null;
+  lastRun: FetchRun | null;
+  fetching: boolean;
+  schedule: Schedule;
+}
+
+export interface Schedule {
+  supported: boolean;
+  time: string | null;
+}
+
+export interface SiteAccess {
+  site: string;
+  property: string | null;
+  access: "ready" | "denied" | "unknown";
 }
 
 export interface GitStatus {

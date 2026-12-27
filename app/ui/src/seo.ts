@@ -6,6 +6,7 @@ import { fact, focusFirst, focusIn, h } from "./dom";
 import { addDays, addMonths, lateness, short } from "./format";
 import { saved } from "./data";
 import { prose } from "./prose";
+import { answer, evidence, resultFor, split } from "./results";
 import { set, state, track } from "./store";
 import type { CheckRef, SeoDoc, Snapshot, Track } from "./types";
 
@@ -169,7 +170,41 @@ function checkRow(site: string, c: CheckRef & { done?: boolean }, today: string,
           },
           short(c.date),
         ),
-    h("span.check-text", null, prose(`check|${site}|${c.what}`, c.what)),
+    checkText(site, c),
+  );
+}
+
+/** The answer first, when there is one, then what was asked and the numbers behind the answer. */
+function checkText(site: string, c: CheckRef & { done?: boolean }): HTMLElement {
+  const key = `check|${site}|${c.what}`;
+  if (c.done) {
+    const [asked, result] = split(c.what);
+    return h("div.check-text", null, result ? h("p.asked", null, asked) : null, prose(key, result ?? asked));
+  }
+  const r = resultFor(site, c);
+  return h("div.check-text", null, r ? answer(r) : null, prose(key, c.what), r ? evidence(r) : null);
+}
+
+/** Closed checks shown before "Show all". */
+const CLOSED = 3;
+
+/** Closed checks with their results, the last one closed on top. */
+function closedChecks(site: string, seo: SeoDoc | undefined, today: string, msg: HTMLElement): HTMLElement | null {
+  const done = (seo?.checks ?? []).filter((c) => c.done).sort((a, b) => -((a.doneAt ?? a.date) < (b.doneAt ?? b.date) ? -1 : (a.doneAt ?? a.date) > (b.doneAt ?? b.date) ? 1 : 0));
+  if (!done.length) return null;
+  const key = `closed|${site}`;
+  const all = state.openRows.has(key);
+  const toggle = () => {
+    const openRows = new Set(state.openRows);
+    if (!openRows.delete(key)) openRows.add(key);
+    set({ openRows });
+  };
+  return h(
+    "div.closed",
+    null,
+    h("h3", null, "Closed checks", h("span.count", null, String(done.length))),
+    h("ul.checks", null, (all ? done : done.slice(0, CLOSED)).map((c) => checkRow(site, c, today, msg, "done"))),
+    done.length > CLOSED ? h("button.link.more", { type: "button", "data-focus": key, "aria-expanded": String(all), onclick: toggle }, all ? "Show fewer" : `Show all ${done.length}`) : null,
   );
 }
 
@@ -207,8 +242,7 @@ export function doneTodayRows(snap: Snapshot, wanted: (t: Track | undefined) => 
 }
 
 export function seoSection(site: string, seo: SeoDoc | undefined, today: string): HTMLElement {
-  // Checks done today stay in the list, so a wrong tick can be taken back.
-  const checks = (seo?.checks ?? []).filter((c) => !c.done || c.doneAt === today).sort(byDate);
+  const checks = (seo?.checks ?? []).filter((c) => !c.done).sort(byDate);
   const auditing = isAuditing(site);
   const msg = h("output.form-msg.err", { "aria-live": "polite" });
   const facts = seo
@@ -219,6 +253,7 @@ export function seoSection(site: string, seo: SeoDoc | undefined, today: string)
         seo.nextAudit && seo.nextAudit <= today
           ? fact("Next audit", `${short(seo.nextAudit)}, ${lateness(seo.nextAudit, today)}`, "late")
           : fact("Next audit", seo.nextAudit ? short(seo.nextAudit) : "None"),
+        state.results?.newest ? fact("Search Console data", `Up to ${short(state.results.newest)}`) : null,
       )
     : h("p.quiet", null, "No audits or checks recorded for this project.");
   return h(
@@ -227,6 +262,8 @@ export function seoSection(site: string, seo: SeoDoc | undefined, today: string)
     h("div.panel-top", null, facts, auditing ? null : auditButton(site, "ghost small")),
     auditing ? auditForm(site, seo, today) : null,
     checks.length ? h("ul.checks", null, checks.map((c) => checkRow(site, c, today, msg))) : seo ? h("p.quiet", null, "No open checks.") : null,
+    state.resultsError ? h("p.form-msg.err", null, `Check results are missing. ${state.resultsError}`) : null,
     msg,
+    closedChecks(site, seo, today, msg),
   );
 }

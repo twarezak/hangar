@@ -2,7 +2,7 @@ import "@fontsource-variable/archivo/wdth.css";
 import "./styles.css";
 
 import { api } from "./api";
-import { closeCardForm, closeProject, newProject, openSettings, refresh } from "./data";
+import { closeCardForm, closeProject, newProject, openSettings, readArchive, refresh } from "./data";
 import { focusView, h, keepFocus } from "./dom";
 import { closeEntryForm, closeLogForm } from "./entries";
 import { drawBar, focusFilter, renderHome, viewByNumber } from "./home";
@@ -98,7 +98,10 @@ document.addEventListener("keydown", (e) => {
 window.addEventListener("focus", () => {
   // Without a watcher this is when changes from outside come in.
   if (state.session?.dataDir && state.session.error) void refresh();
-  else void api.git().then((git) => set({ git }));
+  else {
+    void api.git().then((git) => set({ git }));
+    if (state.snap) void readArchive();
+  }
 });
 
 // ---------- Start ----------

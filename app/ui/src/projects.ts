@@ -7,6 +7,7 @@ import type { LogLine } from "./entries";
 import { addDays, daysBetween, monday, plural, relative, short, weekSpan, weeksText } from "./format";
 import { dominant, inWords, lamp } from "./kinds";
 import { set, state, visibleTracks } from "./store";
+import { summary, tilesNote, tileTraffic } from "./traffic";
 import type { Snapshot, Tier, Track } from "./types";
 import { TIER_LABEL } from "./types";
 
@@ -64,22 +65,30 @@ function tile(t: Track, snap: Snapshot): HTMLElement {
   // The rows have no room for a date, so the ring carries the number.
   const tally = [next ? h("span.plan-n", null, h("i.sw.plan", { "aria-hidden": "true", style: lamp(dominant(next.counts)) }), String(planned.length)) : null, idea];
   // Small tiles leave these out, so every tile says them in full on hover and to a screen reader.
+  const found = state.traffic?.[t.id];
   const about = [
     last ? sentence(last) : "No work logged yet",
     quiet ? (t.cadence ? `Quiet for longer than its cadence, every ${weeksText(t.cadence)}` : `Quiet for more than ${quietWeeks()} weeks`) : null,
     next ? sentence(next) : "Nothing scheduled",
     planned.length > 1 ? `${planned.length} scheduled in all` : null,
     ideas ? plural(ideas, "idea") : null,
+    found ? `Google: ${summary(found)}` : null,
   ]
     .filter(Boolean)
     .join("\n");
 
+  const google = tileTraffic(t.id);
+  const figures = google ? h("span.figures", null, google.count, google.by) : null;
+  // Rows are columns that line up from project to project, so an empty one stays.
   const body =
-    size === "large"
-      ? [h("span.name", null, t.name), when, h("span.note", null, swatch, last ? text(last) : ""), h("span.coming", null, plan, idea)]
-      : size === "medium"
-        ? [h("span.name", null, t.name), h("span.did", null, swatch, when, last && text(last) ? `, ${text(last)}` : null), next || idea ? h("span.coming", null, next ? plan : null, idea) : null]
-        : [h("span.name", null, t.name), ...tally, when];
+    size === "small"
+      ? [h("span.name", null, t.name), h("span.tally", null, tally), google?.count ?? h("span.clicks"), google?.by ?? h("span.by"), when]
+      : [
+          h("span.name", null, t.name),
+          figures,
+          h("span.did", null, swatch, when, last && text(last) ? `: ${text(last)}` : null),
+          size === "large" || next || idea ? h("span.coming", null, size === "large" || next ? plan : null, idea) : null,
+        ];
   return h(
     "li",
     null,
@@ -116,7 +125,7 @@ export function renderProjects(root: HTMLElement) {
     : filter && !shown.length
       ? h("p.none", null, `No project matches “${filter}”.`)
       : null;
-  root.replaceChildren(h("div.shelf", null, none ?? h("h1.sr", null, "Projects"), ...TIERS.map((tier) => bank(tier, snap, shown.filter((t) => t.tier === tier))).filter((x) => x !== null)));
+  root.replaceChildren(h("div.shelf", null, none ?? h("h1.sr", null, "Projects"), none ? null : tilesNote() && h("p.shelf-note", null, tilesNote()), ...TIERS.map((tier) => bank(tier, snap, shown.filter((t) => t.tier === tier))).filter((x) => x !== null)));
 }
 
 /** Arrows move between tiles as they lie on screen, L logs work. */

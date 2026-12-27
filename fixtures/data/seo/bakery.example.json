@@ -10,6 +10,30 @@
     },
     {
       "date": "2026-12-10",
+      "measure": [
+        {
+          "label": "Five refreshed recipes",
+          "metric": "ctr",
+          "pages": [
+            "/recipes/rye-bread",
+            "/recipes/bagels"
+          ],
+          "since": "2026-10-29"
+        },
+        {
+          "queries": [
+            "rye bread recipe"
+          ],
+          "since": "2026-10-29"
+        },
+        {
+          "index": true,
+          "pages": [
+            "/recipes/bagels"
+          ],
+          "since": "2026-10-29"
+        }
+      ],
       "source": "docs/seo-audit.md",
       "what": "Positions and CTR of the five refreshed recipes"
     }

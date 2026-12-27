@@ -5,6 +5,7 @@ import { h } from "./dom";
 import { cadence, daysBetween, pct } from "./format";
 import { inWords, kinds, lamp, shownKind, total } from "./kinds";
 import { currentCol, isLate, set, state, visibleTracks } from "./store";
+import { nextItems } from "./traffic";
 import type { Cell, Track, Week } from "./types";
 import { TIER_LABEL } from "./types";
 import { colOf, weekHeads } from "./weeks";
@@ -120,7 +121,7 @@ function duePart(t: Track, weeks: Week[]): { late: [number, number]; dueCol: num
 export function projectPads(t: Track, weeks: Week[]): HTMLElement[] {
   const { late, dueCol } = duePart(t, weeks);
   const focusCol = state.selectedCol ?? Math.max(0, currentCol());
-  return t.cells.map((c, i) => {
+  return t.cells.slice(0, weeks.length).map((c, i) => {
     const el = pad(t, weeks[i], c, i, late, dueCol);
     // The map's cursor means nothing here.
     el.classList.remove("cursor");
@@ -183,7 +184,7 @@ export function renderSequencer(root: HTMLElement) {
   if (!snap) return;
   const { weeks } = snap.map;
   const cur = currentCol();
-  cachedNext = snap.next[0]?.site ?? null;
+  cachedNext = nextItems(snap)[0]?.site ?? null;
   const tracks = visibleTracks();
   const frac = (daysBetween(weeks[cur]?.monday ?? snap.map.today, snap.map.today) + 0.5) / 7;
 

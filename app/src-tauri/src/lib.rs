@@ -2,7 +2,9 @@
 
 mod git;
 mod platform;
+mod search_console;
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -349,6 +351,59 @@ fn idea_change(
     Ok(relative_file(Collection::Ideas, &site))
 }
 
+/// Reads the Search Console archive. `None` when there is none on this computer.
+fn from_archive<T>(
+    state: &State<'_, AppState>,
+    read: impl FnOnce(&hangar_gsc::Connection, &hangar_core::Workspace) -> hangar_gsc::Result<T>,
+) -> Result<Option<T>, String> {
+    let ws = hangar_core::load(&current_dir(state)?).map_err(|e| e.to_string())?;
+    let config = hangar_gsc::Config::load().map_err(|e| e.to_string())?;
+    match hangar_gsc::db::open(&config.database).map_err(|e| e.to_string())? {
+        Some(db) => read(&db, &ws).map(Some).map_err(|e| e.to_string()),
+        None => Ok(None),
+    }
+}
+
+/// What Search Console data says about open checks. Async, like the commands
+/// below, so that reading the archive never blocks the window.
+#[tauri::command(async)]
+fn seo_results(state: State<'_, AppState>) -> Result<Option<hangar_gsc::results::Results>, String> {
+    let today = Local::now().date_naive();
+    from_archive(&state, |db, ws| {
+        hangar_gsc::results::results(db, ws, today, None, true)
+    })
+}
+
+/// Clicks of every project, by its id.
+#[tauri::command(async)]
+fn traffic(
+    state: State<'_, AppState>,
+) -> Result<Option<BTreeMap<String, hangar_gsc::traffic::SiteTraffic>>, String> {
+    from_archive(&state, hangar_gsc::traffic::overview)
+}
+
+/// What gained and lost clicks in one project.
+#[tauri::command(async)]
+fn traffic_detail(
+    state: State<'_, AppState>,
+    site: String,
+) -> Result<Option<hangar_gsc::traffic::Detail>, String> {
+    from_archive(&state, |db, ws| hangar_gsc::traffic::detail(db, ws, &site))
+}
+
+/// Weekly clicks of one page or one query.
+#[tauri::command(async)]
+fn traffic_series(
+    state: State<'_, AppState>,
+    site: String,
+    page: Option<String>,
+    query: Option<String>,
+) -> Result<Option<Vec<hangar_gsc::traffic::Week>>, String> {
+    from_archive(&state, |db, ws| {
+        hangar_gsc::traffic::series(db, ws, &site, page.as_deref(), query.as_deref())
+    })
+}
+
 #[tauri::command]
 fn git_status(state: State<'_, AppState>) -> Result<git::GitStatus, String> {
     Ok(git::status(&current_dir(&state)?))
@@ -356,10 +411,17 @@ fn git_status(state: State<'_, AppState>) -> Result<git::GitStatus, String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    if std::env::args().any(|a| a == search_console::FETCH) {
+        // The folder Tauri uses for this app's identifier.
+        let settings = dirs::config_dir().map(|d| settings::load(&d.join("dev.hangar.desktop")));
+        let data = settings.and_then(|s| s.data_dir);
+        std::process::exit(search_console::fetch_and_exit(data.as_deref()));
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
+            app.manage(search_console::Fetching::default());
             let config_dir = app.path().app_config_dir()?;
             app.manage(AppState {
                 config_dir,
@@ -386,6 +448,15 @@ pub fn run() {
             entry_delete,
             seo_check,
             seo_audit,
+            seo_results,
+            traffic,
+            traffic_detail,
+            traffic_series,
+            search_console::search_console,
+            search_console::search_console_key,
+            search_console::search_console_access,
+            search_console::search_console_fetch,
+            search_console::search_console_schedule,
             idea_add,
             idea_change,
             settings_save,

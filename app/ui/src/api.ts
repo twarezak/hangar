@@ -1,6 +1,6 @@
 // Thin wrapper over the Tauri commands. In a plain browser (vite dev without
 // Tauri) it serves the fixture snapshot so the UI can be developed alone.
-import type { CardValues, ChangeResult, CheckChange, CheckRef, EntryValues, GitStatus, IdeaChange, LogInput, Session, Settings, Snapshot } from "./types";
+import type { CardValues, ChangeResult, CheckChange, CheckRef, EntryValues, FetchRun, GitStatus, IdeaChange, LogInput, Results, Schedule, SearchConsole, Series, Session, Settings, SiteAccess, SiteTraffic, Snapshot, TrafficDetail, TrafficWeek } from "./types";
 
 const inTauri = "__TAURI_INTERNALS__" in window;
 
@@ -100,6 +100,63 @@ export const api = {
   async saveSettings(seen: Settings, next: Settings): Promise<string> {
     if (!inTauri) return "settings.json (browser preview, nothing written)";
     return invoke("settings_save", { seen, next });
+  },
+
+  /** Null when there is no Search Console archive on this computer. */
+  async results(): Promise<Results | null> {
+    if (!inTauri) return (await fetch("/mock-results.json")).json();
+    return invoke("seo_results");
+  },
+
+  /** By project id. Null when there is no Search Console archive on this computer. */
+  async traffic(): Promise<Record<string, SiteTraffic> | null> {
+    if (!inTauri) return (await fetch("/mock-traffic.json")).json();
+    return invoke("traffic");
+  },
+
+  async trafficDetail(site: string): Promise<TrafficDetail | null> {
+    if (!inTauri) return (await (await fetch("/mock-traffic-detail.json")).json())[site] ?? null;
+    return invoke("traffic_detail", { site });
+  },
+
+  async trafficSeries(site: string, kind: Series["kind"], name: string): Promise<TrafficWeek[] | null> {
+    if (!inTauri) return (await this.traffic())?.[site]?.weeks.map((w) => ({ ...w, clicks: Math.round(w.clicks / 6) })) ?? null;
+    return invoke("traffic_series", { site, [kind]: name });
+  },
+
+  async searchConsole(): Promise<SearchConsole> {
+    if (!inTauri) return (await fetch("/mock-search-console.json")).json();
+    return invoke("search_console");
+  },
+
+  /** False when no file was picked. */
+  async chooseKey(): Promise<boolean> {
+    if (!inTauri) return false;
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const path = await open({ multiple: false, title: "Choose the Google service account key", filters: [{ name: "JSON key", extensions: ["json"] }] });
+    if (typeof path !== "string") return false;
+    await invoke("search_console_key", { path });
+    return true;
+  },
+
+  async searchConsoleAccess(): Promise<SiteAccess[]> {
+    if (!inTauri) return [{ site: "bakery.example", property: "sc-domain:bakery.example", access: "ready" }, { site: "garden.example", property: "sc-domain:garden.example", access: "denied" }, { site: "fresh.example", property: null, access: "unknown" }];
+    return invoke("search_console_access");
+  },
+
+  async searchConsoleFetch(): Promise<FetchRun> {
+    return invoke("search_console_fetch");
+  },
+
+  async searchConsoleSchedule(time: string | null): Promise<Schedule> {
+    if (!inTauri) return { supported: true, time };
+    return invoke("search_console_schedule", { time });
+  },
+
+  async onFetchProgress(fn: (done: number, total: number) => void): Promise<void> {
+    if (!inTauri) return;
+    const { listen } = await import("@tauri-apps/api/event");
+    await listen<[number, number]>("search-console-progress", (e) => fn(...e.payload));
   },
 
   async git(): Promise<GitStatus | null> {

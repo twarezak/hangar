@@ -1,5 +1,5 @@
 import { monday } from "./format";
-import type { GitStatus, IdeaForm, Panel, SeoForm, Session, Snapshot, Track } from "./types";
+import type { GitStatus, IdeaForm, Panel, Results, SeoForm, Series, Session, SiteTraffic, Snapshot, Track, TrafficDetail } from "./types";
 
 export interface Cursor {
   track: string;
@@ -33,6 +33,17 @@ export interface State {
   showHold: boolean;
   showProblems: boolean;
   git: GitStatus | null;
+  /** What Search Console says about open checks; null without an archive. */
+  results: Results | null;
+  /** Clicks from Google by project id; null without an archive. */
+  traffic: Record<string, SiteTraffic> | null;
+  /** What moved in the project whose Search tab was opened last. */
+  search: { site: string; detail: TrafficDetail | null; error: string | null } | null;
+  series: Series | null;
+  /** Charts of clicks show the same weeks a year earlier. */
+  yearBefore: boolean;
+  /** Why the archive could not be read. */
+  resultsError: string | null;
   /** Pads that just changed on disk: "trackId|col". */
   hits: Set<string>;
   /** Projects changed on disk and not looked at yet, newest first, with what changed. */
@@ -72,6 +83,15 @@ export function foldKeep(folded: boolean) {
   set({ keepFolded: folded });
 }
 
+const NO_YEAR = "hangar.hideYearBefore";
+
+/** Shows or hides the year before on the charts of clicks. */
+export function showYearBefore(on: boolean) {
+  if (on) localStorage.removeItem(NO_YEAR);
+  else localStorage.setItem(NO_YEAR, "1");
+  set({ yearBefore: on });
+}
+
 const START = "hangar.start";
 
 /** The view the app opens on. */
@@ -99,6 +119,12 @@ export const state: State = {
   showHold: false,
   showProblems: false,
   git: null,
+  results: null,
+  resultsError: null,
+  traffic: null,
+  search: null,
+  series: null,
+  yearBefore: localStorage.getItem(NO_YEAR) === null,
   hits: new Set(),
   changes: new Map(),
   showChanges: false,

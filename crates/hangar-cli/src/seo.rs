@@ -17,6 +17,15 @@ use crate::{fail, parse_day};
 pub enum SeoCommand {
     /// List open checks and coming audits, oldest first. Without a project: only what is due, in every project.
     List { site: Option<String> },
+    /// Show what Search Console data says about checks that have a `measure`. Only due ones unless you pass --all.
+    Results {
+        site: Option<String>,
+        /// Also checks with a later date.
+        #[arg(long)]
+        all: bool,
+        #[arg(long)]
+        json: bool,
+    },
     /// Mark an open check done.
     Done {
         site: String,
@@ -58,6 +67,12 @@ pub enum SeoCommand {
 
 pub fn run(ws: &Workspace, today: NaiveDate, command: SeoCommand) -> ExitCode {
     let result = match command {
+        SeoCommand::Results { site, all, json } => {
+            return match site.as_deref().map_or(Ok(()), |s| known(ws, s)) {
+                Ok(()) => crate::gsc::results(ws, today, site.as_deref(), all, json),
+                Err(e) => fail(&e),
+            };
+        }
         SeoCommand::List { site } => {
             return match list(ws, today, site.as_deref()) {
                 Ok(()) => ExitCode::SUCCESS,

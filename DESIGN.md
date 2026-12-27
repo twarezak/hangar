@@ -337,7 +337,18 @@ Tactile keys rather than flat links.
 ### SEO checks
 - **Row:** a native 16px checkbox in a 24px hit area (accent `key`), the date, then the text. Due dates are `ink` at 650 weight.
 - **Date:** a button with a `rule-strong` underline that opens the move form in place of the row.
-- **Done today:** the row stays, struck through in `ink-3`, so a wrong tick can be taken back. In Up next it moves to "SEO checks done today" at the end.
+- **Done today:** on a project page the check moves to "Closed checks" with its box ticked, so a wrong tick can be taken back. In Up next it moves to "SEO checks done today" at the end.
+- **Measured checks:** the verdict stands above the text of the check, in red only when things got worse. Under the text is a table with a column for each of clicks, impressions, CTR and position, and rows for before, after and the change.
+- **Closed checks:** a list of their own at the end of the tab, three until "Show all". The result comes after the question, in readable ink and never struck through.
+
+### Clicks from Google
+- **One grid:** the strip on a project page has a row each for weeks, the chart, the numbers and the work, all on the same columns. Row names sit in a column on the left, stay there when the weeks scroll, and carry the swatches, so there is no legend.
+- **Numbers, always shown:** every bar has its value under it (`5.2k`), with the year earlier and the change below. Pointing at a week only adds impressions and position. Figures are 12px on the narrow width axis, and a column is at least 32px.
+- **Chart:** bars are 52% ink and the year earlier is a 2px ink line. It takes no lamp colour, because lamps mean kinds of work. Its checkbox is in the row name.
+- **Above it:** clicks of the last 28 days, then the change on the 28 before and on a year earlier, at 20px.
+- **Room:** empty weeks at the end are left out, down to four after this one.
+- **Tiles:** clicks and the change are the main figures, always in the same place: 22px on core tiles, 17px on growth ones, and in columns of fixed width in the rows below. The last work is one line under them. One note above the tiles says what the figures are.
+- **Falls:** a loss of over 30% gets the tinted block of a late status. It is not red, because it is often the season. In Up next a fall is a reason in words with the clicks of both periods and a year earlier, so the row does not repeat them as figures.
 
 ### Project tabs
 - **Place:** the left column under the week strip, beside the Shiplog, which is always on screen. The tabs are view keys (32px, the open one in the key pair) with a count. When something is due, the count says so ("2 due") at 700 weight.

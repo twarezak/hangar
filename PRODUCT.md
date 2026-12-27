@@ -28,7 +28,7 @@ Success: the author opens Hangar instead of reading JSON files or asking an agen
 
 ## Positioning
 
-Local, file-first: the source of truth is a git-versioned folder of plain JSON files that agents edit directly, with no database and no app required. Hangar is the view and editor over that folder, and shows agent changes live.
+Local, file-first: the source of truth is a git-versioned folder of plain JSON files that agents edit directly, with no app required. The one database is an optional archive of Search Console data, outside that folder. Hangar is the view and editor over that folder, and shows agent changes live.
 
 ## Operating Context
 
@@ -48,7 +48,7 @@ Local, file-first: the source of truth is a git-versioned folder of plain JSON f
 - Everything the app does must be possible by editing files. Writes keep unknown fields, fixed formatting (2-space indent, sorted keys as in existing data) and are atomic.
 - The app never runs git in the background.
 - Invalid files are shown with the file name and the problem, never skipped silently.
-- Undecided: exact over-investment threshold; tasks and ideas per project; Search Console data; MCP server.
+- Undecided: exact over-investment threshold; tasks and ideas per project; traffic trends from Search Console; MCP server.
 
 ## Brand Commitments
 

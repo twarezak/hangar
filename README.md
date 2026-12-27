@@ -19,7 +19,7 @@ The screenshots show invented projects.
 
 ### Up next
 
-The working list. The project to go back to first is at the top, followed by every other project that needs something, with the reasons spelled out. You can tick off or move SEO checks, record audits and log work right there.
+The working list. The project to go back to first is at the top, followed by every other project that needs something, with the reasons spelled out. You can tick off or move SEO checks, record audits and log work right there. With a [Search Console archive](docs/search-console.md), a check also shows whether the change helped.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/up-next-light.png">
@@ -126,6 +126,9 @@ hangar seo list                                # SEO checks and audits that are 
 hangar seo done bakery.example "refreshed recipes"
 hangar seo move bakery.example 2026-12-10 --to 2027-01-20
 hangar seo audit bakery.example --doc docs/seo-audit.md
+
+hangar seo results                             # what Search Console says about due checks
+hangar gsc fetch                               # update the Search Console archive
 
 hangar idea list                               # open ideas in every project
 hangar idea add bakery.example "Bread name generator"

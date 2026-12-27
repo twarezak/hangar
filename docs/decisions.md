@@ -164,3 +164,27 @@ The thresholds started as constants and are now `limits` in `settings.json`, see
 **Decision.** Deleting a project removes its card and every entry, history, SEO and ideas file. The app first asks and names what goes, and `hangar project delete` only lists the files unless it gets `--yes`. The app sends the entries it named, and nothing is deleted if there are others by then. The card is removed last, so an interrupted deletion can be run again.
 
 **Consequences.** Hangar has no undo or trash. Files committed to git can be restored from there. Work of a deleted project also disappears from the shares of work and the welcome dial. A project to keep but not work on goes on hold.
+
+## 2026-12-27: Search Console data is in a database outside the data folder
+
+**Context.** SEO checks such as "see if the new title helped" were done by hand and piled up. Judging them needs daily numbers for every page and query, millions of rows, and Search Console drops them after 16 months. The rule so far was that Hangar has no database and any cache can be rebuilt from the files.
+
+**Decision.** The rule still holds for everything the user or an agent writes: projects, entries, checks and ideas stay in JSON files under git. Search Console data goes into a SQLite archive in the user's own folders, and the key and the path of the archive are set in a config file there. The `hangar-gsc` crate holds the database, the Google API and the judging, so `hangar-core` stays free of all three. A check says what to measure in its file, and the result is computed on reading and never stored. Downloads run from the CLI, from the settings, or as a daily job of the system.
+
+**Consequences.** The archive needs its own backup. On a computer without it, checks look as they did before. The verdict depends on constants in `measure.rs`, so changing them changes past results too.
+
+## 2026-12-27: Traffic sits on the weeks of work
+
+**Context.** The archive was used only for SEO checks. Search Console itself shows traffic well, but it does not know what was done in a project and when.
+
+**Decision.** Clicks are drawn on the same week columns as the work, with the year before for the season. Tiles carry the last 28 days. A Search tab lists what moved, and there are no filters by country or device: the link to Search Console is for that. Lateness does not depend on traffic. "Up next" adds one reason of its own: a loss of over 30% of at least 30 clicks, against the 28 days before.
+
+**Consequences.** `traffic.rs` sums the archive on every read, which takes under half a second for a few dozen sites. Anything the app shows is also in `hangar gsc traffic --json`, and `hangar next` lists the same falls. A fall can be the season, so the reason gives the clicks a year earlier too.
+
+## 2026-12-27: Search Console is set up in the app
+
+**Context.** Setting up the archive took editing a config file, installing the command line and writing a launchd job by hand. A failed daily download was only in a log.
+
+**Decision.** The settings have a Search Console section: the key, which websites it can read, a download, and a daily job. The job is a LaunchAgent that starts the app itself with `--fetch-search-console`, which downloads without a window, so the command line is not needed. `hangar gsc schedule` writes the same job for its own program. The archive keeps how the last download went. launchd code sits in `schedule.rs` behind two functions, and other systems report that a schedule is not supported.
+
+**Consequences.** Moving the app breaks the daily job until it is turned off and on again. The limits for pointing out a fall stay constants.
