@@ -299,6 +299,7 @@ Tactile keys rather than flat links.
 - **Hover / Focus:** brightness 1.08 on hover; pressed moves down 1px with an inset top shade; focus is the global 2px `ink` outline at 2px offset.
 - **Ghost:** transparent with a 1px `rule-strong` border and `ink-2` text, going to `ink` on hover.
 - **Segment keys** (range selector): 26px unlit pads with the key bevel and `ink-2` text. The pressed segment switches to the key pair.
+- **Type keys** (Schedule): segment keys with the type's 9px swatch before its name, beside Scheduled / Done. Several can be pressed at once; "All types" clears them. They wrap to a new line in narrow windows.
 
 ### Chips
 - **Style:** legend and count chips are 11.5px/600 `ink-2` text after a 9px square swatch (2px radius) in the lamp colour. A planned chip is the same square drawn as a 2px inset ring.

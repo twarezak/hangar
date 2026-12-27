@@ -5,14 +5,15 @@ import { focusFirst, h } from "./dom";
 import { chips, editForm, lines } from "./entries";
 import type { LogLine } from "./entries";
 import { addDays, monday, weekSpan, withDay } from "./format";
+import { counted, kinds, lamp } from "./kinds";
 import { prose } from "./prose";
 import { DONE_STEP, matchesFilter, set, state, track } from "./store";
-import type { Snapshot } from "./types";
+import type { Snapshot, WorkType } from "./types";
 import { isoWeek } from "./weeks";
 
 type Line = LogLine & { site: string };
 
-/** Every entry the filter lets through: scheduled ones nearest first, done ones newest first. */
+/** Every entry the project filter lets through: scheduled ones nearest first, done ones newest first. */
 function linesOf(snap: Snapshot, planned: boolean): Line[] {
   const sites = new Set([...Object.values(snap.entries).map((e) => e.site), ...Object.keys(snap.history)]);
   const dir = planned ? 1 : -1;
@@ -75,8 +76,46 @@ function switchKeys(root: HTMLElement): HTMLElement {
   return h("div.range.page-keys", { role: "group", "aria-label": "Work to show" }, key("scheduled", "Scheduled"), key("done", "Done"));
 }
 
+/** The picked types that are still in the settings. */
+const pickedTypes = (): WorkType[] => kinds().filter((k) => state.workTypes.has(k.id));
+
+/** Narrows the list to one or more work types. Hidden types show only when there is work of that type. */
+function typeKeys(root: HTMLElement, all: Line[]): HTMLElement | null {
+  const used = new Set(all.flatMap((l) => counted(l.counts).map((x) => x.kind.id)));
+  const picked = new Set(pickedTypes().map((k) => k.id));
+  const types = kinds().filter((k) => !k.hidden || used.has(k.id) || picked.has(k.id));
+  if (types.length < 2 && !picked.size) return null;
+  const show = (workTypes: Set<string>) => {
+    set({ workTypes, doneWeeks: DONE_STEP, editing: null });
+    root.scrollTop = 0;
+  };
+  const toggle = (id: string) => {
+    const next = new Set(picked);
+    if (!next.delete(id)) next.add(id);
+    show(next);
+  };
+  return h(
+    "div.range.page-keys",
+    { role: "group", "aria-label": "Work types" },
+    h("button.seg-btn", { type: "button", "aria-pressed": String(!picked.size), "data-focus": "work-type|", onclick: () => picked.size && show(new Set()) }, "All types"),
+    ...types.map((k) =>
+      h(
+        "button.seg-btn.type-key",
+        { type: "button", "aria-pressed": String(picked.has(k.id)), "data-focus": `work-type|${k.id}`, style: lamp(k), onclick: () => toggle(k.id) },
+        h("i", { "aria-hidden": "true" }),
+        k.name,
+      ),
+    ),
+  );
+}
+
 function nothing(done: boolean): string {
   const q = state.filter.trim();
+  const types = pickedTypes().map((k) => k.name);
+  if (types.length) {
+    const what = `${done ? "No work done" : "Nothing scheduled"} of type ${types.join(" or ")}`;
+    return `${what}${q ? ` matches “${q}”` : ""}. Choose “All types” to see the rest.`;
+  }
   if (done) return q ? `No work done matches “${q}”.` : "No work logged yet. Use “Log work” on a project, or let an agent log it.";
   return q
     ? `Nothing scheduled matches “${q}”.`
@@ -88,7 +127,10 @@ export function renderSchedule(root: HTMLElement) {
   if (!snap) return;
   const done = state.schedule === "done";
   const weeks = new Map<string, Line[]>();
-  for (const l of linesOf(snap, !done)) {
+  const listed = linesOf(snap, !done);
+  const types = pickedTypes();
+  for (const l of listed) {
+    if (types.length && !types.some((k) => l.counts[k.id])) continue;
     const m = monday(l.date);
     const items = weeks.get(m);
     if (items) items.push(l);
@@ -107,7 +149,7 @@ export function renderSchedule(root: HTMLElement) {
       "div.page",
       null,
       h("h1.sr", null, "Schedule"),
-      switchKeys(root),
+      h("div.schedule-keys", null, switchKeys(root), typeKeys(root, listed)),
       ...shown.map(([m, items]) => weekSection(m, items, monday(snap.map.today))),
       all.length ? null : h("p.none", null, nothing(done)),
       next ? h("button.ghost.earlier", { type: "button", "data-focus": "earlier-done", onclick: showEarlier }, "Show earlier weeks") : null,
