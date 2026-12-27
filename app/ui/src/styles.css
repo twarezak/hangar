@@ -1131,11 +1131,13 @@ h2 {
   align-items: baseline;
   gap: 10px;
 }
-.tile .clicks b {
+.tile .clicks b,
+.todo .clicks b {
   color: var(--ink);
   font-weight: 650;
 }
-.tile .by {
+.tile .by,
+.todo .by {
   color: var(--ink);
 }
 .tile .figures .clicks b,
@@ -1153,13 +1155,14 @@ h2 {
   margin-left: auto;
 }
 /* Pointed out, not alarmed: a fall is often the season. The same block as a late status. */
-.tile .by.fell {
+.tile .by.fell,
+.todo .by.fell {
   border-radius: 4px;
   background: color-mix(in oklab, var(--ink) 9%, transparent);
   box-shadow: inset 0 0 0 1px var(--rule-strong);
   font-weight: 650;
 }
-.tile .figures .by.fell {
+.figures .by.fell {
   padding-inline: 7px;
 }
 .shelf-note {
@@ -1294,9 +1297,18 @@ h2 {
   align-self: start;
   line-height: 24px;
 }
+.todo .figures {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  max-width: 150px;
+  font-size: 13px;
+  line-height: 24px;
+  color: var(--ink-2);
+}
 /* One line per project, once a section is long. */
 .todo.short {
-  grid-template-columns: 250px minmax(0, 1fr) auto auto;
+  grid-template-columns: 250px minmax(0, 1fr) 150px auto auto;
   column-gap: 24px;
   align-items: baseline;
   padding: 4px 0;

@@ -63,7 +63,7 @@ Folder names and the `site` field stay as they are in version 1, so agents worki
 
 - Tasks per project, also stored as files.
 - Reading publishing schedules from project repos (`schedule`) and comparing them with planned entries.
-- GA4 data on the project page, and traffic as a reason in "What's next". (Search Console traffic and results of SEO checks are done.)
+- GA4 data on the project page. (Search Console traffic and results of SEO checks are done.)
 - A menu bar item with "What's next" and SEO check reminders.
 - An MCP server.
 

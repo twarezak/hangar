@@ -3,8 +3,8 @@
 import { readSearch, showSeries } from "./data";
 import { h } from "./dom";
 import { addDays, short } from "./format";
-import { set, showYearBefore, state } from "./store";
-import type { Moved, Series, SiteTraffic, Totals, TrafficWeek, Week } from "./types";
+import { set, showYearBefore, state, track } from "./store";
+import type { Moved, NextItem, Series, SiteTraffic, Snapshot, Totals, TrafficWeek, Week } from "./types";
 
 const whole = new Intl.NumberFormat("en-GB");
 /** Below this many clicks a percentage says more about chance than about the project. */
@@ -224,9 +224,6 @@ export function searchSection(site: string): HTMLElement {
   );
 }
 
-/** A fall to under this share of the earlier clicks is pointed out. */
-const FALL = 0.7;
-
 /** Clicks of 28 days and the change, as the two figures of a tile. Null for a project Google knows nothing of. */
 export function tileTraffic(site: string): { count: HTMLElement; by: HTMLElement } | null {
   const t = state.traffic?.[site];
@@ -234,10 +231,9 @@ export function tileTraffic(site: string): { count: HTMLElement; by: HTMLElement
   const now = t.last.clicks;
   const then = t.before?.clicks;
   const by = change(now, then);
-  const fell = by !== null && now < (then ?? 0) * FALL;
   return {
     count: h("span.clicks", null, h("b", null, whole.format(now)), now === 1 ? " click" : " clicks"),
-    by: h("span.by", { class: fell ? "fell" : "" }, by ?? ""),
+    by: h("span.by", { class: t.fell ? "fell" : "" }, by ?? ""),
   };
 }
 
@@ -245,4 +241,23 @@ export function tileTraffic(site: string): { count: HTMLElement; by: HTMLElement
 export function tilesNote(): string | null {
   const newest = Object.values(state.traffic ?? {})[0]?.newest;
   return newest ? `Clicks from Google in the 28 days to ${short(newest)}, and the change on the 28 days before.` : null;
+}
+
+/** "87 in 28 days, 228 in the 28 before, 953 a year earlier." */
+export function fallText(t: SiteTraffic): string {
+  return `${[`${clicks(t.last.clicks)} in 28 days`, t.before && `${whole.format(t.before.clicks)} in the 28 before`, t.yearAgo && `${whole.format(t.yearAgo.clicks)} a year earlier`].filter(Boolean).join(", ")}.`;
+}
+
+/** What needs doing, with falls in clicks after late content. The largest loss goes first. */
+export function nextItems(snap: Snapshot): NextItem[] {
+  const lost = (t: SiteTraffic) => (t.before?.clicks ?? 0) - t.last.clicks;
+  const falls = Object.entries(state.traffic ?? {})
+    .filter(([, t]) => t.fell)
+    .sort(([, a], [, b]) => lost(b) - lost(a))
+    .flatMap(([site, t]): NextItem[] => {
+      const at = track(site);
+      return at && at.tier !== "hold" ? [{ site, name: at.name, tier: at.tier, reason: "fell", detail: fallText(t), date: null, daysOver: null }] : [];
+    });
+  const late = snap.next.filter((i) => i.reason === "overdue");
+  return [...late, ...falls, ...snap.next.filter((i) => i.reason !== "overdue")];
 }

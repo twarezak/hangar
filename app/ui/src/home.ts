@@ -9,6 +9,7 @@ import { projectsKeys, renderProjects } from "./projects";
 import { openPalette } from "./palette";
 import { renderSchedule } from "./schedule";
 import { covering, set, state, track } from "./store";
+import { nextItems } from "./traffic";
 import type { State, View } from "./store";
 
 const welcomeRoot = h("main.view.greeting", { "aria-label": "Welcome" });
@@ -45,7 +46,7 @@ export function viewByNumber(n: number) {
 
 function viewKeys(): HTMLElement {
   const snap = state.snap;
-  const count: Partial<Record<View, number>> = snap ? { next: new Set(snap.next.map((i) => i.site)).size, schedule: snap.scheduled.length } : {};
+  const count: Partial<Record<View, number>> = snap ? { next: new Set(nextItems(snap).map((i) => i.site)).size, schedule: snap.scheduled.length } : {};
   return h(
     "nav.view-keys",
     { "aria-label": "Views" },
@@ -275,7 +276,7 @@ type Redraw = (root: HTMLElement, draw: () => void, around?: boolean) => void;
 export function renderHome(app: HTMLElement, keys: (keyof State)[], redraw: Redraw) {
   const has = (...k: (keyof State)[]) => keys.some((x) => k.includes(x));
   const all = has("snap", "session");
-  if (all || has("git", "filter", "view", "project", "cardForm", "loadError")) drawBar();
+  if (all || has("git", "filter", "view", "project", "cardForm", "loadError", "traffic")) drawBar();
   if (!state.session?.dataDir) {
     const enter = !app.contains(welcomeRoot);
     if (enter || has("session", "folderError")) keepFocus(welcomeRoot, () => renderFirstRun(welcomeRoot, state.folderError ?? state.session?.error, enter));
@@ -336,7 +337,7 @@ function drawView(has: (...k: (keyof State)[]) => boolean, all: boolean, redraw:
   } else if (state.view === "projects") {
     if (all || has("view", "project", "cardForm", "filter", "showHold", "traffic")) redraw(projectsRoot, () => renderProjects(projectsRoot));
   } else if (state.view === "map") {
-    if (all || has("view", "project", "cardForm", "filter", "back", "showHold", "hits")) renderMap(has("session", "view"));
+    if (all || has("view", "project", "cardForm", "filter", "back", "showHold", "hits", "traffic")) renderMap(has("session", "view"));
     else if (has("cursor", "hover")) renderLcd();
   } else if (all || has("view", "project", "filter", "logFor", "seoForm", "editing", "cardForm", "changes", "keepFolded", "openRows", "schedule", "doneWeeks", "workTypes", "results", "traffic")) {
     if (state.view === "next") redraw(nextRoot, () => renderNext(nextRoot), has("filter"));

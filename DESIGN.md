@@ -348,7 +348,7 @@ Tactile keys rather than flat links.
 - **Above it:** clicks of the last 28 days, then the change on the 28 before and on a year earlier, at 20px.
 - **Room:** empty weeks at the end are left out, down to four after this one.
 - **Tiles:** clicks and the change are the main figures, always in the same place: 22px on core tiles, 17px on growth ones, and in columns of fixed width in the rows below. The last work is one line under them. One note above the tiles says what the figures are.
-- **Falls:** a loss of over 30% gets the tinted block of a late status. It is not red, because it is often the season.
+- **Falls:** a loss of over 30% gets the tinted block of a late status. It is not red, because it is often the season. In Up next a fall is a reason in words with the clicks of both periods and a year earlier, so the row does not repeat them as figures.
 
 ### Project tabs
 - **Place:** the left column under the week strip, beside the Shiplog, which is always on screen. The tabs are view keys (32px, the open one in the key pair) with a count. When something is due, the count says so ("2 due") at 700 weight.

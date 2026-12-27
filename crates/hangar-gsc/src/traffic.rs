@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use chrono::{Datelike, Days, NaiveDate};
-use hangar_core::model::parse_date;
+use hangar_core::model::{parse_date, Tier};
 use hangar_core::store::Workspace;
 use rusqlite::{params, Connection, Row};
 use serde::Serialize;
@@ -14,6 +14,10 @@ use crate::{db, results, Error, Result};
 /// Length of the periods compared: full weeks, so weekends weigh the same.
 const DAYS: u64 = 28;
 const YEAR: u64 = 364;
+/// A fall is a loss of over 30% of at least this many clicks. Below that,
+/// chance alone moves the numbers as much.
+const FALL: f64 = 0.7;
+const FALL_FROM: i64 = 30;
 /// How many rows each list has at most.
 const ROWS: usize = 8;
 /// A page or a query has to gain or lose this many clicks to be listed.
@@ -60,6 +64,8 @@ pub struct SiteTraffic {
     /// The 28 days before. `None` when Search Console does not go back that far.
     pub before: Option<Totals>,
     pub year_ago: Option<Totals>,
+    /// Clicks fell enough on the 28 days before to go and see why.
+    pub fell: bool,
     pub weeks: Vec<Week>,
 }
 
@@ -131,10 +137,12 @@ pub fn overview(db: &Connection, ws: &Workspace) -> Result<BTreeMap<String, Site
                 |r| Totals::read(r, 0),
             )?))
         };
+        let (last, before) = (period(0)?.unwrap_or_default(), period(DAYS)?);
         let traffic = SiteTraffic {
             newest: newest.to_string(),
-            last: period(0)?.unwrap_or_default(),
-            before: period(DAYS)?,
+            fell: before.is_some_and(|b| fell(last.clicks, b.clicks)),
+            last,
+            before,
             year_ago: period(YEAR)?,
             weeks: weeks(
                 db,
@@ -147,6 +155,22 @@ pub fn overview(db: &Connection, ws: &Workspace) -> Result<BTreeMap<String, Site
         out.insert(project.clone(), traffic);
     }
     Ok(out)
+}
+
+fn fell(last: i64, before: i64) -> bool {
+    before >= FALL_FROM && (last as f64) < before as f64 * FALL
+}
+
+/// Projects whose clicks fell, the largest loss first. Projects on hold are left
+/// out, as in "What's next".
+pub fn falls(all: &BTreeMap<String, SiteTraffic>, ws: &Workspace) -> Vec<String> {
+    let mut out: Vec<(i64, &String)> = all
+        .iter()
+        .filter(|(id, t)| t.fell && ws.sites.get(*id).is_some_and(|s| s.tier() != Tier::Hold))
+        .map(|(id, t)| (t.before.map_or(0, |b| b.clicks) - t.last.clicks, id))
+        .collect();
+    out.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(b.1)));
+    out.into_iter().map(|(_, id)| id.clone()).collect()
 }
 
 fn monday(d: NaiveDate) -> NaiveDate {
@@ -384,6 +408,22 @@ mod tests {
             (last.monday.as_str(), last.days, last.totals.clicks),
             ("2026-12-21", 5, 600)
         );
+    }
+
+    #[test]
+    fn points_out_falls_but_not_chance_or_projects_on_hold() {
+        assert!(fell(69, 100) && !fell(70, 100) && !fell(0, 29));
+        let dir = tempfile::tempdir().unwrap();
+        let (mut ws, db) = (workspace(dir.path()), archive());
+        db.execute(
+            "UPDATE site_day SET clicks = 50 WHERE date >= '2026-11-28'",
+            [],
+        )
+        .unwrap();
+        let all = overview(&db, &ws).unwrap();
+        assert_eq!(falls(&all, &ws), ["example.com"]);
+        ws.sites.get_mut("example.com").unwrap().tier = Some(Tier::Hold);
+        assert!(falls(&all, &ws).is_empty());
     }
 
     #[test]

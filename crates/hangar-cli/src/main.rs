@@ -175,6 +175,7 @@ fn main() -> ExitCode {
                     i.detail
                 );
             }
+            gsc::print_falls(&ws, width);
             let heavy: Vec<_> = map
                 .tracks
                 .iter()

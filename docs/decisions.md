@@ -177,6 +177,6 @@ The thresholds started as constants and are now `limits` in `settings.json`, see
 
 **Context.** The archive was used only for SEO checks. Search Console itself shows traffic well, but it does not know what was done in a project and when.
 
-**Decision.** Clicks are drawn on the same week columns as the work, with the year before for the season. Tiles carry the last 28 days. A Search tab lists what moved, and there are no filters by country or device: the link to Search Console is for that. Lateness and "Up next" do not depend on traffic yet.
+**Decision.** Clicks are drawn on the same week columns as the work, with the year before for the season. Tiles carry the last 28 days. A Search tab lists what moved, and there are no filters by country or device: the link to Search Console is for that. Lateness does not depend on traffic. "Up next" adds one reason of its own: a loss of over 30% of at least 30 clicks, against the 28 days before.
 
-**Consequences.** `traffic.rs` sums the archive on every read, which takes under half a second for a few dozen sites. Anything the app shows is also in `hangar gsc traffic --json`.
+**Consequences.** `traffic.rs` sums the archive on every read, which takes under half a second for a few dozen sites. Anything the app shows is also in `hangar gsc traffic --json`, and `hangar next` lists the same falls. A fall can be the season, so the reason gives the clicks a year earlier too.

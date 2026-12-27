@@ -292,3 +292,34 @@ fn traffic(ws: &Workspace, config: &Config, only: Option<&str>, json: bool) -> R
     }
     Ok(ExitCode::SUCCESS)
 }
+
+/// Projects whose clicks fell, for `hangar next`. Without an archive there is nothing to add.
+pub fn print_falls(ws: &Workspace, width: usize) {
+    let read = || -> Result<(), Error> {
+        let Some(db) = db::open(&Config::load()?.database)? else {
+            return Ok(());
+        };
+        let all = traffic::overview(&db, ws)?;
+        for id in traffic::falls(&all, ws) {
+            let (Some(t), Some(site)) = (all.get(&id), ws.sites.get(&id)) else {
+                continue;
+            };
+            let before = t.before.unwrap_or_default();
+            let year = t
+                .year_ago
+                .map_or_else(String::new, |y| format!(", {} a year earlier", y.clicks));
+            println!(
+                "{:<9} {:<width$}  {:<6}  {} clicks in 28 days, {} in the 28 before{year}",
+                "fell",
+                site.name,
+                site.tier().as_str(),
+                t.last.clicks,
+                before.clicks
+            );
+        }
+        Ok(())
+    };
+    if let Err(e) = read() {
+        eprintln!("hangar: {e}");
+    }
+}

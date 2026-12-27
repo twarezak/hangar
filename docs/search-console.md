@@ -34,6 +34,7 @@ Back up the archive. Days older than 16 months exist nowhere else.
 ## Traffic in the app
 
 - **Projects** shows clicks of the last 28 days on each tile, and the change on the 28 days before. The tooltip adds last year.
+- **Up next** has a section for projects whose clicks fell by over 30% against the 28 days before, if there were at least 30. Projects on hold are left out. `hangar next` lists the same ones as `fell`. Other rows carry the clicks and the change.
 - A project page has a chart of clicks per week on the same columns as its work. Under each bar are its clicks, the clicks a year earlier and the change. A checkbox hides the year earlier in every project on this computer. Point at a week for impressions and position too.
 - The **Search** tab lists the pages and queries that gained or lost at least 3 clicks in 28 days, and queries often shown at positions 8 to 20. Pick one to see it on the chart.
 

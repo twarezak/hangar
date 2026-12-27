@@ -6,6 +6,7 @@ import { logForm } from "./entries";
 import { daysBetween, lateness, pct, plural, relative, short, weeksText } from "./format";
 import { doneTodayRows, dueSeo } from "./seo";
 import { foldKeep, matchesFilter, set, state, track } from "./store";
+import { change, nextItems, tileTraffic } from "./traffic";
 import type { NextItem, Reason, Snapshot, Tier, Track } from "./types";
 import { TIER_LABEL } from "./types";
 
@@ -19,13 +20,14 @@ interface Group {
 const KEEP = "Keep in mind";
 const SECTIONS: { title: string; reasons: Reason[] }[] = [
   { title: "New content is late", reasons: ["overdue"] },
+  { title: "Clicks from Google fell", reasons: ["fell"] },
   { title: "SEO to do", reasons: ["seo"] },
   { title: KEEP, reasons: ["never", "dueSoon", "light"] },
 ];
 
 function groups(snap: Snapshot): Group[] {
   const by = new Map<string, Group>();
-  for (const i of snap.next) {
+  for (const i of nextItems(snap)) {
     const g = by.get(i.site);
     if (g) g.items.push(i);
     else by.set(i.site, { site: i.site, tier: i.tier, items: [i] });
@@ -51,10 +53,12 @@ function seoWords(i: NextItem, today: string): [string, string] {
 /** A reason as a short fact to scan and a quieter explanation. */
 function words(i: NextItem, t: Track | undefined, today: string, lead = false): [string, string] {
   const every = t ? `planned every ${weeksText(t.cadence)}` : "";
+  const fall = state.traffic?.[i.site];
   const parts: Partial<Record<Reason, [string, string]>> = {
     // In the list the section title already says what is late.
     overdue: [`${lead ? "New content is " : ""}${plural(i.daysOver ?? 0, "day")} late`, t?.lastNew ? `Last new content ${short(t.lastNew)}, ${every}.` : i.detail],
     seo: seoWords(i, today),
+    fell: [`Clicks down ${change(fall?.last.clicks ?? 0, fall?.before?.clicks)?.slice(1) ?? ""}`, i.detail],
     never: ["No new content yet", `New content is ${every}.`],
     dueSoon: [i.date ? `New content due ${relative(i.date, today)}` : "New content due soon", `It is ${every}.`],
     light: ["Little recent work", t ? `${pct(t.share)} of the last 8 weeks, a ${TIER_LABEL[t.tier].toLowerCase()} project would get about ${pct(t.expectedShare)}.` : i.detail],
@@ -64,7 +68,12 @@ function words(i: NextItem, t: Track | undefined, today: string, lead = false): 
 
 function reason(i: NextItem, t: Track | undefined, today: string, lead: boolean): HTMLElement {
   const [fact, why] = words(i, t, today, lead);
-  return h("p.reason", null, h("strong", null, fact), why ? h("span", null, why) : null);
+  const key = `fell|${i.site}`;
+  const see = () => {
+    set({ panel: "search" });
+    openProject(i.site, { from: key });
+  };
+  return h("p.reason", null, h("strong", null, fact), why ? h("span", null, why) : null, i.reason === "fell" ? h("button.link", { type: "button", "data-focus": key, onclick: see }, "See what fell") : null);
 }
 
 function body(g: Group, snap: Snapshot, lead = false): (HTMLElement | null)[] {
@@ -98,7 +107,13 @@ function lead(g: Group, snap: Snapshot): HTMLElement {
 
 function row(g: Group, snap: Snapshot): HTMLElement {
   const t = track(g.site);
-  return h("li.todo", null, h("div.whose", null, nameButton(g.site, t?.name ?? g.site), h("span.meta", null, meta(t, g.tier))), h("div.what-to-do", null, body(g, snap)), logButton(g.site, "link"));
+  return h("li.todo", null, h("div.whose", null, nameButton(g.site, t?.name ?? g.site), h("span.meta", null, meta(t, g.tier)), g.items.some((i) => i.reason === "fell") ? null : figures(g.site)), h("div.what-to-do", null, body(g, snap)), logButton(g.site, "link"));
+}
+
+/** Clicks and the change, beside every project Google knows. A row about a fall already says them. */
+function figures(site: string): HTMLElement | null {
+  const google = tileTraffic(site);
+  return google && h("span.figures", { title: "Clicks from Google in 28 days, and the change on the 28 before" }, google.count, google.by);
 }
 
 /** The same project on one line: its first reason, and the others in short. */
@@ -115,6 +130,7 @@ function shortRow(g: Group, snap: Snapshot): HTMLElement {
     null,
     nameButton(g.site, t?.name ?? g.site),
     h("p.reason", { title: `${first[0]}. ${more}` }, h("strong", null, first[0]), more ? h("span", null, more) : null),
+    figures(g.site) ?? h("span.figures"),
     // The checks can be ticked off only in the full row.
     g.items.some((i) => i.reason === "seo") ? h("button.link", { type: "button", "aria-label": `Show SEO work for ${t?.name ?? g.site}`, "data-focus": `more|${g.site}`, onclick: open }, "Show SEO") : h("span"),
     logButton(g.site, "link"),
@@ -201,7 +217,7 @@ export function nextKeys(root: HTMLElement) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       all[all.indexOf(at) + (e.key === "ArrowDown" ? 1 : -1)]?.focus();
       e.preventDefault();
-    } else if (e.key.toLowerCase() === "l" && state.snap?.next.some((i) => i.site === at.dataset.site)) {
+    } else if (e.key.toLowerCase() === "l" && state.snap && nextItems(state.snap).some((i) => i.site === at.dataset.site)) {
       set({ logFor: at.dataset.site ?? null });
       e.preventDefault();
     }

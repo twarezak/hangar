@@ -4,6 +4,7 @@ import { monday, short } from "./format";
 import { set, state, track } from "./store";
 import { drawBar } from "./home";
 import { setTheme, theme } from "./theme";
+import { nextItems } from "./traffic";
 import type { Theme } from "./theme";
 import { chooseFolder, newProject, openProject, openSettings } from "./data";
 import { TIER_LABEL } from "./types";
@@ -53,7 +54,7 @@ function find(q: string): Group[] {
   };
   if (!words.length) {
     const all = projects();
-    const rank = new Map([...new Set(state.snap?.next.map((i) => i.site))].map((site, i) => [site, i]));
+    const rank = new Map([...new Set((state.snap ? nextItems(state.snap) : []).map((i) => i.site))].map((site, i) => [site, i]));
     const urgent = [...all].sort((a, b) => (rank.get(a.id) ?? 999) - (rank.get(b.id) ?? 999)).slice(0, URGENT);
     const every = actions();
     return [

@@ -75,7 +75,8 @@ export interface AttentionMap {
   totalUnits: number;
 }
 
-export type Reason = "overdue" | "seo" | "never" | "dueSoon" | "light";
+/** `fell` comes from the Search Console archive, the others from the core. */
+export type Reason = "overdue" | "fell" | "seo" | "never" | "dueSoon" | "light";
 
 export interface NextItem {
   site: string;
@@ -243,6 +244,8 @@ export interface SiteTraffic {
   last: Totals;
   before: Totals | null;
   yearAgo: Totals | null;
+  /** Clicks fell enough to go and see why; the archive decides. */
+  fell: boolean;
   weeks: TrafficWeek[];
 }
 
