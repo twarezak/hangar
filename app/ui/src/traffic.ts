@@ -224,10 +224,25 @@ export function searchSection(site: string): HTMLElement {
   );
 }
 
-/** "45,620 clicks +13%" for a tile. */
-export function tileTraffic(site: string): HTMLElement | null {
+/** A fall to under this share of the earlier clicks is pointed out. */
+const FALL = 0.7;
+
+/** Clicks of 28 days and the change, as the two figures of a tile. Null for a project Google knows nothing of. */
+export function tileTraffic(site: string): { count: HTMLElement; by: HTMLElement } | null {
   const t = state.traffic?.[site];
   if (!t) return null;
-  const by = change(t.last.clicks, t.before?.clicks);
-  return h("span.traffic", null, h("b", null, whole.format(t.last.clicks)), t.last.clicks === 1 ? " click" : " clicks", by ? h("span.by", null, by) : null);
+  const now = t.last.clicks;
+  const then = t.before?.clicks;
+  const by = change(now, then);
+  const fell = by !== null && now < (then ?? 0) * FALL;
+  return {
+    count: h("span.clicks", null, h("b", null, whole.format(now)), now === 1 ? " click" : " clicks"),
+    by: h("span.by", { class: fell ? "fell" : "" }, by ?? ""),
+  };
+}
+
+/** What the figures on the tiles are, said once for all of them. */
+export function tilesNote(): string | null {
+  const newest = Object.values(state.traffic ?? {})[0]?.newest;
+  return newest ? `Clicks from Google in the 28 days to ${short(newest)}, and the change on the 28 days before.` : null;
 }

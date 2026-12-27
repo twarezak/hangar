@@ -1079,8 +1079,8 @@ h2 {
   min-width: 0;
 }
 .tiles.small {
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: 0 28px;
+  grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
+  gap: 0 40px;
 }
 .tile {
   min-width: 0;
@@ -1102,20 +1102,70 @@ h2 {
   background: var(--raised);
 }
 .tile.large {
-  min-height: 154px;
   padding: 13px 16px;
-  grid-template-rows: auto auto 1fr auto;
+  row-gap: 4px;
 }
 .tile.medium {
   padding: 9px 14px 10px;
 }
+/* Columns with one width on every row, so the figures line up down the list. */
 .tile.small {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 88px 56px 84px;
   align-items: baseline;
-  gap: 10px;
+  column-gap: 10px;
   padding: 5px 0;
   border-top: 1px solid var(--rule);
   border-radius: 3px;
+}
+.tile.small > :nth-child(n + 3) {
+  text-align: right;
+  white-space: nowrap;
+}
+.tile .tally {
+  display: flex;
+  gap: 10px;
+}
+.tile .figures {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.tile .clicks b {
+  color: var(--ink);
+  font-weight: 650;
+}
+.tile .by {
+  color: var(--ink);
+}
+.tile .figures .clicks b,
+.tile .figures .by {
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 26px;
+}
+.tile.large .figures .clicks b,
+.tile.large .figures .by {
+  font-size: 22px;
+  line-height: 30px;
+}
+.tile .figures .by {
+  margin-left: auto;
+}
+/* Pointed out, not alarmed: a fall is often the season. The same block as a late status. */
+.tile .by.fell {
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--ink) 9%, transparent);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+  font-weight: 650;
+}
+.tile .figures .by.fell {
+  padding-inline: 7px;
+}
+.shelf-note {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--ink-2);
 }
 .tile.small:hover .name {
   text-decoration: underline;
@@ -1171,17 +1221,6 @@ h2 {
 }
 .tile.small .sw {
   margin-right: 5px;
-}
-.tile .note {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  align-self: start;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  margin: 8px 0;
-  color: var(--ink);
-  font-size: 14px;
 }
 .tile .sw {
   display: inline-block;
@@ -1816,26 +1855,6 @@ h2 {
   font-weight: 650;
 }
 
-.tile .sub {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 12px;
-}
-.tile .traffic {
-  white-space: nowrap;
-}
-.tile .traffic b {
-  color: var(--ink);
-  font-weight: 650;
-}
-.tile .traffic .by {
-  margin-left: 6px;
-}
-.tile.small .traffic {
-  flex: none;
-}
-
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
@@ -1946,10 +1965,19 @@ h2 {
   font-weight: 650;
 }
 .checks li.done .check-text {
-  color: var(--ink-3);
-  text-decoration: line-through;
+  color: var(--ink-2);
 }
-/* What Search Console says, under the check it answers. */
+/* What Search Console says: the answer over the check, the numbers under it. */
+.answer {
+  margin: 0;
+}
+.answer strong,
+.outcomes strong {
+  font-weight: 650;
+}
+strong.worse {
+  color: var(--clip-text);
+}
 .outcomes,
 .no-result {
   margin: 4px 0 6px;
@@ -1968,7 +1996,7 @@ h2 {
   line-height: inherit;
 }
 .checks .outcomes li + li {
-  margin-top: 8px;
+  margin-top: 16px;
 }
 .outcomes p {
   margin: 0;
@@ -1976,30 +2004,62 @@ h2 {
 }
 .outcomes strong {
   color: var(--ink);
-  font-weight: 650;
 }
 .outcomes strong.worse {
   color: var(--clip-text);
 }
-.outcomes dl {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 18px;
-  margin: 0;
+.compared {
+  width: 100%;
+  max-width: 520px;
+  margin: 4px 0;
+  border-collapse: collapse;
 }
-.outcomes dl > div {
-  display: flex;
-  gap: 6px;
+.compared th,
+.compared td {
+  padding: 2px 0 2px 12px;
+  text-align: right;
+  font-weight: 400;
+  white-space: nowrap;
 }
-.outcomes dt {
+.compared thead th {
   color: var(--ink-3);
 }
-.outcomes dd {
-  margin: 0;
+.compared th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.compared th span {
+  margin-left: 8px;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-stretch: 84%;
+}
+.compared tbody td {
   color: var(--ink);
 }
-.outcomes .to {
-  margin: 0 4px;
+.compared .by > * {
+  border-top: 1px solid var(--rule);
+}
+.compared .by td {
+  font-weight: 650;
+}
+.closed {
+  margin-top: 28px;
+}
+.closed h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.closed .count {
+  margin-left: 7px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.checks .asked {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
   color: var(--ink-3);
 }
 .checks li.editing {

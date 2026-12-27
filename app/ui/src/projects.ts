@@ -7,7 +7,7 @@ import type { LogLine } from "./entries";
 import { addDays, daysBetween, monday, plural, relative, short, weekSpan, weeksText } from "./format";
 import { dominant, inWords, lamp } from "./kinds";
 import { set, state, visibleTracks } from "./store";
-import { summary, tileTraffic } from "./traffic";
+import { summary, tilesNote, tileTraffic } from "./traffic";
 import type { Snapshot, Tier, Track } from "./types";
 import { TIER_LABEL } from "./types";
 
@@ -77,12 +77,18 @@ function tile(t: Track, snap: Snapshot): HTMLElement {
     .filter(Boolean)
     .join("\n");
 
+  const google = tileTraffic(t.id);
+  const figures = google ? h("span.figures", null, google.count, google.by) : null;
+  // Rows are columns that line up from project to project, so an empty one stays.
   const body =
-    size === "large"
-      ? [h("span.name", null, t.name), h("span.sub", null, when, tileTraffic(t.id)), h("span.note", null, swatch, last ? text(last) : ""), h("span.coming", null, plan, idea)]
-      : size === "medium"
-        ? [h("span.name", null, t.name), h("span.did", null, swatch, when, last && text(last) ? `, ${text(last)}` : null), tileTraffic(t.id), next || idea ? h("span.coming", null, next ? plan : null, idea) : null]
-        : [h("span.name", null, t.name), ...tally, tileTraffic(t.id), when];
+    size === "small"
+      ? [h("span.name", null, t.name), h("span.tally", null, tally), google?.count ?? h("span.clicks"), google?.by ?? h("span.by"), when]
+      : [
+          h("span.name", null, t.name),
+          figures,
+          h("span.did", null, swatch, when, last && text(last) ? `: ${text(last)}` : null),
+          size === "large" || next || idea ? h("span.coming", null, size === "large" || next ? plan : null, idea) : null,
+        ];
   return h(
     "li",
     null,
@@ -119,7 +125,7 @@ export function renderProjects(root: HTMLElement) {
     : filter && !shown.length
       ? h("p.none", null, `No project matches “${filter}”.`)
       : null;
-  root.replaceChildren(h("div.shelf", null, none ?? h("h1.sr", null, "Projects"), ...TIERS.map((tier) => bank(tier, snap, shown.filter((t) => t.tier === tier))).filter((x) => x !== null)));
+  root.replaceChildren(h("div.shelf", null, none ?? h("h1.sr", null, "Projects"), none ? null : tilesNote() && h("p.shelf-note", null, tilesNote()), ...TIERS.map((tier) => bank(tier, snap, shown.filter((t) => t.tier === tier))).filter((x) => x !== null)));
 }
 
 /** Arrows move between tiles as they lie on screen, L logs work. */
