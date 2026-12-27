@@ -1,6 +1,6 @@
 // Thin wrapper over the Tauri commands. In a plain browser (vite dev without
 // Tauri) it serves the fixture snapshot so the UI can be developed alone.
-import type { CardValues, ChangeResult, CheckChange, CheckRef, EntryValues, GitStatus, IdeaChange, LogInput, Session, Settings, Snapshot } from "./types";
+import type { CardValues, ChangeResult, CheckChange, CheckRef, EntryValues, GitStatus, IdeaChange, LogInput, Results, Series, Session, Settings, Snapshot, SiteTraffic, TrafficDetail, TrafficWeek } from "./types";
 
 const inTauri = "__TAURI_INTERNALS__" in window;
 
@@ -100,6 +100,28 @@ export const api = {
   async saveSettings(seen: Settings, next: Settings): Promise<string> {
     if (!inTauri) return "settings.json (browser preview, nothing written)";
     return invoke("settings_save", { seen, next });
+  },
+
+  /** Null when there is no Search Console archive on this computer. */
+  async results(): Promise<Results | null> {
+    if (!inTauri) return (await fetch("/mock-results.json")).json();
+    return invoke("seo_results");
+  },
+
+  /** By project id. Null when there is no Search Console archive on this computer. */
+  async traffic(): Promise<Record<string, SiteTraffic> | null> {
+    if (!inTauri) return (await fetch("/mock-traffic.json")).json();
+    return invoke("traffic");
+  },
+
+  async trafficDetail(site: string): Promise<TrafficDetail | null> {
+    if (!inTauri) return (await (await fetch("/mock-traffic-detail.json")).json())[site] ?? null;
+    return invoke("traffic_detail", { site });
+  },
+
+  async trafficSeries(site: string, kind: Series["kind"], name: string): Promise<TrafficWeek[] | null> {
+    if (!inTauri) return (await this.traffic())?.[site]?.weeks.map((w) => ({ ...w, clicks: Math.round(w.clicks / 6) })) ?? null;
+    return invoke("traffic_series", { site, [kind]: name });
   },
 
   async git(): Promise<GitStatus | null> {

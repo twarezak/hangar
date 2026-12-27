@@ -5,12 +5,13 @@ import { h } from "./dom";
 import { ideasSection } from "./ideas";
 import { seoSection } from "./seo";
 import { set, state } from "./store";
+import { searchSection } from "./traffic";
 import type { Panel, Snapshot, Track } from "./types";
 
 interface Tab {
   id: Panel;
   label: string;
-  count: number;
+  count?: number;
   /** Said in place of the count when something is due. */
   due?: string;
   body: () => HTMLElement;
@@ -29,6 +30,7 @@ function panelsOf(snap: Snapshot, t: Track): Tab[] {
     const due = open.filter((c) => c.date <= today).length + (seo?.nextAudit && seo.nextAudit <= today ? 1 : 0);
     tabs.push({ id: "seo", label: "SEO", count: open.length, due: due ? `${due} due` : undefined, body: () => seoSection(t.id, seo, today) });
   }
+  if (state.traffic?.[t.id]) tabs.push({ id: "search", label: "Search", body: () => searchSection(t.id) });
   return tabs;
 }
 
@@ -61,7 +63,7 @@ export function panels(snap: Snapshot, t: Track): HTMLElement {
           onclick: () => show(p.id),
         },
         p.label,
-        h("span.count", { class: p.due ? "due" : "" }, p.due ?? String(p.count)),
+        p.count === undefined ? null : h("span.count", { class: p.due ? "due" : "" }, p.due ?? String(p.count)),
       ),
     ),
   );

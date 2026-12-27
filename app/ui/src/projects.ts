@@ -7,6 +7,7 @@ import type { LogLine } from "./entries";
 import { addDays, daysBetween, monday, plural, relative, short, weekSpan, weeksText } from "./format";
 import { dominant, inWords, lamp } from "./kinds";
 import { set, state, visibleTracks } from "./store";
+import { summary, tileTraffic } from "./traffic";
 import type { Snapshot, Tier, Track } from "./types";
 import { TIER_LABEL } from "./types";
 
@@ -64,22 +65,24 @@ function tile(t: Track, snap: Snapshot): HTMLElement {
   // The rows have no room for a date, so the ring carries the number.
   const tally = [next ? h("span.plan-n", null, h("i.sw.plan", { "aria-hidden": "true", style: lamp(dominant(next.counts)) }), String(planned.length)) : null, idea];
   // Small tiles leave these out, so every tile says them in full on hover and to a screen reader.
+  const found = state.traffic?.[t.id];
   const about = [
     last ? sentence(last) : "No work logged yet",
     quiet ? (t.cadence ? `Quiet for longer than its cadence, every ${weeksText(t.cadence)}` : `Quiet for more than ${quietWeeks()} weeks`) : null,
     next ? sentence(next) : "Nothing scheduled",
     planned.length > 1 ? `${planned.length} scheduled in all` : null,
     ideas ? plural(ideas, "idea") : null,
+    found ? `Google: ${summary(found)}` : null,
   ]
     .filter(Boolean)
     .join("\n");
 
   const body =
     size === "large"
-      ? [h("span.name", null, t.name), when, h("span.note", null, swatch, last ? text(last) : ""), h("span.coming", null, plan, idea)]
+      ? [h("span.name", null, t.name), h("span.sub", null, when, tileTraffic(t.id)), h("span.note", null, swatch, last ? text(last) : ""), h("span.coming", null, plan, idea)]
       : size === "medium"
-        ? [h("span.name", null, t.name), h("span.did", null, swatch, when, last && text(last) ? `, ${text(last)}` : null), next || idea ? h("span.coming", null, next ? plan : null, idea) : null]
-        : [h("span.name", null, t.name), ...tally, when];
+        ? [h("span.name", null, t.name), h("span.did", null, swatch, when, last && text(last) ? `, ${text(last)}` : null), tileTraffic(t.id), next || idea ? h("span.coming", null, next ? plan : null, idea) : null]
+        : [h("span.name", null, t.name), ...tally, tileTraffic(t.id), when];
   return h(
     "li",
     null,

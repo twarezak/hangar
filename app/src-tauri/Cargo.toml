@@ -15,6 +15,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 chrono = { version = "0.4.46", default-features = false, features = ["std", "clock"] }
 hangar-core = { version = "0.1.0", path = "../../crates/hangar-core" }
+hangar-gsc = { version = "0.1.0", path = "../../crates/hangar-gsc" }
 notify = "9.0.1"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"

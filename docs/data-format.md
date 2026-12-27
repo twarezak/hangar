@@ -88,6 +88,30 @@ The `<id>` of a project is its card's file name without `.json`, for example `ex
 
 `hangar seo` makes these changes from the command line: `list`, `done`, `reopen`, `move` and `audit`. It finds a check by part of its text or by its date. `audit` sets `lastAudit` and `nextAudit`, 6 months later unless you pass `--next`.
 
+### Checks that measure themselves
+
+A check about clicks, positions or indexing can say what to measure in `measure`. Hangar then compares the numbers before and after the change, using its [Search Console archive](search-console.md).
+
+```json
+{
+  "date": "2027-01-10",
+  "measure": [
+    { "metric": "ctr", "pages": ["/recipes/rye-bread"], "since": "2026-11-29" },
+    { "queries": ["rye bread recipe"], "since": "2026-11-29" }
+  ],
+  "what": "Rye bread after the new title"
+}
+```
+
+- `since` is the day the change went live. Without it you only see the last 28 days next to the 28 before, with no verdict.
+- `pages` are paths and `queries` are exact queries. Either can end with `*`. Everything in one measure is added up, so give queries you want judged separately a measure each. With neither, the whole site is measured.
+- `metric: "ctr"` judges the click rate, for a new title or description.
+- `compare: "year"` compares with the same weeks a year earlier, for seasonal content.
+- `country` is three letters (`deu`), `type` is `web` or `image`, and `label` replaces the list of pages in the result.
+- `index: true` also shows whether Google has the pages in its index.
+
+Date the check at least 4 weeks after `since`, better 6. `hangar seo results` prints the results of due checks, `--all` those of later ones too. The app shows them under each check. A result never closes a check: read it, then mark the check done.
+
 ## Ideas
 
 ```json

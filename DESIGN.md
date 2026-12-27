@@ -339,6 +339,14 @@ Tactile keys rather than flat links.
 - **Date:** a button with a `rule-strong` underline that opens the move form in place of the row.
 - **Done today:** the row stays, struck through in `ink-3`, so a wrong tick can be taken back. In Up next it moves to "SEO checks done today" at the end.
 
+### Clicks from Google
+- **One grid:** the strip on a project page has a row each for weeks, the chart, the numbers and the work, all on the same columns. Row names sit in a column on the left, stay there when the weeks scroll, and carry the swatches, so there is no legend.
+- **Numbers, always shown:** every bar has its value under it (`5.2k`), with the year earlier and the change below. Pointing at a week only adds impressions and position. Figures are 12px on the narrow width axis, and a column is at least 32px.
+- **Chart:** bars are 52% ink and the year earlier is a 2px ink line. It takes no lamp colour, because lamps mean kinds of work. Its checkbox is in the row name.
+- **Above it:** clicks of the last 28 days, then the change on the 28 before and on a year earlier, at 20px.
+- **Room:** empty weeks at the end are left out, down to four after this one.
+- **Tiles:** clicks in ink at 650 weight, the change beside them in secondary ink. A fall is not red: it is often the season.
+
 ### Project tabs
 - **Place:** the left column under the week strip, beside the Shiplog, which is always on screen. The tabs are view keys (32px, the open one in the key pair) with a count. When something is due, the count says so ("2 due") at 700 weight.
 - **Order:** Scheduled, Ideas, SEO. A new kind of section gets a tab of its own and is never stacked below another one. The tab is the section's heading, so the panel has none.

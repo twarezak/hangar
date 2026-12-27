@@ -6,6 +6,7 @@ import { fact, focusFirst, focusIn, h } from "./dom";
 import { addDays, addMonths, lateness, short } from "./format";
 import { saved } from "./data";
 import { prose } from "./prose";
+import { resultOf } from "./results";
 import { set, state, track } from "./store";
 import type { CheckRef, SeoDoc, Snapshot, Track } from "./types";
 
@@ -169,7 +170,7 @@ function checkRow(site: string, c: CheckRef & { done?: boolean }, today: string,
           },
           short(c.date),
         ),
-    h("span.check-text", null, prose(`check|${site}|${c.what}`, c.what)),
+    h("div.check-text", null, prose(`check|${site}|${c.what}`, c.what), c.done ? null : resultOf(site, c)),
   );
 }
 
@@ -219,6 +220,7 @@ export function seoSection(site: string, seo: SeoDoc | undefined, today: string)
         seo.nextAudit && seo.nextAudit <= today
           ? fact("Next audit", `${short(seo.nextAudit)}, ${lateness(seo.nextAudit, today)}`, "late")
           : fact("Next audit", seo.nextAudit ? short(seo.nextAudit) : "None"),
+        state.results?.newest ? fact("Search Console data", `Up to ${short(state.results.newest)}`) : null,
       )
     : h("p.quiet", null, "No audits or checks recorded for this project.");
   return h(
@@ -227,6 +229,7 @@ export function seoSection(site: string, seo: SeoDoc | undefined, today: string)
     h("div.panel-top", null, facts, auditing ? null : auditButton(site, "ghost small")),
     auditing ? auditForm(site, seo, today) : null,
     checks.length ? h("ul.checks", null, checks.map((c) => checkRow(site, c, today, msg))) : seo ? h("p.quiet", null, "No open checks.") : null,
+    state.resultsError ? h("p.form-msg.err", null, `Check results are missing. ${state.resultsError}`) : null,
     msg,
   );
 }

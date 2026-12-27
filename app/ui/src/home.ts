@@ -315,7 +315,7 @@ export function renderHome(app: HTMLElement, keys: (keyof State)[], redraw: Redr
     // The week strip moves even with a form open above it.
     const moved = state.shift !== shownShift;
     shownShift = state.shift;
-    if (all || has("project", "selectedCol", "logFor", "seoForm", "ideaForm", "panel", "editing", "cardForm")) redraw(projectRoot, () => renderProject(projectRoot, site), moved || has("panel"));
+    if (all || has("project", "selectedCol", "logFor", "seoForm", "ideaForm", "panel", "editing", "cardForm", "results", "resultsError", "traffic", "search", "series", "yearBefore")) redraw(projectRoot, () => renderProject(projectRoot, site), moved || has("panel"));
     return;
   }
   // A form left here would come back as it was, even after a save. Unsaved
@@ -338,7 +338,7 @@ function drawView(has: (...k: (keyof State)[]) => boolean, all: boolean, redraw:
   } else if (state.view === "map") {
     if (all || has("view", "project", "cardForm", "filter", "back", "showHold", "hits")) renderMap(has("session", "view"));
     else if (has("cursor", "hover")) renderLcd();
-  } else if (all || has("view", "project", "filter", "logFor", "seoForm", "editing", "cardForm", "changes", "keepFolded", "openRows", "schedule", "doneWeeks", "workTypes")) {
+  } else if (all || has("view", "project", "filter", "logFor", "seoForm", "editing", "cardForm", "changes", "keepFolded", "openRows", "schedule", "doneWeeks", "workTypes", "results", "traffic")) {
     if (state.view === "next") redraw(nextRoot, () => renderNext(nextRoot), has("filter"));
     else redraw(scheduleRoot, () => renderSchedule(scheduleRoot), has("filter", "doneWeeks", "workTypes"));
   }

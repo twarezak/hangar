@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/hangar-core", "crates/hangar-cli", "app/src-tauri"]
+members = ["crates/hangar-core", "crates/hangar-cli", "crates/hangar-gsc", "app/src-tauri"]
 resolver = "2"
 
 [workspace.package]

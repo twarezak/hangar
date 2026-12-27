@@ -1,0 +1,88 @@
+{
+  "newest": "2026-12-17",
+  "checks": [
+    {
+      "site": "bakery.example",
+      "date": "2026-12-10",
+      "what": "Positions and CTR of the five refreshed recipes",
+      "outcomes": [
+        {
+          "subject": "Five refreshed recipes",
+          "verdict": "ctrUp",
+          "text": "CTR up",
+          "detail": "CTR +63%",
+          "before": {
+            "first": "2026-09-17",
+            "last": "2026-10-28",
+            "clicks": 212,
+            "impressions": 18940,
+            "ctr": 0.011193241816261879,
+            "position": 8.1
+          },
+          "after": {
+            "first": "2026-11-05",
+            "last": "2026-12-16",
+            "clicks": 391,
+            "impressions": 21420,
+            "ctr": 0.018253968253968255,
+            "position": 7.8
+          },
+          "index": []
+        },
+        {
+          "subject": "“rye bread recipe”",
+          "verdict": "hurt",
+          "text": "Hurt",
+          "detail": "clicks -41%, rest of the site +12%",
+          "before": {
+            "first": "2026-09-17",
+            "last": "2026-10-28",
+            "clicks": 96,
+            "impressions": 4210,
+            "ctr": 0.02280285035629454,
+            "position": 4.2
+          },
+          "after": {
+            "first": "2026-11-05",
+            "last": "2026-12-16",
+            "clicks": 57,
+            "impressions": 3980,
+            "ctr": 0.014321608040201005,
+            "position": 6.4
+          },
+          "index": []
+        },
+        {
+          "subject": "/recipes/bagels",
+          "verdict": "new",
+          "text": "New, has impressions",
+          "detail": "no impressions before the change",
+          "before": {
+            "first": "2026-09-17",
+            "last": "2026-10-28",
+            "clicks": 0,
+            "impressions": 0,
+            "ctr": 0,
+            "position": null
+          },
+          "after": {
+            "first": "2026-11-05",
+            "last": "2026-12-16",
+            "clicks": 14,
+            "impressions": 1320,
+            "ctr": 0.010606060606060607,
+            "position": 11.3
+          },
+          "index": [
+            {
+              "page": "/recipes/bagels",
+              "state": "Submitted and indexed",
+              "lastCrawl": "2026-12-14"
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  ]
+}

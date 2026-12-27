@@ -1079,7 +1079,7 @@ h2 {
   min-width: 0;
 }
 .tiles.small {
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
   gap: 0 28px;
 }
 .tile {
@@ -1580,6 +1580,262 @@ h2 {
   line-height: 26px;
 }
 
+/* Clicks from Google, on the columns of the strip. In ink: the lamps mean kinds of work. */
+.traffic-head {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.traffic-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+}
+.traffic-title h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.traffic-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 40px;
+  margin: 0;
+}
+.traffic-figures dt {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.traffic-figures dd {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 28px;
+}
+.traffic-figures span {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.strip.named {
+  --gutter: 118px;
+}
+.strip.named .strip-heads,
+.strip.named .strip-pads,
+.traffic-plot,
+.traffic-row {
+  display: grid;
+  grid-template-columns: var(--gutter) repeat(var(--cols), minmax(32px, 1fr));
+}
+/* The names stay in place when the weeks scroll. */
+.gutter {
+  position: sticky;
+  left: -14px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: -14px;
+  padding-left: 14px;
+  background: var(--panel-2);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.strip-heads .gutter {
+  grid-row: 1 / -1;
+  align-items: end;
+  color: var(--ink-3);
+}
+.gutter label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.gutter label:hover {
+  color: var(--ink);
+}
+.gutter input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--key);
+}
+.gutter .bar,
+.gutter .year {
+  flex: none;
+  width: 10px;
+}
+.gutter .bar {
+  height: 10px;
+}
+.traffic-plot {
+  position: relative;
+  height: 132px;
+  margin-top: 14px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.scale span {
+  position: absolute;
+  right: 8px;
+  transform: translateY(50%);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--ink-3);
+}
+.lines {
+  position: absolute;
+  inset: 0 0 0 var(--gutter);
+  pointer-events: none;
+}
+.lines i {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid var(--rule);
+}
+.traffic-week {
+  position: relative;
+}
+.traffic-plot .bar {
+  position: absolute;
+  inset: auto 4px 0;
+  max-width: 24px;
+  min-height: 1px;
+  margin-inline: auto;
+}
+.traffic-plot .year {
+  position: absolute;
+  inset-inline: 1px;
+  transform: translateY(1px);
+}
+.gutter .bar,
+.traffic-plot .bar {
+  background: color-mix(in oklab, var(--ink) 52%, var(--panel-2));
+  border-radius: 3px 3px 0 0;
+}
+.traffic-plot .bar.partial {
+  opacity: 0.45;
+}
+.gutter .year,
+.traffic-plot .year {
+  z-index: 1;
+  height: 2px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--panel-2);
+}
+.traffic-row > span {
+  height: 24px;
+  line-height: 24px;
+  text-align: center;
+  font-size: 12px;
+  font-stretch: 84%;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+.traffic-row.now {
+  margin-top: 2px;
+}
+.traffic-row.now > span {
+  font-weight: 650;
+  color: var(--ink);
+}
+.traffic-row.now > span.partial {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.traffic-row > span[data-col],
+.traffic-week[data-col] {
+  cursor: pointer;
+}
+.strip.named .strip-pads {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.traffic-week.pointed,
+.traffic-row > .pointed,
+.traffic-week.picked,
+.traffic-row > .picked {
+  background: color-mix(in oklab, var(--ink) 9%, transparent);
+}
+
+.moved {
+  width: 100%;
+  margin-top: 20px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.moved caption {
+  padding-bottom: 4px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 650;
+}
+.moved th,
+.moved td {
+  padding: 4px 0 4px 14px;
+  border-top: 1px solid var(--rule);
+  text-align: right;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.moved thead th {
+  border-top: 0;
+  color: var(--ink-3);
+}
+.moved th:first-child {
+  width: 100%;
+  max-width: 0;
+  padding-left: 0;
+  text-align: left;
+}
+.moved td {
+  color: var(--ink);
+}
+.moved-name {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  color: var(--ink);
+  font-size: 13px;
+}
+.moved-name:hover,
+.moved-name[aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.moved-name[aria-pressed="true"] {
+  font-weight: 650;
+}
+
+.tile .sub {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+.tile .traffic {
+  white-space: nowrap;
+}
+.tile .traffic b {
+  color: var(--ink);
+  font-weight: 650;
+}
+.tile .traffic .by {
+  margin-left: 6px;
+}
+.tile.small .traffic {
+  flex: none;
+}
+
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
@@ -1692,6 +1948,59 @@ h2 {
 .checks li.done .check-text {
   color: var(--ink-3);
   text-decoration: line-through;
+}
+/* What Search Console says, under the check it answers. */
+.outcomes,
+.no-result {
+  margin: 4px 0 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.outcomes {
+  list-style: none;
+  padding: 0;
+}
+.checks .outcomes li {
+  display: block;
+  border: 0;
+  padding: 0;
+  line-height: inherit;
+}
+.checks .outcomes li + li {
+  margin-top: 8px;
+}
+.outcomes p {
+  margin: 0;
+  max-width: 75ch;
+}
+.outcomes strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+.outcomes strong.worse {
+  color: var(--clip-text);
+}
+.outcomes dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin: 0;
+}
+.outcomes dl > div {
+  display: flex;
+  gap: 6px;
+}
+.outcomes dt {
+  color: var(--ink-3);
+}
+.outcomes dd {
+  margin: 0;
+  color: var(--ink);
+}
+.outcomes .to {
+  margin: 0 4px;
+  color: var(--ink-3);
 }
 .checks li.editing {
   grid-template-columns: 1fr;

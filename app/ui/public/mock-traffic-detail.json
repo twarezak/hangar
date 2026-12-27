@@ -1,0 +1,121 @@
+{
+ "bakery.example": {
+  "pages": {
+   "up": [
+    {
+     "name": "/recipes/rye-bread",
+     "last": {
+      "clicks": 480,
+      "impressions": 14400,
+      "position": 4.1
+     },
+     "before": {
+      "clicks": 310,
+      "impressions": 9300,
+      "position": 4.1
+     }
+    },
+    {
+     "name": "/recipes/bagels",
+     "last": {
+      "clicks": 34,
+      "impressions": 1020,
+      "position": 11.3
+     },
+     "before": {
+      "clicks": 0,
+      "impressions": 0,
+      "position": 11.3
+     }
+    }
+   ],
+   "down": [
+    {
+     "name": "/recipes/pretzels",
+     "last": {
+      "clicks": 140,
+      "impressions": 4200,
+      "position": 6.8
+     },
+     "before": {
+      "clicks": 220,
+      "impressions": 6600,
+      "position": 6.8
+     }
+    }
+   ]
+  },
+  "queries": {
+   "up": [
+    {
+     "name": "rye bread recipe",
+     "last": {
+      "clicks": 151,
+      "impressions": 4530,
+      "position": 3.9
+     },
+     "before": {
+      "clicks": 96,
+      "impressions": 2880,
+      "position": 3.9
+     }
+    }
+   ],
+   "down": [
+    {
+     "name": "soft pretzels",
+     "last": {
+      "clicks": 41,
+      "impressions": 1230,
+      "position": 7.4
+     },
+     "before": {
+      "clicks": 88,
+      "impressions": 2640,
+      "position": 7.4
+     }
+    }
+   ]
+  },
+  "near": [
+   {
+    "name": "sourdough starter",
+    "last": {
+     "clicks": 4,
+     "impressions": 2890,
+     "position": 9.6
+    },
+    "before": {
+     "clicks": 2,
+     "impressions": 2410,
+     "position": 10.8
+    }
+   }
+  ]
+ },
+ "garden.example": {
+  "pages": {
+   "up": [],
+   "down": [
+    {
+     "name": "/seed-calendar",
+     "last": {
+      "clicks": 31,
+      "impressions": 930,
+      "position": 8.2
+     },
+     "before": {
+      "clicks": 90,
+      "impressions": 2700,
+      "position": 8.2
+     }
+    }
+   ]
+  },
+  "queries": {
+   "up": [],
+   "down": []
+  },
+  "near": []
+ }
+}

@@ -120,7 +120,7 @@ function duePart(t: Track, weeks: Week[]): { late: [number, number]; dueCol: num
 export function projectPads(t: Track, weeks: Week[]): HTMLElement[] {
   const { late, dueCol } = duePart(t, weeks);
   const focusCol = state.selectedCol ?? Math.max(0, currentCol());
-  return t.cells.map((c, i) => {
+  return t.cells.slice(0, weeks.length).map((c, i) => {
     const el = pad(t, weeks[i], c, i, late, dueCol);
     // The map's cursor means nothing here.
     el.classList.remove("cursor");

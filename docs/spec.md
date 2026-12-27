@@ -14,7 +14,7 @@ Inspiration: [OpenBoard](https://igorsyrbu.github.io/openboard/) (local, native,
 
 1. **The source of truth is a folder of JSON files**, ideally a git repository. One record is one file, formatted the same way every time (2-space indent, fixed key order), so diffs stay small and parallel work from several places rarely conflicts.
 2. **Agents don't need the app.** They work as with any repo: `git pull --rebase`, edit files, validate, commit and push. The app must never require anything an agent can't do with a text editor.
-3. **The app watches the folder** and shows changes made by an agent or by git right away. It has no database of its own. Any cache (a search index, for example) can be deleted at any time and rebuilt from the files.
+3. **The app watches the folder** and shows changes made by an agent or by git right away. The only database is the optional [Search Console archive](search-console.md), kept outside the folder. Any cache (a search index, for example) can be deleted at any time and rebuilt from the files.
 4. **The app writes the same format** agents do and keeps fields it doesn't know.
 5. **One validation for everyone**: JSON Schema files in the repo, used by the app, the CLI and agents. The data folder has a `README.md` that describes the data model for agents.
 6. **A `hangar` CLI** for agents and for terminal work: `hangar log <project> --new 1 --note "..."` creates or updates today's entry, `hangar next` shows "What's next", `hangar entry` lists, edits, merges and deletes entries, `hangar seo` lists and updates SEO checks and audits, `hangar idea` lists and updates ideas, `hangar check` validates the data. Later, an MCP server with the same commands. Editing the files by hand always stays allowed.
@@ -63,7 +63,7 @@ Folder names and the `site` field stay as they are in version 1, so agents worki
 
 - Tasks per project, also stored as files.
 - Reading publishing schedules from project repos (`schedule`) and comparing them with planned entries.
-- Search Console and GA4 data on the project card (traffic, trend).
+- GA4 data on the project page, and traffic as a reason in "What's next". (Search Console traffic and results of SEO checks are done.)
 - A menu bar item with "What's next" and SEO check reminders.
 - An MCP server.
 

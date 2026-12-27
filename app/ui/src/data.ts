@@ -3,7 +3,7 @@ import { api } from "./api";
 import { diskChanges } from "./changes";
 import { focusFirst, focusIn, focusLost } from "./dom";
 import type { State } from "./store";
-import type { Snapshot } from "./types";
+import type { Series, Snapshot } from "./types";
 import { colOf } from "./weeks";
 import { addDays, daysBetween, monday } from "./format";
 import { shiftLimits } from "./window";
@@ -37,6 +37,53 @@ export async function refresh(changed: string[] = [], own: string[] = []) {
   set({ snap, shift, loadError: null, hits, ...sameWeeks(before, snap), ...(before ? unseen(before, snap, own) : {}) });
   if (hits.size) setTimeout(() => set({ hits: new Set() }), 1200);
   void api.git().then((git) => set({ git }));
+  void readArchive();
+}
+
+/** Reads the Search Console archive again. A fetch outside the app updates it. */
+export async function readArchive() {
+  let next: Pick<State, "results" | "traffic" | "resultsError">;
+  try {
+    const [results, traffic] = await Promise.all([api.results(), api.traffic()]);
+    next = { results, traffic, resultsError: null };
+  } catch (err) {
+    next = { results: null, traffic: null, resultsError: String(err) };
+  }
+  const { results, traffic, resultsError } = state;
+  if (JSON.stringify(next) !== JSON.stringify({ results, traffic, resultsError })) set({ ...next, search: null });
+}
+
+let reading: string | null = null;
+
+/** Reads what moved in a project, once until the archive changes. */
+export async function readSearch(site: string) {
+  if (state.search?.site === site || reading === site) return;
+  reading = site;
+  let search: State["search"];
+  try {
+    search = { site, detail: await api.trafficDetail(site), error: null };
+  } catch (err) {
+    search = { site, detail: null, error: String(err) };
+  }
+  // Another project may have been opened in the meantime.
+  if (reading !== site) return;
+  reading = null;
+  set({ search });
+}
+
+/** Puts one page or query on the chart; the one already there goes back to the whole site. */
+export async function showSeries(site: string, kind: Series["kind"], name: string) {
+  const at = state.series;
+  if (at?.site === site && at.kind === kind && at.name === name) return set({ series: null });
+  try {
+    const weeks = await api.trafficSeries(site, kind, name);
+    if (!weeks || state.project !== site) return;
+    set({ series: { site, kind, name, weeks } });
+    // The lists are long, and the chart is above them.
+    document.querySelector(".traffic-head")?.scrollIntoView({ block: "nearest" });
+  } catch (err) {
+    set({ toast: String(err) });
+  }
 }
 
 /** The shift asked for last; the screen follows once its weeks are read. */

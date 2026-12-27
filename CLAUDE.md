@@ -17,7 +17,7 @@ Everything in the repo is in English: interface, messages, code, comments, commi
 
 ## Data and agents (the overriding rule)
 
-- The source of truth is the JSON files in the user's data folder, one document per file. The app has no database of its own, and any cache must be rebuildable from the files.
+- The source of truth is the JSON files in the user's data folder, one document per file. Any cache must be rebuildable from the files. The one database is the Search Console archive, which holds only data from Google and sits outside the data folder (`docs/search-console.md`).
 - An agent must be able to do everything the app does by editing files. Don't add features that only work through the UI.
 - Writes keep unknown fields, use fixed formatting (2 spaces, stable key order) and are atomic (write a temporary file, then rename).
 - A change to the data format needs updated JSON Schemas, a description in `docs/`, and either backward compatibility or an explicit migration with a test.

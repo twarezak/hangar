@@ -164,3 +164,19 @@ The thresholds started as constants and are now `limits` in `settings.json`, see
 **Decision.** Deleting a project removes its card and every entry, history, SEO and ideas file. The app first asks and names what goes, and `hangar project delete` only lists the files unless it gets `--yes`. The app sends the entries it named, and nothing is deleted if there are others by then. The card is removed last, so an interrupted deletion can be run again.
 
 **Consequences.** Hangar has no undo or trash. Files committed to git can be restored from there. Work of a deleted project also disappears from the shares of work and the welcome dial. A project to keep but not work on goes on hold.
+
+## 2026-12-27: Search Console data is in a database outside the data folder
+
+**Context.** SEO checks such as "see if the new title helped" were done by hand and piled up. Judging them needs daily numbers for every page and query, millions of rows, and Search Console drops them after 16 months. The rule so far was that Hangar has no database and any cache can be rebuilt from the files.
+
+**Decision.** The rule still holds for everything the user or an agent writes: projects, entries, checks and ideas stay in JSON files under git. Search Console data goes into a SQLite archive in the user's own folders, and the key and the path of the archive are set in a config file there. The `hangar-gsc` crate holds the database, the Google API and the judging, so `hangar-core` stays free of all three. A check says what to measure in its file, and the result is computed on reading and never stored. Only the CLI fetches, on the user's schedule. The app reads.
+
+**Consequences.** The archive needs its own backup. On a computer without it, checks look as they did before. The verdict depends on constants in `measure.rs`, so changing them changes past results too.
+
+## 2026-12-27: Traffic sits on the weeks of work
+
+**Context.** The archive was used only for SEO checks. Search Console itself shows traffic well, but it does not know what was done in a project and when.
+
+**Decision.** Clicks are drawn on the same week columns as the work, with the year before for the season. Tiles carry the last 28 days. A Search tab lists what moved, and there are no filters by country or device: the link to Search Console is for that. Lateness and "Up next" do not depend on traffic yet.
+
+**Consequences.** `traffic.rs` sums the archive on every read, which takes under half a second for a few dozen sites. Anything the app shows is also in `hangar gsc traffic --json`.

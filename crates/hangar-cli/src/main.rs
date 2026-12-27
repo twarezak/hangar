@@ -1,6 +1,7 @@
 //! `hangar`: the command line for people and agents.
 
 mod entry;
+mod gsc;
 mod idea;
 mod project;
 mod seo;
@@ -76,6 +77,9 @@ enum Command {
     Entry(entry::EntryCommand),
     /// Show the work types and limits from settings.json.
     Settings,
+    /// Keep Search Console data and compare before and after a change.
+    #[command(subcommand)]
+    Gsc(gsc::GscCommand),
     /// List and update SEO checks and audits.
     #[command(subcommand)]
     Seo(seo::SeoCommand),
@@ -261,6 +265,7 @@ fn main() -> ExitCode {
             print_settings(&ws.settings);
             ExitCode::SUCCESS
         }
+        Command::Gsc(command) => gsc::run(&ws, today, command),
         Command::Seo(command) => seo::run(&ws, today, command),
         Command::Idea(command) => idea::run(&ws, today, command),
         Command::Snapshot { back, ahead } => {
