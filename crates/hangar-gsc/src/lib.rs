@@ -10,6 +10,8 @@ pub mod db;
 pub mod fetch;
 pub mod measure;
 pub mod results;
+pub mod schedule;
+pub mod sync;
 pub mod traffic;
 
 pub use config::Config;

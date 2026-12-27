@@ -2,6 +2,7 @@
 
 mod git;
 mod platform;
+mod search_console;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -410,10 +411,17 @@ fn git_status(state: State<'_, AppState>) -> Result<git::GitStatus, String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    if std::env::args().any(|a| a == search_console::FETCH) {
+        // The folder Tauri uses for this app's identifier.
+        let settings = dirs::config_dir().map(|d| settings::load(&d.join("dev.hangar.desktop")));
+        let data = settings.and_then(|s| s.data_dir);
+        std::process::exit(search_console::fetch_and_exit(data.as_deref()));
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
+            app.manage(search_console::Fetching::default());
             let config_dir = app.path().app_config_dir()?;
             app.manage(AppState {
                 config_dir,
@@ -444,6 +452,11 @@ pub fn run() {
             traffic,
             traffic_detail,
             traffic_series,
+            search_console::search_console,
+            search_console::search_console_key,
+            search_console::search_console_access,
+            search_console::search_console_fetch,
+            search_console::search_console_schedule,
             idea_add,
             idea_change,
             settings_save,

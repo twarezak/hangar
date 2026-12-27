@@ -2420,6 +2420,89 @@ strong.worse {
   width: 100%;
   max-width: 720px;
 }
+.gsc {
+  display: grid;
+  gap: 12px;
+}
+.gsc .setting {
+  display: flex;
+  flex-wrap: wrap;
+  padding-bottom: 0;
+}
+.gsc .setting-name {
+  flex: 0 0 136px;
+}
+/* What belongs to a row starts where its value does. */
+.gsc .setting ~ .hint,
+.gsc-left,
+.gsc-errors {
+  margin-left: 148px;
+}
+.gsc .hint a {
+  color: var(--ink);
+}
+.gsc .setting > code,
+.gsc .setting > span:not(.setting-name) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gsc-daily {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.gsc input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--key);
+}
+.gsc input[type="time"] {
+  padding: 4px 8px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--enclosure);
+  border: 1px solid var(--rule-strong);
+  border-radius: 5px;
+}
+.gsc input[type="time"]:disabled {
+  color: var(--ink-3);
+}
+.gsc progress {
+  width: 160px;
+  height: 6px;
+  accent-color: var(--key);
+}
+.gsc-left ul,
+.gsc-errors {
+  list-style: none;
+  max-width: 720px;
+  padding: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.gsc-left ul {
+  margin: 6px 0 0;
+}
+.gsc-errors {
+  margin-block: 0;
+}
+.gsc-left li,
+.gsc-errors li {
+  padding: 5px 0;
+  border-top: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+.gsc-left b {
+  display: inline-block;
+  min-width: 220px;
+  margin-right: 12px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.gsc-errors li {
+  color: var(--clip-text);
+}
 .types-box {
   width: 100%;
   max-width: 720px;

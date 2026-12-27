@@ -14,6 +14,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 chrono = { version = "0.4.46", default-features = false, features = ["std", "clock"] }
+dirs = "7.0.0"
 hangar-core = { version = "0.1.0", path = "../../crates/hangar-core" }
 hangar-gsc = { version = "0.1.0", path = "../../crates/hangar-gsc" }
 notify = "9.0.1"

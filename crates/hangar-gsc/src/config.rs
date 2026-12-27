@@ -68,6 +68,30 @@ impl Config {
     }
 }
 
+/// Sets the key and keeps everything else in the file.
+pub fn save_key(path: &Path, key: &Path) -> Result<()> {
+    let failed = |e: String| Error(format!("{}: {e}", path.display()));
+    let mut file: serde_json::Map<String, serde_json::Value> = match std::fs::read_to_string(path) {
+        Ok(text) => serde_json::from_str(&text).map_err(|e| failed(e.to_string()))?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Default::default(),
+        Err(e) => return Err(failed(e.to_string())),
+    };
+    file.insert("key".into(), short(key).into());
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| failed(e.to_string()))?;
+    }
+    let text = hangar_core::write::to_canonical_string(&file.into());
+    hangar_core::write::write_atomic(path, &text).map_err(|e| failed(e.to_string()))
+}
+
+/// The path with `~` for the home folder, as people write it.
+pub fn short(path: &Path) -> String {
+    match dirs::home_dir().and_then(|h| Some(path.strip_prefix(h).ok()?.to_path_buf())) {
+        Some(rest) => format!("~/{}", rest.display()),
+        None => path.display().to_string(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -88,7 +112,12 @@ mod tests {
         assert_eq!(c.key, Some(dirs::home_dir().unwrap().join("key.json")));
         assert_eq!(c.database, PathBuf::from("/tmp/a.sqlite"));
 
+        save_key(&file, &dirs::home_dir().unwrap().join("other.json")).unwrap();
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(text.contains(r#""key": "~/other.json""#) && text.contains("a.sqlite"));
+
         std::fs::write(&file, "{").unwrap();
+        assert!(save_key(&file, Path::new("/k.json")).is_err());
         assert!(Config::from_file(&file).unwrap_err().0.contains("c.json"));
     }
 }

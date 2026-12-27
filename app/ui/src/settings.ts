@@ -6,6 +6,7 @@ import { draftNote, dropDraft, keepDraft, restore } from "./drafts";
 import { focusFirst, h, icon } from "./dom";
 import { runner } from "./entries";
 import { lamp } from "./kinds";
+import { searchConsoleSection } from "./search-console";
 import { setStartView, startView, state } from "./store";
 import type { View } from "./store";
 import { setTheme, theme } from "./theme";
@@ -187,6 +188,7 @@ export function settingsView(): HTMLElement {
     "div.settings",
     null,
     snap ? dataForm(snap) : null,
+    searchConsoleSection(),
     h(
       "section",
       { "aria-labelledby": "this-computer" },

@@ -269,6 +269,40 @@ export interface Series {
   weeks: TrafficWeek[];
 }
 
+export interface FetchRun {
+  /** Local time, "2026-12-27 10:15". */
+  at: string;
+  properties: number;
+  batches: number;
+  inspected: number;
+  errors: string[];
+}
+
+/** What there is to know about Search Console on this computer. */
+export interface SearchConsole {
+  key: string | null;
+  /** To add as a user of each property. */
+  email: string | null;
+  error: string | null;
+  database: string | null;
+  megabytes: number | null;
+  newest: string | null;
+  lastRun: FetchRun | null;
+  fetching: boolean;
+  schedule: Schedule;
+}
+
+export interface Schedule {
+  supported: boolean;
+  time: string | null;
+}
+
+export interface SiteAccess {
+  site: string;
+  property: string | null;
+  access: "ready" | "denied" | "unknown";
+}
+
 export interface GitStatus {
   repo: boolean;
   branch: string | null;

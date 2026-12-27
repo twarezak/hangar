@@ -4,9 +4,18 @@ Search Console deletes data after 16 months. Hangar can keep its own copy and us
 
 ## Setup
 
-1. In Google Cloud, enable the Search Console API, create a service account and download its JSON key.
-2. In Search Console, add the account's email address as a user of each property.
-3. Create `hangar/search-console.json` in your config folder. On macOS that is `~/Library/Application Support`, on Linux `~/.config`.
+1. In [Google Cloud](https://console.cloud.google.com/), create a project, enable the Search Console API, create a service account and download its JSON key. Keep the file somewhere outside your repositories.
+2. In Hangar open Settings (⌘,), go to Search Console and choose the key.
+3. Copy the address of the key shown there. In [Search Console](https://search.google.com/search-console) open each property, then Settings and Users, and add the address as a user. Google has no way to do this for all properties at once.
+4. Back in Hangar, "Check again" shows which websites are ready. A project is matched by `analytics.gsc` on its card, otherwise by its domain.
+5. Choose "Download now". The first download goes back 16 months and can take several minutes.
+6. On macOS, turn on "Every day". The download then also runs while Hangar is closed. If the Mac sleeps at that time, it runs on waking.
+
+Settings also show how the last download went, including the daily one.
+
+### Without the app
+
+The settings are in `hangar/search-console.json` in your config folder: `~/Library/Application Support` on macOS, `~/.config` on Linux.
 
 ```json
 { "key": "~/keys/search-console.json", "database": "~/backups/search-console.sqlite" }
@@ -19,7 +28,9 @@ Keep the key and the archive out of the repository with your Hangar data.
 ## Commands
 
 ```sh
+hangar gsc access                    # the address to add, and which websites are ready
 hangar gsc fetch                     # download the days that are missing
+hangar gsc schedule 10:15            # every day at this time (macOS), or off
 hangar gsc status                    # what the archive holds
 hangar gsc traffic                   # clicks of every project, --json for all numbers
 hangar gsc traffic bakery.example    # what gained and lost clicks in one project
@@ -27,7 +38,13 @@ hangar gsc backup copy.sqlite        # a safe copy, also during a fetch
 hangar gsc compare bakery.example --since 2026-11-29 --page /recipes/rye-bread
 ```
 
-Run `hangar gsc fetch` once a day with launchd, cron or a systemd timer. After a break it fetches everything it missed. The first run downloads 16 months, which takes minutes for a few dozen sites. The app reads the archive but never fetches.
+On Linux run `hangar gsc fetch` once a day with cron or a systemd timer, for example:
+
+```
+15 10 * * * hangar --data ~/projects-log gsc fetch
+```
+
+After a break it fetches everything it missed.
 
 Back up the archive. Days older than 16 months exist nowhere else.
 

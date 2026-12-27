@@ -94,6 +94,7 @@ pub fn run(
     source: &dyn Source,
     today: NaiveDate,
     only: Option<&str>,
+    progress: &mut dyn FnMut(usize, usize),
 ) -> Result<Report> {
     let mut properties = source.properties()?;
     properties.retain(|p| only.is_none_or(|o| o == p || o == db::domain(p)));
@@ -160,6 +161,8 @@ pub fn run(
         },
     );
 
+    let mut total: usize = lines.iter().map(|l| l.batches.len()).sum();
+    progress(0, total);
     // Rounds of one batch per line keep each line in order.
     loop {
         let round: Vec<_> = lines
@@ -201,7 +204,10 @@ pub fn run(
                     Err((line, e)) => (line, Err(e)),
                 };
                 match saved {
-                    Ok(()) => report.batches += 1,
+                    Ok(()) => {
+                        report.batches += 1;
+                        progress(report.batches, total);
+                    }
                     Err(e) => {
                         report.errors.push(e);
                         failed.push(line);
@@ -210,6 +216,7 @@ pub fn run(
             },
         );
         for line in failed {
+            total -= lines[line].batches.len() + 1;
             lines[line].batches.clear();
         }
     }
@@ -397,12 +404,20 @@ mod tests {
             },
             today,
             None,
+            &mut |_, _| {},
         )
         .unwrap();
         assert_eq!((r.batches, r.errors.len()), (1, 1));
         assert_eq!(count(&db, "site_day"), 7);
 
-        let r = run(&mut db, &Fake { broken: None }, today, Some("example.com")).unwrap();
+        let r = run(
+            &mut db,
+            &Fake { broken: None },
+            today,
+            Some("example.com"),
+            &mut |_, _| {},
+        )
+        .unwrap();
         assert_eq!((r.batches, r.errors.len()), (2, 0));
         assert_eq!(
             (
@@ -414,12 +429,19 @@ mod tests {
         );
 
         assert_eq!(
-            run(&mut db, &Fake { broken: None }, today, None)
+            run(&mut db, &Fake { broken: None }, today, None, &mut |_, _| {})
                 .unwrap()
                 .batches,
             0
         );
-        assert!(run(&mut db, &Fake { broken: None }, today, Some("other.com")).is_err());
+        assert!(run(
+            &mut db,
+            &Fake { broken: None },
+            today,
+            Some("other.com"),
+            &mut |_, _| {}
+        )
+        .is_err());
     }
 
     #[test]

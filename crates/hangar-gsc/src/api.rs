@@ -87,6 +87,11 @@ impl Google {
         })
     }
 
+    /// The address to add as a user in Search Console.
+    pub fn email(&self) -> &str {
+        &self.key.client_email
+    }
+
     fn token(&self) -> Result<String> {
         let mut held = self.token.lock().unwrap_or_else(|e| e.into_inner());
         if let Some((token, until)) = held.as_ref() {

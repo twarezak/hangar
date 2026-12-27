@@ -7,10 +7,10 @@ use chrono::NaiveDate;
 use clap::Subcommand;
 use hangar_core::model::Measure;
 use hangar_core::store::Workspace;
-use hangar_gsc::api::Google;
 use hangar_gsc::measure::{Outcome, Period, Site};
+use hangar_gsc::sync::{self, Access};
 use hangar_gsc::traffic::{self, Moved, Totals};
-use hangar_gsc::{config, db, fetch, results, Config, Error};
+use hangar_gsc::{db, results, schedule, Config, Error};
 
 use crate::{fail, parse_day};
 
@@ -21,6 +21,10 @@ pub enum GscCommand {
         /// Only this project or property.
         site: Option<String>,
     },
+    /// Show which websites the Google key can read.
+    Access,
+    /// Download every day at a time (HH:MM), or `off`. Without a time: show when.
+    Schedule { time: Option<String> },
     /// Show what the archive holds.
     Status,
     /// Clicks of the last 28 days. With a project also what moved in it.
@@ -75,6 +79,8 @@ fn archive(config: &Config) -> Result<rusqlite::Connection, Error> {
 pub fn run(ws: &Workspace, today: NaiveDate, command: GscCommand) -> ExitCode {
     finish(Config::load().and_then(|config| match command {
         GscCommand::Fetch { site } => fetch(ws, today, &config, site.as_deref()),
+        GscCommand::Access => print_access(ws, &config),
+        GscCommand::Schedule { time } => set_schedule(ws, time.as_deref()),
         GscCommand::Status => status(&config),
         GscCommand::Traffic { site, json } => traffic(ws, &config, site.as_deref(), json),
         GscCommand::Backup { file } => {
@@ -112,32 +118,64 @@ pub fn run(ws: &Workspace, today: NaiveDate, command: GscCommand) -> ExitCode {
 }
 
 fn fetch(ws: &Workspace, today: NaiveDate, config: &Config, only: Option<&str>) -> Run {
-    let key = config.key.as_ref().ok_or_else(|| {
-        let file = config::path().map_or_else(String::new, |p| p.display().to_string());
-        Error(format!("no Google key, set \"key\" in {file}"))
-    })?;
-    let source = Google::new(key)?;
-    let mut db = db::create(&config.database)?;
-    let only = only.map(|o| results::property(ws, o).unwrap_or(o));
-    let report = fetch::run(&mut db, &source, today, only)?;
-    let (asked, errors) = results::inspect(&db, &source, ws, today)?;
+    let run = sync::sync(config, Some(ws), today, only, &mut |_, _| {})?;
     println!(
         "{}: {} properties, {} new batches, {} pages inspected, data up to {}",
-        chrono::Local::now().format("%Y-%m-%d %H:%M"),
-        report.properties,
-        report.batches,
-        asked,
-        results::newest(&db)?.as_deref().unwrap_or("-")
+        run.at,
+        run.properties,
+        run.batches,
+        run.inspected,
+        results::newest(&archive(config)?)?
+            .as_deref()
+            .unwrap_or("-")
     );
-    let errors: Vec<_> = report.errors.into_iter().chain(errors).collect();
-    for e in &errors {
+    for e in &run.errors {
         eprintln!("hangar: {e}");
     }
-    Ok(if errors.is_empty() {
+    Ok(if run.errors.is_empty() {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
     })
+}
+
+fn print_access(ws: &Workspace, config: &Config) -> Run {
+    let google = sync::google(config)?;
+    println!("Add {} as a user of each property.", google.email());
+    for a in sync::access(&google, ws)? {
+        let (state, property) = (a.access, a.property.as_deref().unwrap_or("no property"));
+        let text = match state {
+            Access::Ready => "ready",
+            Access::Denied => "no access",
+            Access::Unknown => "not found",
+        };
+        println!("{text:<10} {:<32} {property}", a.site);
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+fn set_schedule(ws: &Workspace, time: Option<&str>) -> Run {
+    if let Some(time) = time {
+        let program = std::env::current_exe().map_err(|e| Error(e.to_string()))?;
+        let data = ws.root.canonicalize().map_err(|e| Error(e.to_string()))?;
+        let command = [
+            &*program.to_string_lossy(),
+            "--data",
+            &*data.to_string_lossy(),
+            "gsc",
+            "fetch",
+        ];
+        schedule::set((time != "off").then_some(time), &command.map(String::from))?;
+    }
+    let now = schedule::read()?;
+    match (now.supported, now.time) {
+        (_, Some(time)) => println!("Every day at {time}."),
+        (true, None) => println!("No daily download."),
+        (false, None) => {
+            println!("Hangar cannot schedule on this system, use cron or a systemd timer.")
+        }
+    }
+    Ok(ExitCode::SUCCESS)
 }
 
 fn status(config: &Config) -> Run {

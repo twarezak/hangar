@@ -27,18 +27,26 @@ CREATE TABLE IF NOT EXISTS query_day (site INT, type TEXT, query INT, page INT, 
   PRIMARY KEY (site, type, query, page, date, country)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS fetched (site INT, type TEXT, first TEXT, last TEXT, at TEXT, PRIMARY KEY (site, type, first));
 CREATE TABLE IF NOT EXISTS inspection (site INT, url TEXT, state TEXT, last_crawl TEXT, checked TEXT, PRIMARY KEY (site, url));
-PRAGMA user_version = 1;
+";
+
+/// Added in version 2: how the last download went.
+const RUN: &str = "
+CREATE TABLE IF NOT EXISTS run (at TEXT, properties INT, batches INT, inspected INT, errors TEXT);
+PRAGMA user_version = 2;
 ";
 
 pub fn schema(db: &Connection) -> Result<()> {
     let version: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-    if version > 1 {
+    if version > 2 {
         return Err(Error(
             "the Search Console archive was made by a newer Hangar".into(),
         ));
     }
     if version == 0 {
         db.execute_batch(SCHEMA)?;
+    }
+    if version < 2 {
+        db.execute_batch(RUN)?;
     }
     Ok(())
 }
@@ -102,4 +110,26 @@ pub fn find_site(
     Ok(db
         .query_row(&sql, [&wanted], |r| Ok((r.get(0)?, r.get(1)?)))
         .optional()?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn upgrades_an_archive_and_refuses_a_newer_one() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch(SCHEMA).unwrap();
+        db.execute_batch("PRAGMA user_version = 1; INSERT INTO query VALUES (1, 'kept');")
+            .unwrap();
+        schema(&db).unwrap();
+        schema(&db).unwrap();
+        let count = |table: &str| -> i64 {
+            db.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
+                .unwrap()
+        };
+        assert_eq!((count("query"), count("run")), (1, 0));
+        db.pragma_update(None, "user_version", 3).unwrap();
+        assert!(schema(&db).is_err());
+    }
 }
