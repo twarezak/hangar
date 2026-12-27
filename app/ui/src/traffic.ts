@@ -27,6 +27,16 @@ export function summary(t: SiteTraffic): string {
   return [`${clicks(t.last.clicks)} in the 28 days to ${short(t.newest)}`, before && `${before} on the 28 before`, year && `${year} on last year`].filter(Boolean).join(", ");
 }
 
+/** A week of a whole site, and the same week a year earlier. */
+export function siteWeek(site: string, monday: string): { now: TrafficWeek; year: TrafficWeek | undefined } | null {
+  const weeks = state.traffic?.[site]?.weeks;
+  const now = weeks?.find((w) => w.monday === monday);
+  if (!now) return null;
+  const before = addDays(monday, -364);
+  const year = weeks?.find((w) => w.monday === before);
+  return { now, year: year?.days === 7 ? year : undefined };
+}
+
 /** What one week says in words. */
 function weekText(site: string, monday: string): string | null {
   const weeks = weeksOf(site);
@@ -60,7 +70,7 @@ export function pickedText(site: string, monday: string): string | null {
 }
 
 /** "823", "5.2k", "46k": short enough for the column of one week. */
-function brief(n: number): string {
+export function brief(n: number): string {
   if (n < 1000) return String(n);
   if (n < 9950) return `${(n / 1000).toFixed(1)}k`;
   return n < 999_500 ? `${Math.round(n / 1000)}k` : `${(n / 1_000_000).toFixed(1)}M`;

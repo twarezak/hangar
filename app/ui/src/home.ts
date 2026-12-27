@@ -337,7 +337,7 @@ function drawView(has: (...k: (keyof State)[]) => boolean, all: boolean, redraw:
   } else if (state.view === "projects") {
     if (all || has("view", "project", "cardForm", "filter", "showHold", "traffic")) redraw(projectsRoot, () => renderProjects(projectsRoot));
   } else if (state.view === "map") {
-    if (all || has("view", "project", "cardForm", "filter", "back", "showHold", "hits", "traffic")) renderMap(has("session", "view"));
+    if (all || has("view", "project", "cardForm", "filter", "back", "showHold", "hits", "traffic", "mapShows")) renderMap(has("session", "view"));
     else if (has("cursor", "hover")) renderLcd();
   } else if (all || has("view", "project", "filter", "logFor", "seoForm", "editing", "cardForm", "changes", "keepFolded", "openRows", "schedule", "doneWeeks", "workTypes", "results", "traffic")) {
     if (state.view === "next") redraw(nextRoot, () => renderNext(nextRoot), has("filter"));

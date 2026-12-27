@@ -5,7 +5,7 @@ import { h } from "./dom";
 import { cadence, daysBetween, pct } from "./format";
 import { inWords, kinds, lamp, shownKind, total } from "./kinds";
 import { currentCol, isLate, set, state, visibleTracks } from "./store";
-import { nextItems } from "./traffic";
+import { brief, clicks, nextItems, siteWeek, tileTraffic } from "./traffic";
 import type { Cell, Track, Week } from "./types";
 import { TIER_LABEL } from "./types";
 import { colOf, weekHeads } from "./weeks";
@@ -47,6 +47,55 @@ export function describeCell(t: Track, w: Week, c: Cell): string {
   const parts = [...inWords(c.done), ...inWords(c.planned).map((x) => `${x} planned`)];
   if (!parts.length && c.entries.length) parts.push(`${c.entries.length} note${c.entries.length > 1 ? "s" : ""}`);
   return `${t.name}, week ${w.isoWeek}: ${parts.length ? parts.join(", ") : "nothing"}`;
+}
+
+/** The map shows clicks only while there is an archive to take them from. */
+export const showsTraffic = () => state.mapShows === "traffic" && state.traffic !== null;
+
+/** The weeks on the map. Clicks have no future, so their numbers get its room. */
+export function mapWeeks(): Week[] {
+  const weeks = state.snap?.map.weeks ?? [];
+  return showsTraffic() ? weeks.filter((w) => !w.future) : weeks;
+}
+
+/** The projects on the map: with clicks only those Google knows. */
+export const mapTracks = () => visibleTracks().filter((t) => !showsTraffic() || state.traffic?.[t.id]);
+
+/** A square in words, whichever of the two it shows. */
+export function describePad(t: Track, w: Week, c: Cell): string {
+  if (!showsTraffic()) return describeCell(t, w, c);
+  const google = siteWeek(t.id, w.monday);
+  const work = inWords(c.done);
+  const parts = [google ? `${clicks(google.now.clicks)}${google.now.days < 7 ? " so far" : ""}` : "no data", google?.year ? `${clicks(google.year.clicks)} a year earlier` : null, work.length ? `work: ${work.join(", ")}` : null];
+  return `${t.name}, week ${w.isoWeek}: ${parts.filter(Boolean).join(", ")}`;
+}
+
+/** Clicks of one week as a number. The shade compares it with the best week of the same project. */
+function clicksPad(t: Track, w: Week, c: Cell, col: number, best: number): HTMLElement {
+  const now = siteWeek(t.id, w.monday)?.now;
+  const done = shownKind(c.done);
+  const isCursor = state.cursor?.track === t.id && state.cursor.col === col;
+  const full = now?.days === 7;
+  return h(
+    "div.pad.clicks",
+    {
+      role: "gridcell",
+      class: [isCursor ? "cursor" : "", now && !full ? "partial" : "", now ? "" : "none"].filter(Boolean).join(" "),
+      style: `--shade: ${full && best ? Math.round((now.clicks / best) * 34) : 0}%${done ? `; ${lamp(done)}` : ""}`,
+      "data-track": t.id,
+      "data-col": col,
+      "data-worked": done ? "1" : null,
+      tabindex: isCursor ? 0 : -1,
+      "aria-label": describePad(t, w, c),
+    },
+    now ? brief(now.clicks) : "",
+  );
+}
+
+function clicksCells(t: Track, weeks: Week[]): HTMLElement[] {
+  const best = Math.max(0, ...weeks.map((w) => siteWeek(t.id, w.monday)?.now).map((n) => (n?.days === 7 ? n.clicks : 0)));
+  const google = tileTraffic(t.id);
+  return [...weeks.map((w, i) => clicksPad(t, w, t.cells[i], i, best)), h("div.meter.sum", { role: "gridcell" }, google?.count, google?.by)];
 }
 
 function pad(t: Track, w: Week, c: Cell, col: number, late: [number, number], dueCol: number): HTMLElement {
@@ -99,6 +148,7 @@ function meter(t: Track): HTMLElement {
     "div.meter",
     { role: "gridcell", "aria-label": label, "data-balance": t.balance, title: label },
     h("span.segs", null, segs),
+    t.balance === "none" ? null : h("span.share", null, h("b", null, pct(t.share)), ` / ${pct(t.expectedShare)}`),
   );
 }
 
@@ -158,8 +208,7 @@ function trackRow(t: Track, weeks: Week[]): HTMLElement {
       class: [t.id === nextId() ? "next" : ""].filter(Boolean).join(" "),
     },
     name,
-    ...t.cells.map((c, i) => pad(t, weeks[i], c, i, late, dueCol)),
-    meter(t),
+    ...(showsTraffic() ? clicksCells(t, weeks) : [...t.cells.map((c, i) => pad(t, weeks[i], c, i, late, dueCol)), meter(t)]),
   );
   return row;
 }
@@ -173,25 +222,26 @@ function ruler(weeks: Week[]): HTMLElement {
   return h(
     "div.ruler",
     { "aria-hidden": "true" },
-    h("div.corner", { style: "grid-row: 1 / span 2" }, h("span.lbl", null, "Project"), h("span.lbl", null, "Due")),
+    h("div.corner", { style: "grid-row: 1 / span 2" }, h("span.lbl", null, "Project"), showsTraffic() ? null : h("span.lbl", null, "Due")),
     ...weekHeads(weeks, 2),
-    h("div.meter-head", { style: `grid-column: ${weeks.length + 2}; grid-row: 1 / span 2` }, h("span.lbl", null, "Share"), h("span.sub", null, "8 wk")),
+    h("div.meter-head", { style: `grid-column: ${weeks.length + 2}; grid-row: 1 / span 2` }, h("span.lbl", null, showsTraffic() ? "28 days" : "Share of work"), h("span.sub", null, showsTraffic() ? "and change on the 28 before" : "8 weeks / expected")),
   );
 }
 
 export function renderSequencer(root: HTMLElement) {
   const snap = state.snap;
   if (!snap) return;
-  const { weeks } = snap.map;
+  const weeks = mapWeeks();
   const cur = currentCol();
+  root.dataset.shows = showsTraffic() ? "traffic" : "work";
   cachedNext = nextItems(snap)[0]?.site ?? null;
-  const tracks = visibleTracks();
+  const tracks = mapTracks();
   const frac = (daysBetween(weeks[cur]?.monday ?? snap.map.today, snap.map.today) + 0.5) / 7;
 
   const banks: HTMLElement[] = [];
   const tiers = Array.from(new Set(snap.map.tracks.map((t) => t.tier)));
   for (const tier of tiers) {
-    const all = snap.map.tracks.filter((t) => t.tier === tier);
+    const all = snap.map.tracks.filter((t) => t.tier === tier && (!showsTraffic() || state.traffic?.[t.id]));
     const shown = tracks.filter((t) => t.tier === tier);
     if (tier === "hold" && !state.filter) {
       banks.push(
@@ -243,34 +293,41 @@ export function renderSequencer(root: HTMLElement) {
     ruler(weeks),
     ...banks,
     empty,
-    cur >= 0 ? h("div.playhead", { "aria-hidden": "true" }) : null,
+    cur >= 0 && !showsTraffic() ? h("div.playhead", { "aria-hidden": "true" }) : null,
     lastPast(weeks) < weeks.length - 1 ? h("div.future-field", { "aria-hidden": "true" }) : null,
   );
-  root.replaceChildren(grid, legend());
+  root.replaceChildren(grid);
 }
 
-function legend(): HTMLElement {
+/** What the marks mean, above the map, so it stays in sight. */
+export function legend(): HTMLElement {
   const mark = (cls: string, text: string, style: string | null = null) => h("span.lg", null, h(`i.sw${cls}`, { "aria-hidden": "true", style }), text);
-  return h(
-    "div.legend",
-    null,
-    ...kinds()
-      .filter((k) => !k.hidden)
-      .map((k) => mark("", k.name, lamp(k))),
-    mark(".plan", "Scheduled"),
-    mark(".late", "Past due"),
-    h("span.lg.meter-key", null, h("i.sw.meter", { "aria-hidden": "true" }), "Share of work vs. tier (mark = expected)"),
-  );
+  const types = kinds().filter((k) => !k.hidden);
+  if (showsTraffic()) {
+    const left = visibleTracks().length - mapTracks().length;
+    return h(
+      "div.legend",
+      null,
+      h("span", null, "Clicks from Google per week."),
+      h("span.lg", null, h("i.shades", { "aria-hidden": "true" }), "Stronger shade: closer to the project's best week shown"),
+      h("span", null, "Work done that week:"),
+      ...types.map((k) => mark(".stripe", k.name, lamp(k))),
+      left ? h("span.lg.meter-key", null, `${left} without Google data left out`) : null,
+    );
+  }
+  return h("div.legend", null, ...types.map((k) => mark("", k.name, lamp(k))), mark(".plan", "Scheduled"), mark(".due", "New content due"), mark(".late", "Past due"), mark(".today", "Today"));
 }
 
 /** Keeps a pad size that fills the width, within readable bounds. */
 export function fitSteps(scroller: HTMLElement) {
-  const cols = state.snap?.map.weeks.length ?? 39;
+  const cols = mapWeeks().length || 39;
   const styles = getComputedStyle(scroller);
   const names = parseFloat(styles.getPropertyValue("--names")) || 256;
   const meterW = parseFloat(styles.getPropertyValue("--meter")) || 92;
   const avail = scroller.clientWidth - names - meterW - 40;
-  const step = Math.max(15, Math.min(26, Math.floor(avail / cols)));
+  // A number needs more room than a square.
+  const [least, most] = showsTraffic() ? [34, 44] : [15, 26];
+  const step = Math.max(least, Math.min(most, Math.floor(avail / cols)));
   scroller.style.setProperty("--step", `${step}px`);
 }
 

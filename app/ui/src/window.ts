@@ -8,12 +8,13 @@ import { state } from "./store";
 /** A quarter, so most of the weeks stay on screen after a step. */
 const STEP = 13;
 
-/** Earlier, Today and Later. `planned` are the dates that Later can lead to. */
-export function weekKeys(planned: string[]): HTMLElement {
+/** Earlier, Today and Later. `planned` are the dates that Later can lead to; `past` stops at this week. */
+export function weekKeys(planned: string[], past = false): HTMLElement {
   const weeks = state.snap?.map.weeks ?? [];
   const end = weeks.length ? addDays(weeks[weeks.length - 1].monday, 6) : "";
   const beyond = planned.filter((d) => d > end).length;
-  const [min, max] = shiftLimits();
+  const [min, furthest] = shiftLimits();
+  const max = past ? 0 : furthest;
   const key = (id: string, label: string, title: string, to: number, off: boolean, ...content: (HTMLElement | SVGElement | null)[]) =>
     // Not `disabled`: that would take the focus away at the last step.
     h("button.seg-btn", { type: "button", title, "aria-label": label, "aria-disabled": off ? "true" : null, "data-focus": `shift|${id}`, onclick: () => void (off || showWeeks(to)) }, ...content);
@@ -26,7 +27,7 @@ export function weekKeys(planned: string[]): HTMLElement {
       "later",
       beyond ? `Later weeks, ${beyond} scheduled` : "Later weeks",
       beyond ? `${beyond === 1 ? "1 entry" : `${beyond} entries`} scheduled after ${short(end)}` : "Later weeks",
-      state.shift + STEP,
+      Math.min(max, state.shift + STEP),
       state.shift >= max,
       h("span.word", null, "Later"),
       beyond ? h("span.count", null, String(beyond)) : null,
