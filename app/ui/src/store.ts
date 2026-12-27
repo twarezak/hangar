@@ -47,6 +47,8 @@ export interface State {
   /** What Schedule lists, and how many weeks of work done. */
   schedule: "scheduled" | "done";
   doneWeeks: number;
+  /** Ids of the work types Schedule is narrowed to; none means all of them. */
+  workTypes: Set<string>;
   logFor: string | null;
   /** Open SEO form on the project card. */
   seoForm: SeoForm | null;
@@ -105,6 +107,7 @@ export const state: State = {
   openRows: new Set(),
   schedule: "scheduled",
   doneWeeks: DONE_STEP,
+  workTypes: new Set(),
   logFor: null,
   seoForm: null,
   panel: "scheduled",

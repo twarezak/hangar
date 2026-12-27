@@ -1006,7 +1006,28 @@ h2 {
 .page-keys .seg-btn {
   padding: 0 12px;
 }
-.page-keys + .todos {
+.schedule-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-bottom: 24px;
+}
+.schedule-keys .page-keys {
+  flex-wrap: wrap;
+  margin-bottom: 0;
+}
+.type-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.type-key i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--k);
+}
+.schedule-keys + .todos {
   margin-top: 0;
 }
 .earlier {
