@@ -42,6 +42,7 @@ export interface State {
   series: Series | null;
   /** Charts of clicks show the same weeks a year earlier. */
   yearBefore: boolean;
+  mapShows: "work" | "traffic";
   /** Why the archive could not be read. */
   resultsError: string | null;
   /** Pads that just changed on disk: "trackId|col". */
@@ -92,6 +93,15 @@ export function showYearBefore(on: boolean) {
   set({ yearBefore: on });
 }
 
+const MAP = "hangar.map";
+
+/** What the squares of the map say: the work done, or the clicks from Google. */
+export function setMapShows(mapShows: State["mapShows"]) {
+  if (mapShows === "work") localStorage.removeItem(MAP);
+  else localStorage.setItem(MAP, mapShows);
+  set({ mapShows });
+}
+
 const START = "hangar.start";
 
 /** The view the app opens on. */
@@ -125,6 +135,7 @@ export const state: State = {
   search: null,
   series: null,
   yearBefore: localStorage.getItem(NO_YEAR) === null,
+  mapShows: localStorage.getItem(MAP) === "traffic" ? "traffic" : "work",
   hits: new Set(),
   changes: new Map(),
   showChanges: false,

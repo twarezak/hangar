@@ -490,6 +490,7 @@ kbd {
   gap: 24px;
   padding: 12px 20px;
   border-bottom: 1px solid var(--rule);
+  flex-wrap: wrap;
 }
 .map-keys,
 .week-keys {
@@ -532,11 +533,19 @@ kbd {
   min-width: 0;
 }
 .seq-scroll {
+  --meter: 168px;
   overflow: auto;
   outline: none;
   padding: 0 20px 24px;
 }
 
+.seq-scroll[data-shows="traffic"] {
+  --names: 230px;
+  --meter: 160px;
+}
+.seq-scroll[data-shows="traffic"] .track-name > :not(.nm) {
+  display: none;
+}
 .seq-grid {
   position: relative;
   width: max-content;
@@ -806,6 +815,35 @@ button.bank-head:hover .hint {
   --mix: 100%;
 }
 
+/* Clicks of a week: a number, shaded by how close it is to the project's best. */
+.pad.clicks {
+  height: 21px;
+  width: calc(var(--step) - 2px);
+  margin: 0 1px;
+  background: color-mix(in oklab, var(--ink) var(--shade), var(--pad-off));
+  box-shadow: none;
+  text-align: center;
+  font-size: 12px;
+  font-stretch: 84%;
+  line-height: 19px;
+  color: var(--ink);
+}
+.pad.clicks.partial {
+  color: var(--ink-3);
+}
+.pad.clicks.none {
+  background: none;
+}
+/* The work done that week, so both can be seen at once. */
+.pad.clicks[data-worked]::after {
+  content: "";
+  position: absolute;
+  inset: auto 3px 1px;
+  height: 3px;
+  border-radius: 1px;
+  background: var(--k);
+}
+
 /* Programmed (scheduled) steps: lit rings. */
 .pad[data-pk] {
   --pk: var(--new);
@@ -882,7 +920,30 @@ button.bank-head:hover .hint {
 
 /* Level meter: share of work against the tier's expected share. */
 .meter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding-left: 12px;
+  font-size: 12px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.meter b {
+  font-weight: 650;
+  color: var(--ink);
+}
+.meter.sum {
+  justify-content: space-between;
+}
+.meter .by {
+  color: var(--ink);
+}
+.meter .by.fell {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--ink) 9%, transparent);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+  font-weight: 650;
 }
 .segs {
   position: relative;
@@ -930,13 +991,11 @@ button.bank-head:hover .hint {
 
 .legend {
   display: flex;
+  flex: 1 0 100%;
   flex-wrap: wrap;
-  gap: 6px 18px;
-  padding: 14px 0 4px;
-  margin-top: 10px;
-  border-top: 1px solid var(--rule);
+  gap: 4px 18px;
   color: var(--ink-2);
-  font-size: 11.5px;
+  font-size: 13px;
 }
 .lg {
   display: inline-flex;
@@ -957,10 +1016,29 @@ button.bank-head:hover .hint {
   height: 2px;
   background: var(--ink-3);
 }
-.sw.meter {
-  width: 16px;
-  height: 8px;
-  background: linear-gradient(90deg, var(--ink-2) 0 45%, var(--ink) 45% 52%, var(--new) 52%);
+.sw.due {
+  width: 0;
+  height: 0;
+  border: 4px solid transparent;
+  border-bottom: 5px solid var(--ink-3);
+  border-top: 0;
+  border-radius: 0;
+  background: none;
+}
+.sw.today {
+  width: 2px;
+  height: 12px;
+  background: var(--signal);
+}
+.sw.stripe {
+  height: 3px;
+  border-radius: 1px;
+}
+.shades {
+  width: 34px;
+  height: 11px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--pad-off), color-mix(in oklab, var(--ink) 34%, var(--pad-off)));
 }
 .meter-key {
   margin-left: auto;
@@ -3015,6 +3093,13 @@ html.tauri #app:has(.transport.bare) .problems-toggle {
   /* The smallest window still fits 39 weeks without scrolling sideways. */
   :root {
     --names: 256px;
+  }
+  /* The figures say it without the bar. */
+  .seq-scroll:not([data-shows="traffic"]) {
+    --meter: 88px;
+  }
+  .segs {
+    display: none;
   }
   .map-keys .word,
   .add .word {

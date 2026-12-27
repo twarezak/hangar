@@ -2,8 +2,9 @@
 import { openProject, showWeeks } from "./data";
 import { h, keepFocus } from "./dom";
 import { addDays, cadence, monday, pct, relative, short, weekSpan } from "./format";
-import { describeCell, fitSteps, markFocus, renderSequencer, scrollToNow } from "./sequencer";
-import { currentCol, isLate, set, state, track, visibleTracks } from "./store";
+import { describePad, fitSteps, legend, mapTracks, mapWeeks, markFocus, renderSequencer, scrollToNow, showsTraffic } from "./sequencer";
+import { change, clicks, siteWeek, summary } from "./traffic";
+import { currentCol, isLate, set, setMapShows, state, track } from "./store";
 import type { Cursor, State } from "./store";
 import { kinds } from "./kinds";
 import { weekKeys } from "./window";
@@ -11,7 +12,7 @@ import { weekKeys } from "./window";
 /** What was pointed at last, by the pointer or the keys, if the filter still shows it. */
 function pointed(): Cursor | State["hover"] {
   const at = state.hover ?? state.cursor;
-  return at && visibleTracks().some((t) => t.id === at.track) ? at : null;
+  return at && mapTracks().some((t) => t.id === at.track) ? at : null;
 }
 
 function lcdLines(): [string, string] {
@@ -29,17 +30,38 @@ function lcdLines(): [string, string] {
       if (c.planned[id]) out.push(`${name.toUpperCase()} ${c.planned[id]} SCHEDULED`);
       return out;
     });
+    const google = showsTraffic() ? siteWeek(t.id, w.monday) : null;
+    if (showsTraffic()) {
+      const { now, year } = google ?? {};
+      const by = now?.days === 7 ? change(now.clicks, year?.clicks) : null;
+      lines[1] = [
+        now ? `${clicks(now.clicks)}${now.days < 7 ? " so far" : ""}` : "No data",
+        year ? `${clicks(year.clicks)} a year earlier${by ? ` (${by})` : ""}` : null,
+        now?.position ? `position ${now.position.toFixed(1)}` : null,
+        parts.length ? `work: ${parts.join(", ")}` : null,
+      ]
+        .filter(Boolean)
+        .join("  ·  ")
+        .toUpperCase();
+      return lines;
+    }
     const notes = c.entries.map((id) => snap.entries[id]?.note).filter(Boolean);
     lines[1] = parts.length || notes.length ? [parts.join("  "), notes.join(" / ")].filter(Boolean).join("  —  ") : "No work logged this week";
   } else if (snap && t) {
     lines[0] = `${t.name}  ·  ${t.tier.toUpperCase()}  ·  EVERY ${cadence(t.cadence).toUpperCase()}`;
-    lines[1] = [
+    const google = showsTraffic() ? state.traffic?.[t.id] : undefined;
+    lines[1] = google ? summary(google).toUpperCase() : [
       t.lastNew ? `LAST NEW ${short(t.lastNew)} (${relative(t.lastNew, snap.map.today)})` : "NO NEW CONTENT YET",
       t.due ? `DUE ${short(t.due)}` : null,
       t.balance !== "none" ? `SHARE ${pct(t.share)} / EXP ${pct(t.expectedShare)}` : null,
     ]
       .filter(Boolean)
       .join("  ·  ");
+  } else if (snap && showsTraffic()) {
+    const all = mapTracks().flatMap((x) => state.traffic?.[x.id] ?? []);
+    const sum = (of: (x: (typeof all)[number]) => number) => all.reduce((n, x) => n + of(x), 0);
+    lines[0] = `CLICKS FROM GOOGLE  ·  ${all.length} PROJECTS`;
+    lines[1] = `${clicks(sum((x) => x.last.clicks))} in 28 days  ·  ${clicks(sum((x) => x.before?.clicks ?? 0))} in the 28 before  ·  ${sum((x) => (x.fell ? 1 : 0))} fell`.toUpperCase();
   } else if (snap) {
     const { weeks, today } = snap.map;
     const cur = weeks[currentCol()];
@@ -77,6 +99,18 @@ function rangeSwitch(): HTMLElement {
   return h("div.range", { role: "group", "aria-label": "Weeks of history" }, h("span.lbl", null, "Weeks"), opt(13), opt(26), opt(52));
 }
 
+/** Work or clicks in the squares. Without an archive there is nothing to choose. */
+function showsSwitch(): HTMLElement | null {
+  if (!state.traffic) return null;
+  const pick = (v: State["mapShows"]) => {
+    setMapShows(v);
+    // Weeks ahead have no clicks.
+    if (v === "traffic" && state.shift > 0) void showWeeks(0);
+  };
+  const opt = (v: State["mapShows"], label: string) => h("button.seg-btn", { type: "button", "aria-pressed": String(state.mapShows === v), "data-focus": `shows|${v}`, onclick: () => pick(v) }, label);
+  return h("div.range", { role: "group", "aria-label": "What the map shows" }, h("span.lbl", null, "Show"), opt("work", "Work"), opt("traffic", "Clicks"));
+}
+
 export const seqRoot = h("div.seq-scroll", { tabindex: -1 });
 const tools = h("div.map-tools");
 export const mapRoot = h("main.view.map", { "aria-label": "Map: projects by week" }, tools, seqRoot, liveRegion);
@@ -101,7 +135,7 @@ export function renderMap(fresh: boolean) {
   const hadPad = document.activeElement?.classList.contains("pad");
   const first = fresh || !seqRoot.firstChild;
   keepFocus(mapRoot, () => {
-    tools.replaceChildren(lcdNode, h("div.map-keys", null, weekKeys((state.snap?.scheduled ?? []).map((s) => s.date)), rangeSwitch()));
+    tools.replaceChildren(lcdNode, h("div.map-keys", null, showsSwitch(), weekKeys(showsTraffic() ? [] : (state.snap?.scheduled ?? []).map((s) => s.date), showsTraffic()), rangeSwitch()), legend());
     renderSequencer(seqRoot);
   });
   fitSteps(seqRoot);
@@ -140,9 +174,9 @@ const onPad = () => document.activeElement?.classList.contains("pad") ?? false;
 const focusedName = () => document.activeElement?.closest<HTMLElement>(".track-name") ?? null;
 
 function moveCursor(dRow: number, dCol: number, absolute?: "home" | "end") {
-  const tracks = visibleTracks();
+  const tracks = mapTracks();
   if (!tracks.length || !state.snap) return;
-  const cols = state.snap.map.weeks.length;
+  const cols = mapWeeks().length;
   const name = focusedName();
   if (name && dRow) {
     const names = [...seqRoot.querySelectorAll<HTMLElement>(".track-name")];
@@ -224,5 +258,5 @@ seqRoot.addEventListener("pointerenter", (e) => {
   if (!el.classList?.contains("pad") || el.title || !state.snap) return;
   const t = track(el.dataset.track);
   const col = Number(el.dataset.col);
-  if (t) el.title = describeCell(t, state.snap.map.weeks[col], t.cells[col]);
+  if (t) el.title = describePad(t, state.snap.map.weeks[col], t.cells[col]);
 }, true);

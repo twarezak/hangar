@@ -381,7 +381,14 @@ The unit of the whole interface.
 A two-line, 40px reflective green display above the map, the same in both finishes. Both lines are 13px; line 1 is 650 weight and line 2 is 550. It reads whatever was pointed at last, by the pointer or the keys. It is one stable `aria-hidden` node. A separate polite live region announces the keyboard cursor, so pointer hovering never speaks.
 
 ### Level Meter (signature)
-Ten 5px by 10px segments with 2px gaps: `ink-2` in the low band, `new` in the expected band and `clip` past it, plus a 1px `ink` target mark at 70% opacity. A track with no expected share dims the meter to 35%.
+Twelve 5px by 10px segments with 2px gaps: `ink-2` in the low band, `new` in the expected band and `clip` past it, plus a 1px `ink` target mark at 70% opacity. Beside it are the figures, the share in `ink` 650 and the expected one in `ink-3`. In windows up to 1040px wide only the figures stay. A track with no expected share dims the meter to 35% and has no figures.
+
+### Map of clicks
+The "Show" keys above the map switch the squares from work to clicks from Google.
+- **Cell:** the number itself, 12px on the narrow width axis, at least 34px wide. The fill is up to 34% ink, by how close the week is to the best one of the same project in the weeks shown, because projects differ a thousandfold. An unfinished week has no shade.
+- **Work:** a 3px stripe in the lamp colour under the number, so work and clicks can be compared week by week.
+- **Room:** weeks ahead, cadence and due dates are left out. The last column has the clicks of 28 days and the change. Projects without Google data are left out and counted in the legend.
+- **Legend:** a line of its own above the map in both views, at 13px, always in sight.
 
 ## Do's and Don'ts
 
