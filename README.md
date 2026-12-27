@@ -1,61 +1,158 @@
 # Hangar
 
-A desktop app for keeping track of all your own projects: websites, apps and tools. Each project gets a card with the essentials (what it is, where it lives, what it runs on, how often it gets new content) and a **Shiplog**, a record of what was done and when, including planned work.
+A desktop app for people with too many side projects. It shows what you did in each one, what is planned, and which one to go back to now.
 
-The first start greets you with a dial of the last 52 weeks of work. Click HANGAR to see it again. From then on the app opens on **Projects** (the settings can change that): every project by tier, with what was done last and what is scheduled. **Up next** is the working list: the project to go back to first, then every other project that needs something, with the reasons spelled out. You can tick off or move SEO checks, record audits and log work right there. Two more views show the rest:
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/map-light.png">
+  <img src="docs/screenshots/map-dark.png" alt="The Map view: a row for each project and a column for each week, coloured by type of work, with a line at today and scheduled work to the right of it">
+</picture>
 
-- **Schedule** lists every planned publication by week. Switch it to **Done** to see past work in all projects, newest first. Pick one or more work types to list only those.
-- **Map** shows projects as rows and ISO weeks as columns, with a line at today. It also shows how much of your recent work each project got, compared with what its tier should get.
+Each website, app or tool gets a card (what it is, where it lives, what it runs on, how often it should get new content) and a **Shiplog**, a record of what was done and when, including planned work. Hangar compares the two and tells you which projects are late and which take more than their share of your time.
 
-Click a project anywhere to see all of it at full width, with its weeks, SEO checks, schedule and full Shiplog.
+Everything is stored as plain JSON files in a folder you own, so an AI agent can log its work there by editing a file or running a command, and you see it in the app as it lands.
 
-Your data stays in plain JSON files, one file per record, ideally in a git repository. You or an AI agent can edit them by hand, with or without the app. Hangar watches the folder and shows changes as they land. It never commits, pulls or pushes on its own.
+Status: early. macOS first, Linux and Windows later. There is no download yet, so you [build it from source](#install). Built mainly for my own needs, shared in case it helps someone else.
 
-Status: early. macOS first, Linux and Windows later. Built mainly for my own needs, shared in case it helps someone else.
+## What you see
 
-## Data
+The screenshots show invented projects.
 
-See [docs/data-format.md](docs/data-format.md). Example data lives in [`fixtures/data`](fixtures/data).
+### Up next
+
+The working list. The project to go back to first is at the top, followed by every other project that needs something, with the reasons spelled out. You can tick off or move SEO checks, record audits and log work right there.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/up-next-light.png">
+  <img src="docs/screenshots/up-next-dark.png" alt="The Up next view: one project at the top, then projects with late new content and SEO checks to do">
+</picture>
+
+### Projects
+
+Every project by tier, from core to on hold, with what was done last, what is scheduled and how many ideas are waiting. The app opens here unless you choose another view in the settings.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/projects-light.png">
+  <img src="docs/screenshots/projects-dark.png" alt="The Projects view: cards grouped into core, growth, new, maintenance and on hold">
+</picture>
+
+### One project
+
+Click a project anywhere to see all of it: its details and links, its weeks and the full Shiplog, with tabs for scheduled work, ideas and SEO. Edit the details, entries and ideas there, or delete the project.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/project-light.png">
+  <img src="docs/screenshots/project-dark.png" alt="A project page: details, a strip of weeks, the scheduled entries and the Shiplog">
+</picture>
+
+### Schedule and Map
+
+**Schedule** lists every planned publication by week. Switch it to **Done** to see past work in all projects, newest first. Pick one or more work types to list only those.
+
+**Map**, at the top of this page, shows projects as rows and ISO weeks as columns. The bars on the right compare how much of your recent work each project got with what its tier should get.
+
+### Your year
+
+The first start greets you with a dial of a sample year. Once you choose your data folder it shows your own last 52 weeks. Click HANGAR to see it again.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/welcome-light.png">
+  <img src="docs/screenshots/welcome-dark.png" alt="The welcome screen: a dial with the last 52 weeks of work, coloured by type">
+</picture>
+
+## Install
+
+You need Rust and Node.
+
+```sh
+git clone https://github.com/twarezak/hangar.git
+cd hangar/app
+npm install
+npm run tauri build    # build Hangar.app
+npm run tauri dev      # or run it without building
+```
+
+On first start, choose your data folder. The theme follows your system. The settings (⌘,) change it, along with the work types and their colours, the limits for judging a project, and the view the app opens on.
+
+## Your data
+
+One record is one file, ideally in a git repository:
+
+```json
+{
+  "date": "2026-12-17",
+  "new": 1,
+  "note": "Rye bread recipe",
+  "site": "bakery.example"
+}
+```
+
+You or an AI agent can edit the files by hand, with or without the app. Hangar watches the folder, points out what changed outside it, and names any file it can't read. It shows the git state of the folder but never commits, pulls or pushes.
+
+The format is described in [docs/data-format.md](docs/data-format.md). Copy that page into your data folder's `README.md` so that agents know the rules. Example data lives in [`fixtures/data`](fixtures/data).
 
 ## Command line
 
-```sh
-cargo run -p hangar -- --data fixtures check        # validate every file
-cargo run -p hangar -- --data fixtures next         # what to come back to
-cargo run -p hangar -- --data fixtures next --scheduled
-cargo run -p hangar -- --data fixtures log example.com --new 1 --note "New page"
-cargo run -p hangar -- --data fixtures project list # projects with their ids
-cargo run -p hangar -- --data fixtures project add new.example --cadence 2 --tier growth
-cargo run -p hangar -- --data fixtures project edit new.example --note "Started in May"
-cargo run -p hangar -- --data fixtures project delete new.example  # lists the files; --yes deletes them
-cargo run -p hangar -- --data fixtures entry list bakery.example   # entries with their ids
-cargo run -p hangar -- --data fixtures entry edit <id> --date 2027-01-09
-cargo run -p hangar -- --data fixtures entry merge example.com 2026-12-12
-cargo run -p hangar -- --data fixtures entry delete <id>
-cargo run -p hangar -- --data fixtures seo list     # SEO checks and audits that are due
-cargo run -p hangar -- --data fixtures seo done bakery.example "refreshed recipes"
-cargo run -p hangar -- --data fixtures seo move bakery.example 2026-12-10 --to 2027-01-20
-cargo run -p hangar -- --data fixtures seo audit bakery.example --doc docs/seo-audit.md
-cargo run -p hangar -- --data fixtures idea list    # open ideas in every project
-cargo run -p hangar -- --data fixtures idea add bakery.example "Bread name generator"
-cargo run -p hangar -- --data fixtures idea done bakery.example "name generator"
-cargo run -p hangar -- --data fixtures fmt --check  # files not in the canonical format
-```
-
-`--data` also reads `$HANGAR_DATA`. It accepts the data folder or a repository with a `data/` folder.
-
-## App
-
-Needs Rust and Node.
+The `hangar` command reads and writes the same files. To install it, run this in the repository:
 
 ```sh
-cd app
-npm install
-npm run tauri dev      # run
-npm run tauri build    # build Hangar.app
+cargo install --path crates/hangar-cli
 ```
 
-On first start, choose your data folder. The theme follows your system; the settings (⌘,) and ⌘K change it. The settings also hold the work types with their names and colours, the limits for judging a project, and the view the app opens on. Keyboard: ⌘1 to ⌘4 switch views, ⌘K jumps anywhere and searches notes, ⌘F filters, ⌘N adds a project, Esc closes what is open. ⌘[ and ⌘], or the side buttons of a mouse, go back and forward. In Projects, the arrow keys move between projects, Enter opens one and L logs work. In Up next, the up and down arrows move between projects, Enter opens one and L logs work. In the map, the arrow keys move across weeks and projects.
+Point it at your data with `--data` or `$HANGAR_DATA`: the data folder itself, or a repository with a `data/` folder. Without either, it uses the current folder.
+
+```sh
+hangar next                                    # what to come back to
+hangar next --scheduled                        # and what is planned
+hangar log bakery.example --new 1 --note "Rye bread recipe"
+hangar log bakery.example --new 1 --note "Winter bread guide" --date 2027-01-05
+hangar check                                   # validate every file
+```
+
+<details>
+<summary>More commands: projects, entries, SEO, ideas</summary>
+
+```sh
+hangar project list                            # projects with their ids
+hangar project add new.example --cadence 2 --tier growth
+hangar project edit new.example --note "Started in May"
+hangar project delete new.example              # lists the files; --yes deletes them
+
+hangar entry list bakery.example               # entries with their ids
+hangar entry edit <id> --date 2027-01-09
+hangar entry merge bakery.example 2026-12-12   # one entry out of several on one day
+hangar entry delete <id>
+
+hangar seo list                                # SEO checks and audits that are due
+hangar seo done bakery.example "refreshed recipes"
+hangar seo move bakery.example 2026-12-10 --to 2027-01-20
+hangar seo audit bakery.example --doc docs/seo-audit.md
+
+hangar idea list                               # open ideas in every project
+hangar idea add bakery.example "Bread name generator"
+hangar idea done bakery.example "name generator"
+
+hangar settings                                # work types and limits
+hangar fmt --check                             # files not in the canonical format
+```
+
+</details>
+
+`hangar help <command>` lists the options. To try it on the example data without installing, run `cargo run -p hangar -- --data fixtures next`.
+
+## Keyboard
+
+| Key | What it does |
+|---|---|
+| ⌘1 to ⌘4 | Projects, Up next, Schedule, Map |
+| ⌘K | Jump anywhere, search notes and ideas, change the theme |
+| ⌘F | Filter projects |
+| ⌘N | Add a project |
+| ⌘, | Settings |
+| ⌘[ and ⌘] | Back and forward, also on the side buttons of a mouse |
+| Arrow keys | Move between projects, and across weeks in Map |
+| Enter | Open the project |
+| L | Log work in Projects, Up next or Map |
+| Esc | Close what is open |
 
 ## Development
 
@@ -65,6 +162,8 @@ cd app && npm run typecheck
 ```
 
 To work on the UI in a browser with the example data: `cd app && npm run mock && npm run dev`.
+
+After a change to the UI, `scripts/screenshots.sh` takes the screenshots on this page again. It needs Python 3 and [agent-browser](https://github.com/vercel-labs/agent-browser).
 
 Architecture decisions are in [docs/decisions.md](docs/decisions.md). The functional spec is [docs/spec.md](docs/spec.md).
 
